@@ -62,7 +62,7 @@ export function llmsTxt(origin: string) {
     "- **Participant setups:** L1 one agent, L2 agent team only, L3 agent team + one person, L4 agent team + multiple people. Check a pattern applies to yours before using it.",
     "- **Five principles:** Control, Clarity, Recovery, Collaboration, Traceability. When patterns conflict, keep the person able to see, steer and undo.",
     "- **Build with HAX components:** use `@hax/react` (`npm install @hax/react`) when a component exists for the pattern, rather than writing a new one.",
-    "- **Access:** hosted HAX deployments may ask for a login; pages and the MCP server then need credentials.",
+    "- **Access:** this file, llms-full.txt and every pattern `.md` page are public. Hosted HAX deployments may ask for a login on the website pages and the MCP server, so prefer the `.md` links.",
     "",
     "## MCP server",
     "",
