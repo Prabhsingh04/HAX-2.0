@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/studio", destination: "http://localhost:3011/studio" },
       { source: "/studio/:path*", destination: "http://localhost:3011/studio/:path*" },
+      // v6 pattern pages as Markdown for AI agents: <page URL>.md (components/hax/v6/llms.ts)
+      { source: "/v6/interaction-patterns/:id([^/]+\\.md)", destination: "/api/llms/patterns/:id" },
       // OAuth discovery (MCP Authorization). The well-known documents live at the
       // domain root; map them to their route handlers. The `/:path*` variants
       // cover RFC 9728's path-aware form, e.g. /.well-known/oauth-protected-resource/api/mcp.
