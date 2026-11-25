@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { V3_SPECS } from "./v3specs";
 import type { AuthoredPreview, RefPreview } from "./data";
 
 // A pattern's live preview, exactly as Srishti's draft renders it: her HTML runs in an iframe that
@@ -47,7 +49,12 @@ function Frame({ src, title }: { src: string; title: string }) {
   );
 }
 
+// v3's live component in place of the draft's preview, for the patterns listed in V3_PREVIEWS (23 Nov);
+// loaded only on those pages, so the others don't carry v3's component kit
+const V3 = dynamic(() => import("./V3Preview").then((m) => m.V3Preview), { ssr: false, loading: () => <div className="h-[420px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> });
+
 export function PatternPreview({ id, name, preview }: { id: string; name: string; preview: AuthoredPreview | RefPreview }) {
+  if (V3_SPECS[id]) return <V3 name={name} spec={V3_SPECS[id]} />;
   if (preview.type === "ref") return <RefView id={id} name={name} p={preview} />;
   return <AuthoredView id={id} name={name} p={preview} />;
 }
