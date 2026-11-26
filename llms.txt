@@ -5,8 +5,8 @@
 ## How agents should use this documentation
 
 - **Find the moment first:** start from Common tasks below, then narrow by participant setup and category. Use pattern names and ids exactly as written here; don't invent patterns.
-- **Markdown pages:** every pattern page is available as clean Markdown by appending `.md` to its URL (`https://nucleux.in/v6/interaction-patterns/<id>.md`).
-- **Everything in one read:** [llms-full.txt](https://nucleux.in/llms-full.txt) has every pattern's full page in one file.
+- **Markdown pages:** every pattern page is available as clean Markdown by appending `.md` to its URL (`https://ioc-patterns.intelligaia.com/v6/interaction-patterns/<id>.md`).
+- **Everything in one read:** [llms-full.txt](https://ioc-patterns.intelligaia.com/llms-full.txt) has every pattern's full page in one file.
 - **Two kinds of pattern:** 30 full patterns (agent behavior, often multi-agent) carry a behavior spec, the participant setups they apply to, and guiding principles. The other 82 are general AI UX patterns with when it happens, what happens, and a starter HTML snippet.
 - **Follow the behavior spec:** it is one sentence: *When [trigger], the agent [mode] to [audience] in [participant setup], through [channel], and expects [responses].* Implement every response it lists, not only the happy path.
 - **Participant setups:** L1 one agent, L2 agent team only, L3 agent team + one person, L4 agent team + multiple people. Check a pattern applies to yours before using it.
@@ -18,7 +18,7 @@
 
 Connect an MCP client to `https://nucleux.in/mcp` (Streamable HTTP, sign-in required) to search and fetch patterns at runtime. Claude Code: `claude mcp add --transport http hax https://nucleux.in/mcp`.
 
-- [MCP setup](https://nucleux.in/v6/mcp): Step-by-step setup for Claude, Claude Code, Codex, Cursor, VS Code and Windsurf.
+- [MCP setup](https://ioc-patterns.intelligaia.com/v6/mcp): Step-by-step setup for Claude, Claude Code, Codex, Cursor, VS Code and Windsurf.
 - `discover`: find the patterns that fit a situation, filtered by mode, level, channel, audience or free text.
 - `fetch`: one full pattern by id: behavior spec, mode, triggers, responses, rendering and a render contract.
 - `list_patterns`: the whole library, unranked.
@@ -27,190 +27,190 @@ Connect an MCP client to `https://nucleux.in/mcp` (Streamable HTTP, sign-in requ
 
 ## Common tasks
 
-- [Get approval before a risky or irreversible action](https://nucleux.in/v6/interaction-patterns/pre-action-handshake.md): Pre-Action Handshake, [Verification](https://nucleux.in/v6/interaction-patterns/nx-verification.md), [Cost Estimates](https://nucleux.in/v6/interaction-patterns/nx-cost-estimates.md). Propose the action and wait for a person to choose and authorize it; a one-step confirm for irreversible actions; the cost up front for long jobs.
-- [Ask before guessing on an ambiguous request](https://nucleux.in/v6/interaction-patterns/follow-up.md): Follow Up, [Structured Input](https://nucleux.in/v6/interaction-patterns/nx-structured-input.md). One focused clarifying question, or labeled fields for the details a request needs.
-- [Explain why the agent did something](https://nucleux.in/v6/interaction-patterns/inline-rationale.md): Inline Rationale, [Disclosure Gradient](https://nucleux.in/v6/interaction-patterns/disclosure-gradient.md), [Decision Record](https://nucleux.in/v6/interaction-patterns/decision-record.md), [Stream of Thought](https://nucleux.in/v6/interaction-patterns/stream-of-thought.md). Reasoning beside the result, layered on request, recorded at commit time, or shown live.
-- [Back a claim with sources and confidence](https://nucleux.in/v6/interaction-patterns/structured-finding.md): Structured Finding, [Source Attribution](https://nucleux.in/v6/interaction-patterns/source-attribution.md), [Citations](https://nucleux.in/v6/interaction-patterns/nx-citations.md), [Confidence Indicators](https://nucleux.in/v6/interaction-patterns/nx-confidence-indicators.md). Claims with confidence and sources a person or agent can check.
-- [Show what the agent is doing and let people stop it](https://nucleux.in/v6/interaction-patterns/presence-boundary.md): Presence Boundary, [Processing Steps](https://nucleux.in/v6/interaction-patterns/nx-processing-steps.md), [Controls](https://nucleux.in/v6/interaction-patterns/nx-controls.md). Current activity, access and scope, task stages, and pause or stop.
-- [Set how much the agent may do alone](https://nucleux.in/v6/interaction-patterns/authority-gradient.md): Authority Gradient, [Capability Manifest](https://nucleux.in/v6/interaction-patterns/capability-manifest.md), [Credential Boundary](https://nucleux.in/v6/interaction-patterns/credential-boundary.md). Autonomy per workflow area, what the agent can and can't do, and access split across agents.
-- [Coordinate several agents](https://nucleux.in/v6/interaction-patterns/task-assignment.md): Task Assignment, [Subtask Generation](https://nucleux.in/v6/interaction-patterns/subtask-generation.md), [Priority Ranking](https://nucleux.in/v6/interaction-patterns/priority-ranking.md), [Shared Cognitive State](https://nucleux.in/v6/interaction-patterns/shared-cognitive-state.md). Who owns what, how work splits and ranks, and a shared view of goals and open questions.
-- [Resolve disagreement between agents](https://nucleux.in/v6/interaction-patterns/convergence-point.md): Convergence Point, [Assumption Surface](https://nucleux.in/v6/interaction-patterns/assumption-surface.md). How agents reached an answer, and what each observed and assumed.
-- [Keep an audit trail](https://nucleux.in/v6/interaction-patterns/activity-record.md): Activity Record, [Lineage View](https://nucleux.in/v6/interaction-patterns/lineage-view.md), [Footprints](https://nucleux.in/v6/interaction-patterns/nx-footprints.md). A time-ordered record of actions, and what depends on a given output.
-- [Remember across sessions](https://nucleux.in/v6/interaction-patterns/agent-memory.md): Memory, [Memory Commitment Review](https://nucleux.in/v6/interaction-patterns/memory-commitment-review.md), [Personalization](https://nucleux.in/v6/interaction-patterns/nx-personalization.md). What the agent keeps, and how a person sees, keeps or reverts it.
-- [Work on the same document as a person](https://nucleux.in/v6/interaction-patterns/co-editing-surface.md): Co-Editing Surface, [Concurrent Workspace Awareness](https://nucleux.in/v6/interaction-patterns/concurrent-workspace-awareness.md), [Review as Dialogue](https://nucleux.in/v6/interaction-patterns/review-as-dialogue.md). Shared editing, telling feedback from unrelated edits, and revising from review.
-- [Help people start on an empty screen](https://nucleux.in/v6/interaction-patterns/nx-example-gallery.md): Example Gallery, [Suggested Prompts](https://nucleux.in/v6/interaction-patterns/nx-suggested-prompts.md), [Templates](https://nucleux.in/v6/interaction-patterns/nx-templates.md), [Open Input](https://nucleux.in/v6/interaction-patterns/nx-open-input.md). Finished examples, prompts and templates to start from.
-- [Label AI content and handle data honestly](https://nucleux.in/v6/interaction-patterns/nx-disclosure.md): Disclosure, [Caveat](https://nucleux.in/v6/interaction-patterns/nx-caveat.md), [Consent](https://nucleux.in/v6/interaction-patterns/nx-consent.md), [Data Ownership](https://nucleux.in/v6/interaction-patterns/nx-data-ownership.md). Say what is AI-made, that it may be wrong, and ask before using data.
+- [Get approval before a risky or irreversible action](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/pre-action-handshake.md): Pre-Action Handshake, [Verification](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-verification.md), [Cost Estimates](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-cost-estimates.md). Propose the action and wait for a person to choose and authorize it; a one-step confirm for irreversible actions; the cost up front for long jobs.
+- [Ask before guessing on an ambiguous request](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/follow-up.md): Follow Up, [Structured Input](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-structured-input.md). One focused clarifying question, or labeled fields for the details a request needs.
+- [Explain why the agent did something](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/inline-rationale.md): Inline Rationale, [Disclosure Gradient](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/disclosure-gradient.md), [Decision Record](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/decision-record.md), [Stream of Thought](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/stream-of-thought.md). Reasoning beside the result, layered on request, recorded at commit time, or shown live.
+- [Back a claim with sources and confidence](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/structured-finding.md): Structured Finding, [Source Attribution](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/source-attribution.md), [Citations](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-citations.md), [Confidence Indicators](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-confidence-indicators.md). Claims with confidence and sources a person or agent can check.
+- [Show what the agent is doing and let people stop it](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/presence-boundary.md): Presence Boundary, [Processing Steps](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-processing-steps.md), [Controls](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-controls.md). Current activity, access and scope, task stages, and pause or stop.
+- [Set how much the agent may do alone](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/authority-gradient.md): Authority Gradient, [Capability Manifest](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/capability-manifest.md), [Credential Boundary](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/credential-boundary.md). Autonomy per workflow area, what the agent can and can't do, and access split across agents.
+- [Coordinate several agents](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/task-assignment.md): Task Assignment, [Subtask Generation](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/subtask-generation.md), [Priority Ranking](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/priority-ranking.md), [Shared Cognitive State](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/shared-cognitive-state.md). Who owns what, how work splits and ranks, and a shared view of goals and open questions.
+- [Resolve disagreement between agents](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/convergence-point.md): Convergence Point, [Assumption Surface](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/assumption-surface.md). How agents reached an answer, and what each observed and assumed.
+- [Keep an audit trail](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/activity-record.md): Activity Record, [Lineage View](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/lineage-view.md), [Footprints](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-footprints.md). A time-ordered record of actions, and what depends on a given output.
+- [Remember across sessions](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/agent-memory.md): Memory, [Memory Commitment Review](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/memory-commitment-review.md), [Personalization](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-personalization.md). What the agent keeps, and how a person sees, keeps or reverts it.
+- [Work on the same document as a person](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/co-editing-surface.md): Co-Editing Surface, [Concurrent Workspace Awareness](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/concurrent-workspace-awareness.md), [Review as Dialogue](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/review-as-dialogue.md). Shared editing, telling feedback from unrelated edits, and revising from review.
+- [Help people start on an empty screen](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-example-gallery.md): Example Gallery, [Suggested Prompts](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-suggested-prompts.md), [Templates](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-templates.md), [Open Input](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-open-input.md). Finished examples, prompts and templates to start from.
+- [Label AI content and handle data honestly](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-disclosure.md): Disclosure, [Caveat](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-caveat.md), [Consent](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-consent.md), [Data Ownership](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-data-ownership.md). Say what is AI-made, that it may be wrong, and ask before using data.
 
 ## Start here
 
-- [Home](https://nucleux.in/v6): What HAX is, how it works, the five principles, the four participant setups, and ways in for designers, PMs, engineers and agents.
-- [Pattern library](https://nucleux.in/v6/patterns): All 112 patterns, filterable by participant setup (?dimension=L1…L4, or multi-agent) and category (?category=<id>).
-- [Docs](https://nucleux.in/v6/hax-docs): The agentic UI library for React: install, theming, a quick-start agent chat, the package list, and a guide for product managers.
+- [Home](https://ioc-patterns.intelligaia.com/v6): What HAX is, how it works, the five principles, the four participant setups, and ways in for designers, PMs, engineers and agents.
+- [Pattern library](https://ioc-patterns.intelligaia.com/v6/patterns): All 112 patterns, filterable by participant setup (?dimension=L1…L4, or multi-agent) and category (?category=<id>).
+- [Docs](https://ioc-patterns.intelligaia.com/v6/hax-docs): The agentic UI library for React: install, theming, a quick-start agent chat, the package list, and a guide for product managers.
 
 ## Docs
 
-- [Install](https://nucleux.in/v6/hax-docs#install): `npm install @hax/react` (everything) or individual `@hax/*` sub-packages; peer deps react and react-dom.
-- [Set up theming](https://nucleux.in/v6/hax-docs#theming): Add the `@hax/tokens/preset` Tailwind preset and import `@hax/tokens/styles.css` (light + .dark tokens).
-- [Quick start: an agent chat](https://nucleux.in/v6/hax-docs#quick-start): A minimal chat built from Thread, Message and AgentComposer.
-- [Packages](https://nucleux.in/v6/hax-docs#packages): About 50 sub-packages in six groups: agentic & chat, actions & inputs, layout & navigation, feedback & status, content & data, foundations.
-- [For product managers](https://nucleux.in/v6/hax-docs#product-managers): Decide where the agent acts alone, asks first, asks once, tries one first, hands off, or never acts, and which component shows each call.
+- [Install](https://ioc-patterns.intelligaia.com/v6/hax-docs#install): `npm install @hax/react` (everything) or individual `@hax/*` sub-packages; peer deps react and react-dom.
+- [Set up theming](https://ioc-patterns.intelligaia.com/v6/hax-docs#theming): Add the `@hax/tokens/preset` Tailwind preset and import `@hax/tokens/styles.css` (light + .dark tokens).
+- [Quick start: an agent chat](https://ioc-patterns.intelligaia.com/v6/hax-docs#quick-start): A minimal chat built from Thread, Message and AgentComposer.
+- [Packages](https://ioc-patterns.intelligaia.com/v6/hax-docs#packages): About 50 sub-packages in six groups: agentic & chat, actions & inputs, layout & navigation, feedback & status, content & data, foundations.
+- [For product managers](https://ioc-patterns.intelligaia.com/v6/hax-docs#product-managers): Decide where the agent acts alone, asks first, asks once, tries one first, hands off, or never acts, and which component shows each call.
 
 ## Participant setups
 
-- [One agent (L1)](https://nucleux.in/v6/patterns?dimension=L1): The agent describes its own action or state.
-- [Agent team only (L2)](https://nucleux.in/v6/patterns?dimension=L2): Agents coordinate with peers or an orchestrator.
-- [Agent team + one person (L3)](https://nucleux.in/v6/patterns?dimension=L3): One person can follow, guide, or approve the exchange.
-- [Agent team + multiple people (L4)](https://nucleux.in/v6/patterns?dimension=L4): People and teams can see decisions and understand who owns them.
-- [Any agent team](https://nucleux.in/v6/patterns?dimension=multi-agent): Every pattern that involves more than one agent.
+- [One agent (L1)](https://ioc-patterns.intelligaia.com/v6/patterns?dimension=L1): The agent describes its own action or state.
+- [Agent team only (L2)](https://ioc-patterns.intelligaia.com/v6/patterns?dimension=L2): Agents coordinate with peers or an orchestrator.
+- [Agent team + one person (L3)](https://ioc-patterns.intelligaia.com/v6/patterns?dimension=L3): One person can follow, guide, or approve the exchange.
+- [Agent team + multiple people (L4)](https://ioc-patterns.intelligaia.com/v6/patterns?dimension=L4): People and teams can see decisions and understand who owns them.
+- [Any agent team](https://ioc-patterns.intelligaia.com/v6/patterns?dimension=multi-agent): Every pattern that involves more than one agent.
 
 ## Patterns: Identity & discovery
 
-- [Capability Manifest](https://nucleux.in/v6/interaction-patterns/capability-manifest.md): Shows an agent's capabilities, limits, alerts, and connection status so people know what it can do before using it.
-- [Avatar](https://nucleux.in/v6/interaction-patterns/nx-avatar.md): Uses a consistent visual mark to represent the assistant across product surfaces.
-- [Name](https://nucleux.in/v6/interaction-patterns/nx-name.md): Uses one consistent name for the assistant across the product.
-- [Personality](https://nucleux.in/v6/interaction-patterns/nx-personality.md): Applies a consistent voice across the assistant’s product interactions.
-- [Iconography](https://nucleux.in/v6/interaction-patterns/nx-iconography.md): Uses a consistent set of icons to mark AI-powered actions.
-- [Color](https://nucleux.in/v6/interaction-patterns/nx-color.md): Uses a distinct color or motion treatment to signal when AI is active.
-- [Example Gallery](https://nucleux.in/v6/interaction-patterns/nx-example-gallery.md): Shows curated examples so people can see what the AI can produce before they begin.
-- [Templates](https://nucleux.in/v6/interaction-patterns/nx-templates.md): Offers fill-in prompts that help people express what they need.
-- [Nudges](https://nucleux.in/v6/interaction-patterns/nx-nudges.md): Offers brief, context-aware hints that help people discover relevant features.
-- [Icons](https://nucleux.in/v6/interaction-patterns/nx-icons.md): Uses familiar icons to show where AI is present or active.
+- [Capability Manifest](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/capability-manifest.md): Shows an agent's capabilities, limits, alerts, and connection status so people know what it can do before using it.
+- [Avatar](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-avatar.md): Uses a consistent visual mark to represent the assistant across product surfaces.
+- [Name](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-name.md): Uses one consistent name for the assistant across the product.
+- [Personality](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-personality.md): Applies a consistent voice across the assistant’s product interactions.
+- [Iconography](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-iconography.md): Uses a consistent set of icons to mark AI-powered actions.
+- [Color](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-color.md): Uses a distinct color or motion treatment to signal when AI is active.
+- [Example Gallery](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-example-gallery.md): Shows curated examples so people can see what the AI can produce before they begin.
+- [Templates](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-templates.md): Offers fill-in prompts that help people express what they need.
+- [Nudges](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-nudges.md): Offers brief, context-aware hints that help people discover relevant features.
+- [Icons](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-icons.md): Uses familiar icons to show where AI is present or active.
 
 ## Patterns: Trust, privacy & provenance
 
-- [Source Attribution](https://nucleux.in/v6/interaction-patterns/source-attribution.md): Shows what a claim is based on so a person or another agent can verify it.
-- [Disclosure Gradient](https://nucleux.in/v6/interaction-patterns/disclosure-gradient.md): The agent leads with the result and reveals its reasoning, agent coordination, and full trace as a person asks for more.
-- [Disclosure](https://nucleux.in/v6/interaction-patterns/nx-disclosure.md): Labels AI-generated content so people know when they are interacting with an AI.
-- [Consent](https://nucleux.in/v6/interaction-patterns/nx-consent.md): Asks before collecting or using a person’s data for training.
-- [Caveat](https://nucleux.in/v6/interaction-patterns/nx-caveat.md): Reminds people that AI output may be wrong and should be checked.
-- [Disclaimer](https://nucleux.in/v6/interaction-patterns/nx-disclaimer.md): Explains the AI’s capabilities and limits before a person begins using it.
-- [Data Ownership](https://nucleux.in/v6/interaction-patterns/nx-data-ownership.md): Lets people decide whether their data can be used to improve the model.
-- [Incognito Mode](https://nucleux.in/v6/interaction-patterns/nx-incognito-mode.md): Offers a temporary session with clear controls for history and data retention.
-- [Watermark](https://nucleux.in/v6/interaction-patterns/nx-watermark.md): Labels AI-generated content or adds provenance information to its metadata.
+- [Source Attribution](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/source-attribution.md): Shows what a claim is based on so a person or another agent can verify it.
+- [Disclosure Gradient](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/disclosure-gradient.md): The agent leads with the result and reveals its reasoning, agent coordination, and full trace as a person asks for more.
+- [Disclosure](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-disclosure.md): Labels AI-generated content so people know when they are interacting with an AI.
+- [Consent](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-consent.md): Asks before collecting or using a person’s data for training.
+- [Caveat](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-caveat.md): Reminds people that AI output may be wrong and should be checked.
+- [Disclaimer](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-disclaimer.md): Explains the AI’s capabilities and limits before a person begins using it.
+- [Data Ownership](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-data-ownership.md): Lets people decide whether their data can be used to improve the model.
+- [Incognito Mode](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-incognito-mode.md): Offers a temporary session with clear controls for history and data retention.
+- [Watermark](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-watermark.md): Labels AI-generated content or adds provenance information to its metadata.
 
 ## Patterns: Start & clarify requests
 
-- [Follow Up](https://nucleux.in/v6/interaction-patterns/follow-up.md): The agent asks one focused clarifying question when the request is ambiguous, rather than guessing.
-- [Initial CTA](https://nucleux.in/v6/interaction-patterns/nx-initial-cta.md): Uses a prominent input to invite people to start from the empty state.
-- [Open Input](https://nucleux.in/v6/interaction-patterns/nx-open-input.md): Provides a free-form field for natural-language requests.
-- [Suggested Prompts](https://nucleux.in/v6/interaction-patterns/nx-suggested-prompts.md): Offers relevant prompts that help people get started.
-- [Searching & Filtering](https://nucleux.in/v6/interaction-patterns/nx-searching-filtering.md): Turns natural-language requests into editable search filters.
-- [Autocomplete](https://nucleux.in/v6/interaction-patterns/nx-autocomplete.md): Suggests likely completions while people type.
-- [Proactive Suggestions](https://nucleux.in/v6/interaction-patterns/nx-proactive-suggestions.md): Offers context-aware suggestions when they can help.
-- [Randomize](https://nucleux.in/v6/interaction-patterns/nx-randomize.md): Lets people explore with a random prompt or starting point.
-- [Voice Input](https://nucleux.in/v6/interaction-patterns/nx-voice-input.md): Lets people speak, review a transcript, and use it as input.
-- [Visual Input](https://nucleux.in/v6/interaction-patterns/nx-visual-input.md): Lets people add images, screenshots, or videos as context for a request.
-- [Handwriting Input](https://nucleux.in/v6/interaction-patterns/nx-handwriting-input.md): Lets people write or sketch and convert their strokes into text or instructions.
-- [Gesture Input](https://nucleux.in/v6/interaction-patterns/nx-gesture-input.md): Lets people use gestures to express an action or intent.
-- [Structured Input](https://nucleux.in/v6/interaction-patterns/nx-structured-input.md): Uses labeled fields and hints to help people provide the details a request needs.
-- [Suggestions](https://nucleux.in/v6/interaction-patterns/nx-suggestions.md): Offers quick actions at the input or beside a response.
-- [Madlibs](https://nucleux.in/v6/interaction-patterns/nx-madlibs.md): Builds a prompt from a sentence with fill-in fields.
+- [Follow Up](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/follow-up.md): The agent asks one focused clarifying question when the request is ambiguous, rather than guessing.
+- [Initial CTA](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-initial-cta.md): Uses a prominent input to invite people to start from the empty state.
+- [Open Input](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-open-input.md): Provides a free-form field for natural-language requests.
+- [Suggested Prompts](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-suggested-prompts.md): Offers relevant prompts that help people get started.
+- [Searching & Filtering](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-searching-filtering.md): Turns natural-language requests into editable search filters.
+- [Autocomplete](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-autocomplete.md): Suggests likely completions while people type.
+- [Proactive Suggestions](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-proactive-suggestions.md): Offers context-aware suggestions when they can help.
+- [Randomize](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-randomize.md): Lets people explore with a random prompt or starting point.
+- [Voice Input](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-voice-input.md): Lets people speak, review a transcript, and use it as input.
+- [Visual Input](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-visual-input.md): Lets people add images, screenshots, or videos as context for a request.
+- [Handwriting Input](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-handwriting-input.md): Lets people write or sketch and convert their strokes into text or instructions.
+- [Gesture Input](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-gesture-input.md): Lets people use gestures to express an action or intent.
+- [Structured Input](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-structured-input.md): Uses labeled fields and hints to help people provide the details a request needs.
+- [Suggestions](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-suggestions.md): Offers quick actions at the input or beside a response.
+- [Madlibs](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-madlibs.md): Builds a prompt from a sentence with fill-in fields.
 
 ## Patterns: Add context & access
 
-- [Credential Boundary](https://nucleux.in/v6/interaction-patterns/credential-boundary.md): Divides access across agents when a task needs data or permissions that no single agent should hold.
-- [Attachments](https://nucleux.in/v6/interaction-patterns/nx-attachments.md): Lets people attach files for the assistant to use in the current task.
-- [Connectors](https://nucleux.in/v6/interaction-patterns/nx-connectors.md): Connects approved services so the assistant can use current information.
-- [MCP Connectors](https://nucleux.in/v6/interaction-patterns/nx-mcp-connectors.md): Connects tools so the assistant can perform approved actions as well as answer questions.
-- [Knowledge Bases](https://nucleux.in/v6/interaction-patterns/nx-knowledge-bases.md): Gives the assistant a maintained collection of approved documents to reference.
+- [Credential Boundary](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/credential-boundary.md): Divides access across agents when a task needs data or permissions that no single agent should hold.
+- [Attachments](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-attachments.md): Lets people attach files for the assistant to use in the current task.
+- [Connectors](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-connectors.md): Connects approved services so the assistant can use current information.
+- [MCP Connectors](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-mcp-connectors.md): Connects tools so the assistant can perform approved actions as well as answer questions.
+- [Knowledge Bases](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-knowledge-bases.md): Gives the assistant a maintained collection of approved documents to reference.
 
 ## Patterns: Shape responses
 
-- [Prompt Enhancer](https://nucleux.in/v6/interaction-patterns/nx-prompt-enhancer.md): Offers to expand a short request into a clearer prompt.
-- [Modes](https://nucleux.in/v6/interaction-patterns/nx-modes.md): Lets people choose how the assistant responds, such as faster or more thoroughly.
-- [Voice & Tone](https://nucleux.in/v6/interaction-patterns/nx-voice-and-tone.md): Lets people set how the assistant communicates.
-- [Preset Styles](https://nucleux.in/v6/interaction-patterns/nx-preset-styles.md): Offers reusable visual styles for generated content.
-- [Model Selection](https://nucleux.in/v6/interaction-patterns/nx-model-selection.md): Lets people choose a model based on speed, quality, and cost.
-- [Prompt Details](https://nucleux.in/v6/interaction-patterns/nx-prompt-details.md): Lets people inspect the instructions that shape a response.
-- [Filters](https://nucleux.in/v6/interaction-patterns/nx-filters.md): Lets people limit what the assistant searches, reads, or returns.
-- [Parameters](https://nucleux.in/v6/interaction-patterns/nx-parameters.md): Exposes generation settings through plain-language controls.
+- [Prompt Enhancer](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-prompt-enhancer.md): Offers to expand a short request into a clearer prompt.
+- [Modes](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-modes.md): Lets people choose how the assistant responds, such as faster or more thoroughly.
+- [Voice & Tone](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-voice-and-tone.md): Lets people set how the assistant communicates.
+- [Preset Styles](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-preset-styles.md): Offers reusable visual styles for generated content.
+- [Model Selection](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-model-selection.md): Lets people choose a model based on speed, quality, and cost.
+- [Prompt Details](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-prompt-details.md): Lets people inspect the instructions that shape a response.
+- [Filters](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-filters.md): Lets people limit what the assistant searches, reads, or returns.
+- [Parameters](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-parameters.md): Exposes generation settings through plain-language controls.
 
 ## Patterns: Track & control work
 
-- [Presence Boundary](https://nucleux.in/v6/interaction-patterns/presence-boundary.md): Shows what an agent is doing now, what it can access, and how a person can pause or change its scope.
-- [Activity Record](https://nucleux.in/v6/interaction-patterns/activity-record.md): Keeps a time-ordered account of an agent’s work so a person can review its actions, assumptions, results, and open questions.
-- [Deferred Detail](https://nucleux.in/v6/interaction-patterns/deferred-detail.md): Shows which decisions remain open in each phase, why they must wait, and what evidence allows the next phase to begin.
-- [Details Dashboard](https://nucleux.in/v6/interaction-patterns/details-dashboard.md): Keeps the state of one entity or process visible while related work continues.
-- [Stream of Thought](https://nucleux.in/v6/interaction-patterns/stream-of-thought.md): The agent shows its reasoning as it unfolds, so a person can follow or interrupt before a conclusion lands.
-- [Streaming](https://nucleux.in/v6/interaction-patterns/nx-streaming.md): Shows a response as it is generated.
-- [Transcript](https://nucleux.in/v6/interaction-patterns/nx-transcript.md): Creates a time-ordered, speaker-labeled record of a conversation.
-- [Processing Steps](https://nucleux.in/v6/interaction-patterns/nx-processing-steps.md): Shows the stages of a task and its current status.
-- [Footprints](https://nucleux.in/v6/interaction-patterns/nx-footprints.md): Keeps a time-ordered record of the assistant’s actions and changes.
-- [Controls](https://nucleux.in/v6/interaction-patterns/nx-controls.md): Lets people stop or pause the assistant while it is working.
-- [Error & Empty States](https://nucleux.in/v6/interaction-patterns/nx-error-empty-states.md): Explains empty, failed, or unavailable states and provides a next step.
+- [Presence Boundary](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/presence-boundary.md): Shows what an agent is doing now, what it can access, and how a person can pause or change its scope.
+- [Activity Record](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/activity-record.md): Keeps a time-ordered account of an agent’s work so a person can review its actions, assumptions, results, and open questions.
+- [Deferred Detail](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/deferred-detail.md): Shows which decisions remain open in each phase, why they must wait, and what evidence allows the next phase to begin.
+- [Details Dashboard](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/details-dashboard.md): Keeps the state of one entity or process visible while related work continues.
+- [Stream of Thought](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/stream-of-thought.md): The agent shows its reasoning as it unfolds, so a person can follow or interrupt before a conclusion lands.
+- [Streaming](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-streaming.md): Shows a response as it is generated.
+- [Transcript](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-transcript.md): Creates a time-ordered, speaker-labeled record of a conversation.
+- [Processing Steps](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-processing-steps.md): Shows the stages of a task and its current status.
+- [Footprints](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-footprints.md): Keeps a time-ordered record of the assistant’s actions and changes.
+- [Controls](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-controls.md): Lets people stop or pause the assistant while it is working.
+- [Error & Empty States](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-error-empty-states.md): Explains empty, failed, or unavailable states and provides a next step.
 
 ## Patterns: Understand results
 
-- [Inline Rationale](https://nucleux.in/v6/interaction-patterns/inline-rationale.md): Explains why a specific output or state change occurred, beside the result it explains.
-- [Structured Finding](https://nucleux.in/v6/interaction-patterns/structured-finding.md): Presents a conclusion as a claim with its confidence and supporting sources.
-- [Certainty Boundary](https://nucleux.in/v6/interaction-patterns/certainty-boundary.md): Shows which workflow steps follow fixed rules and which rely on agent judgment or generated content.
-- [Convergence Point](https://nucleux.in/v6/interaction-patterns/convergence-point.md): Shows how several agents reached an answer so a person can review the evidence and resolve any remaining disagreement.
-- [Assumption Surface](https://nucleux.in/v6/interaction-patterns/assumption-surface.md): Shows what each agent observed, assumed, and concluded so a person can understand why their answers differ.
-- [Lineage View](https://nucleux.in/v6/interaction-patterns/lineage-view.md): Shows what claims, artifacts and decisions depend on a given agent output.
-- [Structured Output](https://nucleux.in/v6/interaction-patterns/nx-structured-output.md): Returns information in a consistent format, such as a table or JSON, ready to use.
-- [Variations](https://nucleux.in/v6/interaction-patterns/nx-variations.md): Shows several outputs for one request so people can compare and choose.
-- [Summary](https://nucleux.in/v6/interaction-patterns/nx-summary.md): Presents the main points of a long source in a concise format.
-- [Multi-modal Output](https://nucleux.in/v6/interaction-patterns/nx-multimodal-output.md): Combines text, images, audio, or video in one response.
-- [Citations](https://nucleux.in/v6/interaction-patterns/nx-citations.md): Links claims to sources people can check.
-- [Confidence Indicators](https://nucleux.in/v6/interaction-patterns/nx-confidence-indicators.md): Shows how certain an answer is and which claims may need checking.
-- [References](https://nucleux.in/v6/interaction-patterns/nx-references.md): Shows the sources the assistant used for its current response.
+- [Inline Rationale](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/inline-rationale.md): Explains why a specific output or state change occurred, beside the result it explains.
+- [Structured Finding](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/structured-finding.md): Presents a conclusion as a claim with its confidence and supporting sources.
+- [Certainty Boundary](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/certainty-boundary.md): Shows which workflow steps follow fixed rules and which rely on agent judgment or generated content.
+- [Convergence Point](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/convergence-point.md): Shows how several agents reached an answer so a person can review the evidence and resolve any remaining disagreement.
+- [Assumption Surface](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/assumption-surface.md): Shows what each agent observed, assumed, and concluded so a person can understand why their answers differ.
+- [Lineage View](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/lineage-view.md): Shows what claims, artifacts and decisions depend on a given agent output.
+- [Structured Output](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-structured-output.md): Returns information in a consistent format, such as a table or JSON, ready to use.
+- [Variations](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-variations.md): Shows several outputs for one request so people can compare and choose.
+- [Summary](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-summary.md): Presents the main points of a long source in a concise format.
+- [Multi-modal Output](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-multimodal-output.md): Combines text, images, audio, or video in one response.
+- [Citations](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-citations.md): Links claims to sources people can check.
+- [Confidence Indicators](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-confidence-indicators.md): Shows how certain an answer is and which claims may need checking.
+- [References](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-references.md): Shows the sources the assistant used for its current response.
 
 ## Patterns: Plan & coordinate work
 
-- [Co-Editing Surface](https://nucleux.in/v6/interaction-patterns/co-editing-surface.md): A person and multiple agents revise the same document in a shared workspace.
-- [Concurrent Workspace Awareness](https://nucleux.in/v6/interaction-patterns/concurrent-workspace-awareness.md): Helps agents distinguish a person’s feedback or override from unrelated edits in a shared workspace.
-- [Authority Gradient](https://nucleux.in/v6/interaction-patterns/authority-gradient.md): Sets a separate autonomy level for each workflow area, matching authority to risk.
-- [Shared Cognitive State](https://nucleux.in/v6/interaction-patterns/shared-cognitive-state.md): Keeps goals, assumptions, conflicts, and open questions visible to people and agents working together.
-- [Workshop Card](https://nucleux.in/v6/interaction-patterns/workshop-card.md): Coordinates a group around a scheduled session: who is attending, and where each of them stands.
-- [Task Creation](https://nucleux.in/v6/interaction-patterns/task-creation.md): The agent turns a request into a named task with an owner and an expected result.
-- [Task Assignment](https://nucleux.in/v6/interaction-patterns/task-assignment.md): The agent assigns a task to a peer agent whose capabilities match, and shows who owns what.
-- [Priority Ranking](https://nucleux.in/v6/interaction-patterns/priority-ranking.md): The agent orders tasks by weight and lets a person see and adjust the ranking.
-- [Subtask Generation](https://nucleux.in/v6/interaction-patterns/subtask-generation.md): The agent breaks a complex task into subtasks and shows how they combine into the overall result.
-- [Action Plan](https://nucleux.in/v6/interaction-patterns/nx-action-plan.md): Shows a proposed action plan for review before work begins.
-- [Shared Vision](https://nucleux.in/v6/interaction-patterns/nx-shared-vision.md): Keeps the conversation and working canvas visible together.
-- [Chained Action](https://nucleux.in/v6/interaction-patterns/nx-chained-action.md): Lets people connect steps into a visible, multi-step workflow.
+- [Co-Editing Surface](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/co-editing-surface.md): A person and multiple agents revise the same document in a shared workspace.
+- [Concurrent Workspace Awareness](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/concurrent-workspace-awareness.md): Helps agents distinguish a person’s feedback or override from unrelated edits in a shared workspace.
+- [Authority Gradient](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/authority-gradient.md): Sets a separate autonomy level for each workflow area, matching authority to risk.
+- [Shared Cognitive State](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/shared-cognitive-state.md): Keeps goals, assumptions, conflicts, and open questions visible to people and agents working together.
+- [Workshop Card](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/workshop-card.md): Coordinates a group around a scheduled session: who is attending, and where each of them stands.
+- [Task Creation](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/task-creation.md): The agent turns a request into a named task with an owner and an expected result.
+- [Task Assignment](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/task-assignment.md): The agent assigns a task to a peer agent whose capabilities match, and shows who owns what.
+- [Priority Ranking](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/priority-ranking.md): The agent orders tasks by weight and lets a person see and adjust the ranking.
+- [Subtask Generation](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/subtask-generation.md): The agent breaks a complex task into subtasks and shows how they combine into the overall result.
+- [Action Plan](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-action-plan.md): Shows a proposed action plan for review before work begins.
+- [Shared Vision](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-shared-vision.md): Keeps the conversation and working canvas visible together.
+- [Chained Action](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-chained-action.md): Lets people connect steps into a visible, multi-step workflow.
 
 ## Patterns: Review & approve
 
-- [Pre-Action Handshake](https://nucleux.in/v6/interaction-patterns/pre-action-handshake.md): The agent presents a proposed action or available actions and waits for a person to choose and authorize what happens next.
-- [Decision Record](https://nucleux.in/v6/interaction-patterns/decision-record.md): Records why the agent chose an action as it commits, so people can review the reason later.
-- [Review as Dialogue](https://nucleux.in/v6/interaction-patterns/review-as-dialogue.md): Turns feedback on an agent’s draft into a focused exchange that guides its next revision.
-- [Memory Commitment Review](https://nucleux.in/v6/interaction-patterns/memory-commitment-review.md): When an agent changes its position during a session, a person can keep the new belief, restore the earlier one, or leave it out of long-term memory.
-- [Preview Output](https://nucleux.in/v6/interaction-patterns/nx-preview-output.md): Shows a low-cost sample before a full generation.
-- [Sample Response](https://nucleux.in/v6/interaction-patterns/nx-sample-response.md): Shows one sample output before starting a larger task.
-- [Verification](https://nucleux.in/v6/interaction-patterns/nx-verification.md): Asks for confirmation before the assistant takes an irreversible action.
-- [Cost Estimates](https://nucleux.in/v6/interaction-patterns/nx-cost-estimates.md): Shows an estimated cost before a long or expensive task starts.
+- [Pre-Action Handshake](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/pre-action-handshake.md): The agent presents a proposed action or available actions and waits for a person to choose and authorize what happens next.
+- [Decision Record](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/decision-record.md): Records why the agent chose an action as it commits, so people can review the reason later.
+- [Review as Dialogue](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/review-as-dialogue.md): Turns feedback on an agent’s draft into a focused exchange that guides its next revision.
+- [Memory Commitment Review](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/memory-commitment-review.md): When an agent changes its position during a session, a person can keep the new belief, restore the earlier one, or leave it out of long-term memory.
+- [Preview Output](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-preview-output.md): Shows a low-cost sample before a full generation.
+- [Sample Response](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-sample-response.md): Shows one sample output before starting a larger task.
+- [Verification](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-verification.md): Asks for confirmation before the assistant takes an irreversible action.
+- [Cost Estimates](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-cost-estimates.md): Shows an estimated cost before a long or expensive task starts.
 
 ## Patterns: Edit & explore
 
-- [Draft Mode](https://nucleux.in/v6/interaction-patterns/nx-draft-mode.md): Shows a low-fidelity result so people can review its direction before final generation.
-- [Inline Action](https://nucleux.in/v6/interaction-patterns/nx-inline-action.md): Offers AI actions beside the content or cursor where people need them.
-- [Inpainting](https://nucleux.in/v6/interaction-patterns/nx-inpainting.md): Lets people edit a selected part of an image without regenerating the rest.
-- [Visual Editing](https://nucleux.in/v6/interaction-patterns/nx-visual-editing.md): Lets people refine generated content through direct manipulation.
-- [Regenerate](https://nucleux.in/v6/interaction-patterns/nx-regenerate.md): Lets people request another result using the same prompt.
-- [Reply](https://nucleux.in/v6/interaction-patterns/nx-reply.md): Lets people refine a response with follow-up messages.
-- [Transform](https://nucleux.in/v6/interaction-patterns/nx-transform.md): Converts existing content to another format or modality.
-- [Expand](https://nucleux.in/v6/interaction-patterns/nx-expand.md): Adds detail or examples to an existing draft.
-- [Restructure](https://nucleux.in/v6/interaction-patterns/nx-restructure.md): Reorganizes content without changing its meaning.
-- [Restyle](https://nucleux.in/v6/interaction-patterns/nx-restyle.md): Changes the tone or voice of existing content without changing its structure.
-- [Synthesis](https://nucleux.in/v6/interaction-patterns/nx-synthesis.md): Combines evidence from multiple sources into one answer.
-- [Describe](https://nucleux.in/v6/interaction-patterns/nx-describe.md): Lets people ask for a plain-language description of an image, result, or file.
-- [Auto-fill](https://nucleux.in/v6/interaction-patterns/nx-auto-fill.md): Suggests likely values in form fields and lets people accept or ignore them.
-- [Branches](https://nucleux.in/v6/interaction-patterns/nx-branches.md): Lets people explore a separate conversation path without changing the original.
+- [Draft Mode](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-draft-mode.md): Shows a low-fidelity result so people can review its direction before final generation.
+- [Inline Action](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-inline-action.md): Offers AI actions beside the content or cursor where people need them.
+- [Inpainting](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-inpainting.md): Lets people edit a selected part of an image without regenerating the rest.
+- [Visual Editing](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-visual-editing.md): Lets people refine generated content through direct manipulation.
+- [Regenerate](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-regenerate.md): Lets people request another result using the same prompt.
+- [Reply](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-reply.md): Lets people refine a response with follow-up messages.
+- [Transform](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-transform.md): Converts existing content to another format or modality.
+- [Expand](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-expand.md): Adds detail or examples to an existing draft.
+- [Restructure](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-restructure.md): Reorganizes content without changing its meaning.
+- [Restyle](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-restyle.md): Changes the tone or voice of existing content without changing its structure.
+- [Synthesis](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-synthesis.md): Combines evidence from multiple sources into one answer.
+- [Describe](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-describe.md): Lets people ask for a plain-language description of an image, result, or file.
+- [Auto-fill](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-auto-fill.md): Suggests likely values in form fields and lets people accept or ignore them.
+- [Branches](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-branches.md): Lets people explore a separate conversation path without changing the original.
 
 ## Patterns: Remember & adapt
 
-- [Memory](https://nucleux.in/v6/interaction-patterns/agent-memory.md): The agent keeps relevant facts across turns and sessions, with the person able to see and change what it remembers.
-- [Saved Styles](https://nucleux.in/v6/interaction-patterns/nx-saved-styles.md): Saves and reuses preferred tone, format, or visual settings.
-- [Personalization](https://nucleux.in/v6/interaction-patterns/nx-personalization.md): Suggests preference changes based on observed use and lets people decide whether to apply them.
-- [Collecting Feedback](https://nucleux.in/v6/interaction-patterns/nx-collecting-feedback.md): Lets people rate outputs and optionally say what should improve.
-- [Model Management](https://nucleux.in/v6/interaction-patterns/nx-model-management.md): Helps teams manage model choices, availability, and usage across a product.
-- [Update Notifications](https://nucleux.in/v6/interaction-patterns/nx-update-notifications.md): Tells people when an important model, feature, or behavior changes.
-- [Contextual Resize](https://nucleux.in/v6/interaction-patterns/nx-contextual-resize.md): Suggests workspace layout changes based on how people use the product.
+- [Memory](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/agent-memory.md): The agent keeps relevant facts across turns and sessions, with the person able to see and change what it remembers.
+- [Saved Styles](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-saved-styles.md): Saves and reuses preferred tone, format, or visual settings.
+- [Personalization](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-personalization.md): Suggests preference changes based on observed use and lets people decide whether to apply them.
+- [Collecting Feedback](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-collecting-feedback.md): Lets people rate outputs and optionally say what should improve.
+- [Model Management](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-model-management.md): Helps teams manage model choices, availability, and usage across a product.
+- [Update Notifications](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-update-notifications.md): Tells people when an important model, feature, or behavior changes.
+- [Contextual Resize](https://ioc-patterns.intelligaia.com/v6/interaction-patterns/nx-contextual-resize.md): Suggests workspace layout changes based on how people use the product.
 
 ## Optional
 
-- [Full documentation (llms-full.txt)](https://nucleux.in/llms-full.txt): Every pattern's full page, concatenated, for one-shot context.
-- [Component library](https://nucleux.in/v6/library): The React components behind the patterns, each with live states, setups and the data it needs (one page per component at /v6/pattern?id=<id>).
+- [Full documentation (llms-full.txt)](https://ioc-patterns.intelligaia.com/llms-full.txt): Every pattern's full page, concatenated, for one-shot context.
+- [Component library](https://ioc-patterns.intelligaia.com/v6/library): The React components behind the patterns, each with live states, setups and the data it needs (one page per component at /v6/pattern?id=<id>).
 - [Model Context Protocol](https://modelcontextprotocol.io/): The open standard the HAX MCP server implements.
-- [Contact](https://nucleux.in/v6/contact): Get in touch with the HAX team.
+- [Contact](https://ioc-patterns.intelligaia.com/v6/contact): Get in touch with the HAX team.
