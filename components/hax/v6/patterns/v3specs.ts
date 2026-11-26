@@ -17,7 +17,7 @@ export const V3_SPECS: Record<string, V3Spec> = {
   // Example gallery: on an empty screen, before work starts. Chat starts from finished documents
   // (a dashboard, a comparison, a checklist); a creative canvas starts from images. A side panel,
   // a code editor or an email reply opens on work already in progress, where a gallery has no place.
-  "nx-example-gallery": {
+  "example-gallery": {
     component: "example-gallery",
     places: [
       { label: "Chat", set: { kind: "Documents", filters: true, state: "Shown" } },
@@ -91,10 +91,10 @@ export const V3_SPECS: Record<string, V3Spec> = {
       ],
       // the rest of v3's Composers family, where v6 has a pattern for it
       related: [
-        { id: "nx-templates", name: "Templates" },
-        { id: "nx-suggested-prompts", name: "Suggested Prompts" },
-        { id: "nx-suggestions", name: "Suggestions" },
-        { id: "nx-open-input", name: "Open Input" },
+        { id: "templates", name: "Templates" },
+        { id: "suggested-prompts", name: "Suggested Prompts" },
+        { id: "suggestions", name: "Suggestions" },
+        { id: "open-input", name: "Open Input" },
       ],
       questions: [],
       code: null,

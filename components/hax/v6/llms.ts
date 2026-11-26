@@ -1,4 +1,4 @@
-import { BY_ID, DATA, type Page, type Pattern } from "./patterns/data";
+import { BY_ID, DATA, resolveId, type Page, type Pattern } from "./patterns/data";
 import { V3_SPECS } from "./patterns/v3specs";
 import { HAX_MCP_URL } from "@/components/hax/mcp-url";
 
@@ -30,19 +30,19 @@ function pageOf(p: Pattern): Page | null {
 
 // OpenAI's "Common tasks": the moment an agent is in, routed to the pattern pages that fit it
 const TASKS: [string, string[], string][] = [
-  ["Get approval before a risky or irreversible action", ["pre-action-handshake", "nx-verification", "nx-cost-estimates"], "Propose the action and wait for a person to choose and authorize it; a one-step confirm for irreversible actions; the cost up front for long jobs."],
-  ["Ask before guessing on an ambiguous request", ["follow-up", "nx-structured-input"], "One focused clarifying question, or labeled fields for the details a request needs."],
+  ["Get approval before a risky or irreversible action", ["pre-action-handshake", "verification", "cost-estimates"], "Propose the action and wait for a person to choose and authorize it; a one-step confirm for irreversible actions; the cost up front for long jobs."],
+  ["Ask before guessing on an ambiguous request", ["follow-up", "structured-input"], "One focused clarifying question, or labeled fields for the details a request needs."],
   ["Explain why the agent did something", ["inline-rationale", "disclosure-gradient", "decision-record", "stream-of-thought"], "Reasoning beside the result, layered on request, recorded at commit time, or shown live."],
-  ["Back a claim with sources and confidence", ["structured-finding", "source-attribution", "nx-citations", "nx-confidence-indicators"], "Claims with confidence and sources a person or agent can check."],
-  ["Show what the agent is doing and let people stop it", ["presence-boundary", "nx-processing-steps", "nx-controls"], "Current activity, access and scope, task stages, and pause or stop."],
+  ["Back a claim with sources and confidence", ["structured-finding", "source-attribution", "citations", "confidence-indicators"], "Claims with confidence and sources a person or agent can check."],
+  ["Show what the agent is doing and let people stop it", ["presence-boundary", "processing-steps", "controls"], "Current activity, access and scope, task stages, and pause or stop."],
   ["Set how much the agent may do alone", ["authority-gradient", "capability-manifest", "credential-boundary"], "Autonomy per workflow area, what the agent can and can't do, and access split across agents."],
   ["Coordinate several agents", ["task-assignment", "subtask-generation", "priority-ranking", "shared-cognitive-state"], "Who owns what, how work splits and ranks, and a shared view of goals and open questions."],
   ["Resolve disagreement between agents", ["convergence-point", "assumption-surface"], "How agents reached an answer, and what each observed and assumed."],
-  ["Keep an audit trail", ["activity-record", "lineage-view", "nx-footprints"], "A time-ordered record of actions, and what depends on a given output."],
-  ["Remember across sessions", ["agent-memory", "memory-commitment-review", "nx-personalization"], "What the agent keeps, and how a person sees, keeps or reverts it."],
+  ["Keep an audit trail", ["activity-record", "lineage-view", "footprints"], "A time-ordered record of actions, and what depends on a given output."],
+  ["Remember across sessions", ["agent-memory", "memory-commitment-review", "personalization"], "What the agent keeps, and how a person sees, keeps or reverts it."],
   ["Work on the same document as a person", ["co-editing-surface", "concurrent-workspace-awareness", "review-as-dialogue"], "Shared editing, telling feedback from unrelated edits, and revising from review."],
-  ["Help people start on an empty screen", ["nx-example-gallery", "nx-suggested-prompts", "nx-templates", "nx-open-input"], "Finished examples, prompts and templates to start from."],
-  ["Label AI content and handle data honestly", ["nx-disclosure", "nx-caveat", "nx-consent", "nx-data-ownership"], "Say what is AI-made, that it may be wrong, and ask before using data."],
+  ["Help people start on an empty screen", ["example-gallery", "suggested-prompts", "templates", "open-input"], "Finished examples, prompts and templates to start from."],
+  ["Label AI content and handle data honestly", ["disclosure", "caveat", "consent", "data-ownership"], "Say what is AI-made, that it may be wrong, and ask before using data."],
 ];
 
 export function llmsTxt(origin: string) {
@@ -51,7 +51,7 @@ export function llmsTxt(origin: string) {
   const out = [
     "# HAX",
     "",
-    `> HAX is a pattern library for people and agents working together at scale. Each interaction pattern specifies how an agent should behave at a recurring moment (explain, ask, hand off, get approval) and how that behavior appears on a surface a person sees. ${PATS.length} patterns in ${DATA.list.cats.length - 1} categories, installable React components (\`@hax/react\`), and an MCP server agents can query mid-task.`,
+    `> HAX is a pattern library for people and agents working together at scale. Each interaction pattern specifies how an agent should behave at a recurring moment (explain, ask, hand off, get approval) and how that behavior appears on a surface a person sees. ${PATS.length} patterns in ${DATA.list.cats.length - 1} categories, an MCP server agents can query mid-task, and HAX components (React + Tailwind) it adds as source for projects without a design system of their own.`,
     "",
     "## How agents should use this documentation",
     "",
@@ -62,12 +62,12 @@ export function llmsTxt(origin: string) {
     "- **Follow the behavior spec:** it is one sentence: *When [trigger], the agent [mode] to [audience] in [participant setup], through [channel], and expects [responses].* Implement every response it lists, not only the happy path.",
     "- **Participant setups:** L1 one agent, L2 agent team only, L3 agent team + one person, L4 agent team + multiple people. Check a pattern applies to yours before using it.",
     "- **Five principles:** Control, Clarity, Recovery, Collaboration, Traceability. When patterns conflict, keep the person able to see, steer and undo.",
-    "- **Build with HAX components:** use `@hax/react` (`npm install @hax/react`) when a component exists for the pattern, rather than writing a new one.",
+    "- **The pattern first, then the UI:** the pattern is the deliverable. If the project has its own design system, build the pattern with it (ask the user once). Otherwise use HAX components: the MCP server's `add_components` writes their source into `src/components/hax/` (there is no npm package). A pattern with no HAX component is built from its spec and starter snippet.",
     "- **Access:** this file, llms-full.txt and every pattern `.md` page are public. Hosted HAX deployments may ask for a login on the website pages and the MCP server, so prefer the `.md` links.",
     "",
     "## MCP server",
     "",
-    `Connect an MCP client to \`${MCP}\` (Streamable HTTP, sign-in required) to search and fetch patterns at runtime. Claude Code: \`claude mcp add --transport http hax ${MCP}\`.`,
+    `Connect an MCP client to \`${MCP}\` (Streamable HTTP, sign-in required) to search and fetch patterns at runtime, and to add HAX components (\`list_components\`, \`get_component\`, \`add_components\`). Claude Code: \`claude mcp add --transport http hax ${MCP}\`.`,
     "",
     item("MCP setup", `${V6}/mcp`, "Step-by-step setup for Claude, Claude Code, Codex, Cursor, VS Code and Windsurf."),
     "- `discover`: find the patterns that fit a situation, filtered by mode, level, channel, audience or free text.",
@@ -91,8 +91,7 @@ export function llmsTxt(origin: string) {
     "",
     "## Docs",
     "",
-    item("Install", `${V6}/hax-docs#install`, "`npm install @hax/react` (everything) or individual `@hax/*` sub-packages; peer deps react and react-dom."),
-    item("Set up theming", `${V6}/hax-docs#theming`, "Add the `@hax/tokens/preset` Tailwind preset and import `@hax/tokens/styles.css` (light + .dark tokens)."),
+    item("HAX components", `${V6}/mcp`, "Added as source by the MCP server (`add_components`) under `src/components/hax/`, with the Tailwind preset and `--hax-*` tokens; two families with the same props, shadcn-style and Material 3."),
     item("Quick start: an agent chat", `${V6}/hax-docs#quick-start`, "A minimal chat built from Thread, Message and AgentComposer."),
     item("Packages", `${V6}/hax-docs#packages`, "About 50 sub-packages in six groups: agentic & chat, actions & inputs, layout & navigation, feedback & status, content & data, foundations."),
     item("For product managers", `${V6}/hax-docs#product-managers`, "Decide where the agent acts alone, asks first, asks once, tries one first, hands off, or never acts, and which component shows each call."),
@@ -128,7 +127,7 @@ export function llmsTxt(origin: string) {
 // One pattern page as Markdown, in the page's own section order. `level` sets the heading depth so
 // the same text nests inside llms-full.txt.
 export function patternMd(id: string, origin: string, level = 1): string | null {
-  const p = BY_ID.get(id);
+  const p = BY_ID.get(resolveId(id) ?? id);
   const pg = p && pageOf(p);
   if (!p || !pg) return null;
   const h = (n: number, t: string) => `${"#".repeat(level + n - 1)} ${t}`;

@@ -14,7 +14,7 @@ const chip = "h6-chip rounded-full border border-[var(--edge-2)] px-[14px] py-[6
 const label = "font-[family-name:var(--font-mono)] text-[11px] font-medium uppercase leading-[16px] tracking-[0.96px] text-[color:var(--text-3)]";
 
 // The frame takes the height its page reports (her renderer posts "hax-pattern-preview-height").
-// Four of her previews (nx-randomize, nx-structured-output, nx-variations, nx-verification) throw in
+// Four of her previews (randomize, structured-output, variations, verification) throw in
 // her script on her site too and never report, so the frame also measures its own document
 // (same origin) and follows it as it changes.
 function Frame({ src, title }: { src: string; title: string }) {

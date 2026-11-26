@@ -9,7 +9,8 @@ export const AGENT_PROMPT = `Use HAX for the AI screens in this project.
 1. Connect the HAX MCP server: ${HAX_MCP_URL}
 2. Before you build any AI screen, ask HAX which patterns fit it,
    and follow each pattern's "when not to use" guidance.
-3. Build with @hax/react components and our existing theme.
+3. Build each pattern with our design system if we have one (ask me
+   once); otherwise add HAX components through the HAX MCP server.
 4. Show me the plan before you change any files.`;
 
 const TABS = {

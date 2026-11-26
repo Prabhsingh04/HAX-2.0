@@ -53,8 +53,24 @@ type Data = {
   patterns: Pattern[];
 };
 
-export const DATA = raw as unknown as Data;
+// The synced draft gives the general patterns an upstream "nx-" id prefix; HAX drops it
+// ("nx-disclosure" is "disclosure"), here, so a re-sync needs no edits. Old ids still resolve
+// (resolveId), and the pattern route redirects their URLs.
+export const haxId = (id: string) => id.replace(/^nx-/, "");
+const synced = raw as unknown as Data;
+export const DATA: Data = {
+  ...synced,
+  patterns: synced.patterns.map((p) => ({
+    ...p,
+    id: haxId(p.id),
+    page: p.page ? { ...p.page, related: p.page.related.map((r) => ({ ...r, id: haxId(r.id) })) } : null,
+  })),
+};
 export const BY_ID = new Map(DATA.patterns.map((p) => [p.id, p]));
+/** A current pattern id for an old one ("nx-citations" → "citations"), or undefined. */
+export const resolveId = (id: string) => (BY_ID.has(id) ? id : BY_ID.has(haxId(id)) ? haxId(id) : undefined);
+/** The old ids that now redirect. */
+export const OLD_IDS = synced.patterns.filter((p) => p.page && p.id !== haxId(p.id)).map((p) => p.id);
 export const patternHref = (id: string) => `/v6/interaction-patterns/${id}`;
 
 // What the list needs (the pages' words stay on the server)
