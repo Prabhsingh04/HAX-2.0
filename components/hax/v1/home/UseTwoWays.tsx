@@ -5,6 +5,7 @@ import { AGENT_PROMPT } from "./AgentsAndDevelopers";
 import { KIT } from "../library/kit";
 import { defaults } from "../library/kit/ui";
 import { DSFonts } from "../library/kit/ds";
+import { HAX_MCP_CMD } from "@/components/hax/mcp-url";
 
 // Use HAX two ways, as one band. It replaces "Two ways in" and "Your AI agent already
 // knows how to use it", which said the same thing twice. Flat HAX navy is the page's one
@@ -13,7 +14,7 @@ import { DSFonts } from "../library/kit/ds";
 // Left: a coding agent asks the HAX MCP server which patterns fit (discover_patterns, the
 // server's real search tool), step by step once the band scrolls in.
 // Right: the React code, and the real kit components it draws.
-const MCP_CMD = "claude mcp add --transport http hax https://nucleux.in/mcp";
+const MCP_CMD = HAX_MCP_CMD;
 
 export function UseTwoWays() {
   const ref = useRef<HTMLElement>(null);

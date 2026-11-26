@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { CodeBlock } from "./CodeBlock";
+import { HAX_MCP_URL } from "@/components/hax/mcp-url";
 
 // Figma: HAX · MCP 101:3054 (hero 101:3128, setup 101:3191). Platform steps from the old v1 mcp.html.
-const URL_MCP = "https://nucleux.in/mcp";
+const URL_MCP = HAX_MCP_URL;
 const C = ({ children }: { children: ReactNode }) => <code className="font-[family-name:var(--font-code)] text-[13px] bg-[var(--surface-tint)] border border-[var(--stroke-subtle)] rounded-[6px] px-[5px] py-px">{children}</code>;
 type Step = { title: string; text: ReactNode; md: string; code?: string; note?: ReactNode };
 const PLATFORMS: { id: string; name: string; steps: Step[] }[] = [

@@ -3,11 +3,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { CodeBlock } from "@/components/hax/v1/CodeBlock";
 import { onTabKeys } from "@/components/hax/v1/tabKeys";
 import { Grad, WorldHero } from "./ui";
+import { HAX_MCP_URL } from "@/components/hax/mcp-url";
 
 // v3's MCP page (Figma HAX v3 · MCP 106:7864; hero 106:7865, setup 106:7996) on white: the setup
 // band is the pale How it works band, without v3's aurora. Platform steps are v1's
 // (components/hax/v1/McpPage.tsx keeps them unexported).
-const URL_MCP = "https://nucleux.in/mcp";
+const URL_MCP = HAX_MCP_URL;
 const C = ({ children }: { children: ReactNode }) => <code className="rounded-[6px] border border-[var(--edge-2)] bg-[var(--panel-2)] px-[5px] py-px font-[family-name:var(--font-mono)] text-[13px] text-[color:var(--text)]">{children}</code>;
 type Step = { title: string; text: ReactNode; md: string; code?: string; note?: ReactNode };
 const PLATFORMS: { id: string; name: string; steps: Step[] }[] = [

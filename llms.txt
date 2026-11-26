@@ -16,7 +16,7 @@
 
 ## MCP server
 
-Connect an MCP client to `https://nucleux.in/mcp` (Streamable HTTP, sign-in required) to search and fetch patterns at runtime. Claude Code: `claude mcp add --transport http hax https://nucleux.in/mcp`.
+Connect an MCP client to `https://ioc-patterns.intelligaia.com/api/mcp` (Streamable HTTP, sign-in required) to search and fetch patterns at runtime. Claude Code: `claude mcp add --transport http hax https://ioc-patterns.intelligaia.com/api/mcp`.
 
 - [MCP setup](https://ioc-patterns.intelligaia.com/v6/mcp): Step-by-step setup for Claude, Claude Code, Codex, Cursor, VS Code and Windsurf.
 - `discover`: find the patterns that fit a situation, filtered by mode, level, channel, audience or free text.

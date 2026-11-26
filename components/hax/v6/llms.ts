@@ -1,5 +1,6 @@
 import { BY_ID, DATA, type Page, type Pattern } from "./patterns/data";
 import { V3_SPECS } from "./patterns/v3specs";
+import { HAX_MCP_URL } from "@/components/hax/mcp-url";
 
 // HAX's AI-readable docs (https://llmstxt.org/), modelled on the ones Anthropic, OpenAI and Google
 // publish: a "how agents should use this" block (Google), the MCP server up front (Claude, Google),
@@ -11,7 +12,7 @@ import { V3_SPECS } from "./patterns/v3specs";
 // Links are absolute on the host that served the file, and the patterns come from v6's pattern data
 // (with v3specs' page overrides, as PatternPage shows them), so all three follow every pattern sync.
 
-const MCP = "https://nucleux.in/mcp"; // the endpoint v6's MCP page gives (McpPage.tsx)
+const MCP = HAX_MCP_URL; // the endpoint v6's MCP page gives (McpPage.tsx)
 const one = (s: string) => s.replace(/\s+/g, " ").trim();
 const item = (name: string, url: string, text?: string) => `- [${name}](${url})${text ? `: ${one(text)}` : ""}`;
 const v6 = (origin: string) => `${origin}/v6`;
@@ -184,11 +185,14 @@ export function llmsFullTxt(origin: string) {
 }
 
 // the public origin of a request, behind a proxy (Vercel, a tunnel) too
+// Includes the app's basePath when it's mounted under one (NEXT_PUBLIC_BASE_PATH, e.g. /studio/v6
+// on a preview), so the links point at real pages.
 export function originOf(req: Request) {
   const url = new URL(req.url);
+  const base = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? url.host;
   const proto = req.headers.get("x-forwarded-proto")?.split(",")[0] ?? url.protocol.replace(":", "");
-  return `${proto}://${host}`;
+  return `${proto}://${host}${base}`;
 }
 
 export const textResponse = (body: string) => new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } });

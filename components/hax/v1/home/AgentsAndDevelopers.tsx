@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
 import { onTabKeys } from "../tabKeys";
+import { HAX_MCP_CMD, HAX_MCP_URL } from "@/components/hax/mcp-url";
 
 // Figma: Agents and developers 98:19846
 export const AGENT_PROMPT = `Use HAX for the AI screens in this project.
 
-1. Connect the HAX MCP server: https://nucleux.in/mcp
+1. Connect the HAX MCP server: ${HAX_MCP_URL}
 2. Before you build any AI screen, ask HAX which patterns fit it,
    and follow each pattern's "when not to use" guidance.
 3. Build with @hax/react components and our existing theme.
@@ -61,7 +62,7 @@ export function AgentsAndDevelopers() {
       </div>
       <div className="relative flex flex-wrap items-center justify-center gap-x-[6px] gap-y-[8px] text-center">
         <p className="leading-[20px] text-[13px] text-[color:var(--text-secondary)] whitespace-nowrap">Using Claude Code? Add the server first:</p>
-        <code className="bg-[var(--surface-tint)] border border-[var(--stroke-subtle)] px-[6px] py-[2px] rounded-[6px] font-[family-name:var(--font-code)] leading-[18px] text-[12px] tracking-[0.2px] whitespace-normal md:whitespace-nowrap">claude mcp add --transport http hax https://nucleux.in/mcp</code>
+        <code className="bg-[var(--surface-tint)] border border-[var(--stroke-subtle)] px-[6px] py-[2px] rounded-[6px] font-[family-name:var(--font-code)] leading-[18px] text-[12px] tracking-[0.2px] whitespace-normal md:whitespace-nowrap">{HAX_MCP_CMD}</code>
         <p className="leading-[20px] text-[13px] text-[color:var(--text-secondary)] whitespace-nowrap">Cursor, Codex, VS Code and others:</p>
         <a href="/mcp" className="flex gap-[4px] items-center px-[2px] py-px rounded-[4px] font-medium leading-[18px] text-[13px] text-[color:var(--text-link)] whitespace-nowrap">
           <span className="hx-link">MCP setup</span>
