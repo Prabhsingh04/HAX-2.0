@@ -15,6 +15,7 @@ import Anthropic from "@anthropic-ai/sdk";
  *   LLM_MODEL_<TASK>      per-task primary override (ADVISOR / JUDGE / INTERVIEW)
  *   LLM_FALLBACK_MODELS   comma-separated chain tried if the primary fails
  *   LLM_TIMEOUT_MS        per-request timeout (default 20s)
+ *   LLM_EMBED_BASE_URL    optional dedicated embeddings server, tried before the gateway
  *
  * The supervisor pool: each task resolves to [primary, ...fallbacks]. We try
  * them in order, so a slow/down model (or an empty reply) transparently fails
@@ -27,20 +28,14 @@ const MODEL = process.env.LLM_MODEL ?? "gemma4";
 const EMBED_MODEL = process.env.LLM_EMBED_MODEL ?? "bge-m3";
 const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS ?? 20_000);
 
-/**
- * Embed text via the gateway's OpenAI-compatible /v1/embeddings (bge-m3,
- * local). Used for deterministic semantic retrieval over the pattern library.
- */
-export async function embed(text: string): Promise<number[]> {
-  if (!isGatewayConfigured()) {
-    throw new Error("Model gateway not configured");
-  }
-  const res = await fetch(`${baseURL}/v1/embeddings`, {
+/** Optional dedicated embeddings server (OpenAI-compatible, e.g. an Ollama serving only
+ *  bge-m3), tried before the gateway so search doesn't queue behind shared chat traffic. */
+const EMBED_BASE_URL = process.env.LLM_EMBED_BASE_URL;
+
+async function embedAt(root: string, text: string, auth?: string): Promise<number[]> {
+  const res = await fetch(`${root}/v1/embeddings`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
+    headers: { "Content-Type": "application/json", ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
     body: JSON.stringify({ model: EMBED_MODEL, input: text }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -49,6 +44,26 @@ export async function embed(text: string): Promise<number[]> {
   const vec = data.data?.[0]?.embedding;
   if (!vec) throw new Error("embeddings: no vector in response");
   return vec;
+}
+
+/**
+ * Embed text (bge-m3, local) for deterministic semantic retrieval over the pattern
+ * library: the dedicated server (LLM_EMBED_BASE_URL) first when set, then the
+ * gateway's OpenAI-compatible /v1/embeddings. Same model either way, so vectors match.
+ */
+export async function embed(text: string): Promise<number[]> {
+  if (EMBED_BASE_URL) {
+    try {
+      return await embedAt(EMBED_BASE_URL, text);
+    } catch (err) {
+      if (!isGatewayConfigured()) throw err;
+      console.warn("[embed] dedicated server failed, using the gateway:", (err as Error).message);
+    }
+  }
+  if (!isGatewayConfigured()) {
+    throw new Error("Model gateway not configured");
+  }
+  return embedAt(baseURL!, text, apiKey);
 }
 
 export type LlmTask = "advisor" | "judge" | "interview" | "default";
