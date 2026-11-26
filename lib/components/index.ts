@@ -50,7 +50,9 @@ export const componentsVersion = source.version;
 export const DEFAULT_DIR = "src/components/hax";
 /** Every project needs these: cn()/Slot and the design tokens (CSS variables + Tailwind preset). */
 export const BASE = ["utils", "tokens"];
-const PAGE_CHARS = 60_000;
+// Small enough that a page fits in an agent's tool output (the 26 Nov end-to-end test
+// overflowed at 60K and had to parse a saved file).
+const PAGE_CHARS = 20_000;
 
 /** A package by its name ("disclosure") or by a component it exports ("Disclosure"). */
 export function findPackage(name: string): CatalogPkg | undefined {
@@ -180,7 +182,7 @@ export function renderAdd(names: string[], opts: { have?: string[]; dir?: string
       `- Write each file verbatim. Imports between packages are relative (\`../utils\`), so keep the folder layout: \`${dir}/<package>/…\`.`,
       "- There is no package to install: the code you write here is the library.",
       "- If a file already exists, it is an earlier copy: replace it, unless the project changed it on purpose (then keep theirs and tell the user).",
-      `- In app code, import from the folder, e.g. \`import { Button } from "@/components/hax/button"\` with the project's alias for src, or a relative path.`,
+      `- In app code, import from the folder, e.g. \`import { Button } from "@/components/hax/button"\`. \`@/\` stands for the project's alias for src; if it has none, use a relative path (\`./components/hax/button\`) rather than adding an alias.`,
       "",
       SETUP,
       "",

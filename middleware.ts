@@ -68,7 +68,10 @@ export function middleware(request: NextRequest) {
   // Public docs for AI agents (components/hax/v6/llms.ts): the llms.txt index, the full
   // text, and each v6 pattern page as Markdown. Plain text, no gated assets; the website
   // pages they link to keep the login.
-  if (path === "/llms.txt" || path === "/llms-full.txt" || /^\/v6\/interaction-patterns\/[^/]+\.md$/.test(path)) {
+  if (
+    path === "/llms.txt" || path === "/llms-full.txt" || path === "/v6/components.md" ||
+    /^\/v6\/(interaction-patterns|components)\/[^/]+\.md$/.test(path)
+  ) {
     return NextResponse.next();
   }
 

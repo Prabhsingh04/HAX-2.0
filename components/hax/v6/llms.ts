@@ -1,6 +1,8 @@
 import { BY_ID, DATA, resolveId, type Page, type Pattern } from "./patterns/data";
 import { V3_SPECS } from "./patterns/v3specs";
 import { HAX_MCP_URL } from "@/components/hax/mcp-url";
+import { getGeneralPattern } from "@/lib/patterns/general-catalog";
+import { componentMdUrl } from "./componentsMd";
 
 // HAX's AI-readable docs (https://llmstxt.org/), modelled on the ones Anthropic, OpenAI and Google
 // publish: a "how agents should use this" block (Google), the MCP server up front (Claude, Google),
@@ -104,6 +106,19 @@ export function llmsTxt(origin: string) {
     item("Agent team + multiple people (L4)", `${V6}/patterns?dimension=L4`, "People and teams can see decisions and understand who owns them."),
     item("Any agent team", `${V6}/patterns?dimension=multi-agent`, "Every pattern that involves more than one agent."),
   ];
+  // the components an agent can add, by the patterns they implement (componentsMd.ts)
+  const withComponent = PATS.flatMap((p) => {
+    const g = getGeneralPattern(p.id);
+    return g?.implementation.status === "available" ? [[p, g.implementation.component.package] as const] : [];
+  });
+  out.push(
+    "",
+    "## HAX components",
+    "",
+    `React + Tailwind source the MCP server adds (\`add_components\`) when a project has no design system of its own. [All components](${V6}/components.md), each with its own Markdown page. These implement a pattern:`,
+    "",
+    ...withComponent.map(([p, pkg]) => item(`${p.name}: \`${pkg}\``, componentMdUrl(origin, pkg))),
+  );
   // one section per category, in the pattern library's order; each links its Markdown page
   for (const [cat, label] of DATA.list.cats) {
     const ps = PATS.filter((p) => p.categoryId === cat);
@@ -116,7 +131,7 @@ export function llmsTxt(origin: string) {
     "## Optional",
     "",
     item("Full documentation (llms-full.txt)", `${origin}/llms-full.txt`, "Every pattern's full page, concatenated, for one-shot context."),
-    item("Component library", `${V6}/library`, "The React components behind the patterns, each with live states, setups and the data it needs (one page per component at /v6/pattern?id=<id>)."),
+    item("Component demos", `${V6}/library`, "Live demos of components in each pattern's states and setups (one page per demo at /v6/pattern?id=<id>). To add components to a project, use the HAX components above."),
     item("Model Context Protocol", "https://modelcontextprotocol.io/", "The open standard the HAX MCP server implements."),
     item("Contact", `${V6}/contact`, "Get in touch with the HAX team."),
     "",
@@ -163,6 +178,11 @@ export function patternMd(id: string, origin: string, level = 1): string | null 
   if (pg.questions?.length) for (const q of pg.questions) out.push("", h(2, q.q), "", one(q.a));
   if (pg.principles?.length) out.push("", h(2, "Guiding principles"), "", ...pg.principles.map((x) => `- **${x.name}** (${x.role}): ${one(x.why)}`));
   if (pg.code?.html) out.push("", h(2, "Starter code"), "", one(pg.code.intro), "", "```html", pg.code.html.trim(), "```");
+  const impl = getGeneralPattern(p.id)?.implementation;
+  if (impl?.status === "available") {
+    const pkg = impl.component.package;
+    out.push("", h(2, "HAX component"), "", `\`${pkg}\` (${impl.component.components.join(", ")}): ${componentMdUrl(origin, pkg)}. A coding agent adds it with the HAX MCP server: \`add_components({ components: ["${pkg}"] })\`.`);
+  }
   const rel = pg.related.filter((r) => BY_ID.get(r.id)?.page);
   if (rel.length) out.push("", h(2, "Related patterns"), "", ...rel.map((r) => item(r.name, mdUrl(origin, r.id), r.summary ?? BY_ID.get(r.id)?.summary)));
   return out.join("\n") + "\n";
