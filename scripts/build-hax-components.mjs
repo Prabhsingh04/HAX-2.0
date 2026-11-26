@@ -23,7 +23,8 @@ const Up = UP[0].toUpperCase() + UP.slice(1);
 const rules = [
   [new RegExp(`https?://(www\\.)?${UP}\\.in(/[^\\s"'\`)]*)?`, "g"), "the HAX site"],
   [new RegExp(`${UP}\\.in`, "g"), "the HAX site"],
-  [new RegExp(`@${UP}/`, "g"), "@hax/"],
+  // "@scope/button" names a package that doesn't exist for HAX: components are folders, so drop the scope
+  [new RegExp(`@${UP}/`, "g"), ""],
   [new RegExp(UP.toUpperCase(), "g"), "HAX"],
   [new RegExp(Up, "g"), "HAX"],
   [new RegExp(UP, "g"), "hax"],

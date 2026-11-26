@@ -38,7 +38,8 @@ export function componentsIndexMd(origin: string): string {
   const all = listComponents();
   const line = (c: (typeof all)[number]) => {
     const pats = uses.get(c.name);
-    return `- [${c.name}](${componentMdUrl(origin, c.name)}): ${one(c.summary)}${pats ? ` Implements: ${pats.map(([, n]) => n).join(", ")}.` : ""}`;
+    const sum = one(c.summary).replace(/([^.!?])$/, "$1.");
+    return `- [${c.name}](${componentMdUrl(origin, c.name)}): ${sum}${pats ? ` Implements: ${pats.map(([, n]) => n).join(", ")}.` : ""}`;
   };
   const withPattern = all.filter((c) => uses.has(c.name));
   const shadcn = all.filter((c) => !uses.has(c.name) && c.family === "shadcn");
