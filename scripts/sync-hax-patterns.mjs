@@ -298,6 +298,15 @@ await Promise.all([0, 1, 2].map(async () => {
 console.log("");
 if (css) write(`${PUB}/authored/app.css`, css);
 
+// Her pattern.js keeps each preview's <script> inside a JS template literal, which eats one level
+// of backslashes: 'you haven\'t shipped' loses its escape and join('\n') gets a raw line break, so
+// those scripts throw (randomize, structured-output, variations, verification). Doubling each lone
+// backslash inside <script> blocks keeps it through the literal; \` and \$ stay, they're the
+// literal's own. Running it twice changes nothing.
+function keepScriptEscapes(text) {
+  return text.replace(/<script>([\s\S]*?)<\/script>/g, (_, body) => `<script>${body.replace(/(?<!\\)\\(?![\\`$])/g, "\\\\")}</script>`);
+}
+
 // ---------- her standalone preview renderer, for the general patterns ----------
 const REF = "/v3-pattern-reference/";
 let html = (await get(BASE + REF + "preview.html")).toString("utf8");
@@ -317,6 +326,7 @@ for (const f of ["styles.css", "patterns.js", "pattern.js"]) {
     }
     text = text.split(`"/${a}"`).join(`"${a}"`).split(`'/${a}'`).join(`'${a}'`).split(`(/${a})`).join(`(${a})`);
   }
+  if (f === "pattern.js") text = keepScriptEscapes(text);
   write(`${PUB}/ref/${f}`, text);
 }
 

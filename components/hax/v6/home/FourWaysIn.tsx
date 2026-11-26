@@ -16,7 +16,7 @@ type Way = { id: string; shape: Shape; title: string; line: string; caption: str
 const WAYS: Way[] = [
   { id: "designers", shape: "pen", title: "For designers", line: "Find the moments when an agent should explain, ask, or hand off, then shape the exchange.", caption: `${LIBRARY.length} patterns · ${CATEGORIES.length} categories`, cta: ["Browse patterns", "/v6/patterns"] },
   { id: "pms", shape: "spark", title: "For product managers", line: "Decide where an agent can act and where a person needs a say.", caption: "Autonomy · approvals · roles", cta: ["Read the PM guide", "/v6/hax-docs#product-managers"] },
-  { id: "engineers", shape: "code", title: "For engineers", line: "Use each pattern’s states and responses to build the interaction in the product.", caption: "npm i @hax/react", cta: ["Read the docs", "/v6/hax-docs#install"] },
+  { id: "engineers", shape: "code", title: "For engineers", line: "Use each pattern’s states and responses to build the interaction in the product.", caption: "React + Tailwind · via MCP", cta: ["Read the docs", "/v6/hax-docs#install"] },
   { id: "agents", shape: "bot", title: "For agents", line: "Look up a fitting pattern during a task and follow its expected exchange.", caption: "Claude · Cursor · Codex · VS Code", cta: ["Set up MCP", "/v6/mcp"] },
 ];
 const INK = "#1f97d4"; // the swarm's one colour: the person's blue, deep enough for white

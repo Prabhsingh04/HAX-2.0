@@ -33,7 +33,10 @@ const PARTS: Record<PartId, { at: number; name: string; page: string }> = {
 // each part links to its component page in the version showing it: /v3/pattern on /v3, /pattern on v1
 function usePatternHref() {
   const v = usePathname()?.match(/^\/v\d+(?=\/|$)/)?.[0] ?? "";
-  return (page: string) => `${v}/pattern?id=${page}`;
+  // usePathname() leaves out the basePath and plain <a> tags don't add it, so add it here
+  // (NEXT_PUBLIC_BASE_PATH, e.g. /studio/v7 on a preview; unset in production)
+  const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+  return (page: string) => `${base}${v}/pattern?id=${page}`;
 }
 // when each step starts, in ms; the answer streams word by word from step 5
 const AT = [0, 0, 500, 1150, 1800, 2000, 3300, 3600, 4000];

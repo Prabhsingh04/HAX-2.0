@@ -13,7 +13,10 @@ import { Eyebrow, H2, MoreLink } from "../ui";
 // panel and the command are for desktops, where an agent is open to paste into.
 const TABS = {
   agent: { label: "AI agent", head: "Paste into your AI agent", code: AGENT_PROMPT },
-  react: { label: "React", head: "Terminal", code: "npm install @hax/react" },
+  react: { label: "React", head: "Paste into your AI agent", code: `Build the Disclosure pattern with HAX components.
+
+(The HAX MCP server fetches the pattern, then add_components writes
+the component source into src/components/hax/. There's no npm package.)` },
 } as const;
 type K = keyof typeof TABS;
 const KEYS = Object.keys(TABS) as K[];
