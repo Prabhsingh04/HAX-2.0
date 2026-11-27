@@ -61,10 +61,39 @@ const LIVE: Record<string, ComponentType<{ name: string }>> = {
   "inline-rationale": dynamic(() => import("../rationale/InlineRationalePreview").then((m) => m.InlineRationalePreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
   "structured-finding": dynamic(() => import("../finding/StructuredFindingPreview").then((m) => m.StructuredFindingPreview), { ssr: false, loading: () => <div className="h-[480px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
   "source-attribution": dynamic(() => import("../attribution/SourceAttributionPreview").then((m) => m.SourceAttributionPreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "collecting-feedback": dynamic(() => import("../feedback/FeedbackPreview").then((m) => m.FeedbackPreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "pre-action-handshake": dynamic(() => import("../handshake/PreActionHandshakePreview").then((m) => m.PreActionHandshakePreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "stream-of-thought": dynamic(() => import("../stream-of-thought/StreamOfThoughtPreview").then((m) => m.StreamOfThoughtPreview), { ssr: false, loading: () => <div className="h-[460px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "follow-up": dynamic(() => import("../follow-up/FollowUpPreview").then((m) => m.FollowUpPreview), { ssr: false, loading: () => <div className="h-[400px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "agent-memory": dynamic(() => import("../agent-memory/AgentMemoryPreview").then((m) => m.AgentMemoryPreview), { ssr: false, loading: () => <div className="h-[400px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "task-creation": dynamic(() => import("../task-creation/TaskCreationPreview").then((m) => m.TaskCreationPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "task-assignment": dynamic(() => import("../task-assignment/TaskAssignmentPreview").then((m) => m.TaskAssignmentPreview), { ssr: false, loading: () => <div className="h-[560px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "deferred-detail": dynamic(() => import("../deferred-detail/DeferredDetailPreview").then((m) => m.DeferredDetailPreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "certainty-boundary": dynamic(() => import("../certainty-boundary/CertaintyBoundaryPreview").then((m) => m.CertaintyBoundaryPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "details-dashboard": dynamic(() => import("../details-dashboard/DetailsDashboardPreview").then((m) => m.DetailsDashboardPreview), { ssr: false, loading: () => <div className="h-[460px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "capability-manifest": dynamic(() => import("../capability-manifest/CapabilityManifestPreview").then((m) => m.CapabilityManifestPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "credential-boundary": dynamic(() => import("../credential-boundary/CredentialBoundaryPreview").then((m) => m.CredentialBoundaryPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "assumption-surface": dynamic(() => import("../assumption-surface/AssumptionSurfacePreview").then((m) => m.AssumptionSurfacePreview), { ssr: false, loading: () => <div className="h-[840px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "convergence-point": dynamic(() => import("../convergence-point/ConvergencePointPreview").then((m) => m.ConvergencePointPreview), { ssr: false, loading: () => <div className="h-[720px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "review-as-dialogue": dynamic(() => import("../review-as-dialogue/ReviewAsDialoguePreview").then((m) => m.ReviewAsDialoguePreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "concurrent-workspace-awareness": dynamic(() => import("../concurrent-workspace-awareness/ConcurrentWorkspaceAwarenessPreview").then((m) => m.ConcurrentWorkspaceAwarenessPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "shared-cognitive-state": dynamic(() => import("../shared-cognitive-state/SharedCognitiveStatePreview").then((m) => m.SharedCognitiveStatePreview), { ssr: false, loading: () => <div className="h-[700px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "priority-ranking": dynamic(() => import("../priority-ranking/PriorityRankingPreview").then((m) => m.PriorityRankingPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "subtask-generation": dynamic(() => import("../subtask-generation/SubtaskGenerationPreview").then((m) => m.SubtaskGenerationPreview), { ssr: false, loading: () => <div className="h-[560px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "disclosure-gradient": dynamic(() => import("../disclosure-gradient/DisclosureGradientPreview").then((m) => m.DisclosureGradientPreview), { ssr: false, loading: () => <div className="h-[420px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "lineage-view": dynamic(() => import("../lineage-view/LineageViewPreview").then((m) => m.LineageViewPreview), { ssr: false, loading: () => <div className="h-[900px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "co-editing-surface": dynamic(() => import("../co-editing-surface/CoEditingSurfacePreview").then((m) => m.CoEditingSurfacePreview), { ssr: false, loading: () => <div className="h-[900px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "workshop-card": dynamic(() => import("../workshop-card/WorkshopCardPreview").then((m) => m.WorkshopCardPreview), { ssr: false, loading: () => <div className="h-[460px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "decision-record": dynamic(() => import("../decision-record/DecisionRecordPreview").then((m) => m.DecisionRecordPreview), { ssr: false, loading: () => <div className="h-[780px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "authority-gradient": dynamic(() => import("../authority-gradient/AuthorityGradientPreview").then((m) => m.AuthorityGradientPreview), { ssr: false, loading: () => <div className="h-[1000px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "memory-commitment-review": dynamic(() => import("../memory-commitment-review/MemoryCommitmentReviewPreview").then((m) => m.MemoryCommitmentReviewPreview), { ssr: false, loading: () => <div className="h-[1150px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
 };
 
 export function PatternPreview({ id, name, preview }: { id: string; name: string; preview: AuthoredPreview | RefPreview }) {
   if (V3_SPECS[id]) return <V3 name={name} spec={V3_SPECS[id]} />;
+  // a general pattern with a live component (live.ts) shows it in place of the draft's renderer
+  const Live = preview.type === "ref" && LIVE_PREVIEWS[id]?.kit === 0 ? LIVE[id] : undefined;
+  if (Live) return <Live name={name} />;
   if (preview.type === "ref") return <RefView id={id} name={name} p={preview} />;
   return <AuthoredView id={id} name={name} p={preview} />;
 }

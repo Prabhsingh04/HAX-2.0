@@ -60,4 +60,36 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "inline-rationale": { kit: 0 },
   "structured-finding": { kit: 0 },
   "source-attribution": { kit: 0 },
+  // Collecting Feedback, a general pattern, in shadcn/ui (27 Nov): components/hax/v6/feedback. Only
+  // the preview changes: it shows in place of the draft's renderer, and the page keeps the catalog's
+  // sections and text.
+  "collecting-feedback": { kit: 0 },
+  // The remaining behavior patterns in shadcn/ui (27 Nov), each converted from its shadcn draft
+  // (public/hax/v6/patterns/authored/<id>/0-*): the draft's layout and copy, built from the repo's
+  // shadcn parts, with its states in the side panel. They keep the catalog's page text.
+  "pre-action-handshake": { kit: 0 },
+  "stream-of-thought": { kit: 0 },
+  "follow-up": { kit: 0 },
+  "agent-memory": { kit: 0 },
+  "task-creation": { kit: 0 },
+  "task-assignment": { kit: 0 },
+  "deferred-detail": { kit: 0 },
+  "certainty-boundary": { kit: 0 },
+  "details-dashboard": { kit: 0 },
+  "capability-manifest": { kit: 0 },
+  "credential-boundary": { kit: 0 },
+  "assumption-surface": { kit: 0 },
+  "convergence-point": { kit: 0 },
+  "review-as-dialogue": { kit: 0 },
+  "concurrent-workspace-awareness": { kit: 0 },
+  "shared-cognitive-state": { kit: 0 },
+  "priority-ranking": { kit: 0 },
+  "subtask-generation": { kit: 0 },
+  "disclosure-gradient": { kit: 0 },
+  "lineage-view": { kit: 0 },
+  "co-editing-surface": { kit: 0 },
+  "workshop-card": { kit: 0 },
+  "decision-record": { kit: 0 },
+  "authority-gradient": { kit: 0 },
+  "memory-commitment-review": { kit: 0 },
 };
