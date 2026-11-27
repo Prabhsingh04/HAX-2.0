@@ -1805,10 +1805,6 @@
   padding: 18px;
 }
 
-[data-ds="shadcn"] .p-\[3px\] {
-  padding: 3px;
-}
-
 [data-ds="shadcn"] .p-\[8px\] {
   padding: 8px;
 }
@@ -2499,6 +2495,10 @@
   color: var(--k-blue);
 }
 
+[data-ds="shadcn"] .text-\[color\:var\(--text-2\)\] {
+  color: var(--text-2);
+}
+
 [data-ds="shadcn"] .text-\[color\:var\(--text-3\)\] {
   color: var(--text-3);
 }
@@ -2944,11 +2944,6 @@
   color: color-mix(in oklab, var(--accent-foreground) calc(var(--tw-text-opacity, 1) * 100%), transparent);
 }
 
-[data-ds="shadcn"] .hover\:text-foreground:hover {
-  --tw-text-opacity: 1;
-  color: color-mix(in oklab, var(--foreground) calc(var(--tw-text-opacity, 1) * 100%), transparent);
-}
-
 [data-ds="shadcn"] .hover\:text-muted-foreground:hover {
   --tw-text-opacity: 1;
   color: color-mix(in oklab, var(--muted-foreground) calc(var(--tw-text-opacity, 1) * 100%), transparent);
@@ -3135,8 +3130,20 @@
   border-color: color-mix(in oklab, var(--destructive) calc(var(--tw-border-opacity, 1) * 100%), transparent);
 }
 
+[data-ds="shadcn"] .aria-\[pressed\=true\]\:border-\[var\(--cyan\)\][aria-pressed="true"] {
+  border-color: var(--cyan);
+}
+
 [data-ds="shadcn"] .aria-\[selected\=true\]\:border-\[var\(--link\)\][aria-selected="true"] {
   border-color: var(--link);
+}
+
+[data-ds="shadcn"] .aria-\[pressed\=true\]\:bg-\[var\(--cyan\)\][aria-pressed="true"] {
+  background-color: var(--cyan);
+}
+
+[data-ds="shadcn"] .aria-\[pressed\=true\]\:text-\[color\:var\(--text\)\][aria-pressed="true"] {
+  color: var(--text);
 }
 
 [data-ds="shadcn"] .aria-\[selected\=true\]\:text-\[color\:var\(--text\)\][aria-selected="true"] {

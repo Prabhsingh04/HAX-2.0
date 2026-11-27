@@ -8,7 +8,7 @@ import { Bot, FlaskConical, Pause, Play, RotateCcw, SkipForward } from "lucide-r
 import { DSContext, DSFonts } from "@/components/hax/v1/library/kit/ds";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ActivityRecord, type Mode } from "./ActivityRecord";
+import { ActivityRecord, MODES, type Mode } from "./ActivityRecord";
 import { agentMessage, BEAT_COUNT, hhmm, initialRecord, KIND_LABEL, reduce, type Run } from "./model";
 
 // Activity Record's live preview on v6 (shadcn/ui). One record (model.ts) drives Chat and
@@ -19,6 +19,7 @@ const SURFACES = ["Chat", "Shared UI"] as const;
 type Surface = (typeof SURFACES)[number];
 const TICK_MS = 4000, SUBMIT_MS = 1200;
 const tab = "h6-tab -mb-px border-b-2 border-transparent px-[2px] pb-[10px] pt-[4px] text-[14px] font-medium leading-[20px] text-[color:var(--text-3)] aria-[selected=true]:border-[var(--link)] aria-[selected=true]:text-[color:var(--text)]";
+const chip = "h6-chip rounded-full border border-[var(--edge-2)] px-[14px] py-[6px] text-[13px] font-medium leading-[20px] text-[color:var(--text-2)] aria-[pressed=true]:border-[var(--cyan)] aria-[pressed=true]:bg-[var(--cyan)] aria-[pressed=true]:text-[color:var(--text)]";
 const label = "font-[family-name:var(--font-mono)] text-[11px] font-medium uppercase leading-[16px] tracking-[0.96px] text-[color:var(--text-3)]";
 
 function useRun() {
@@ -80,6 +81,15 @@ export function ActivityRecordPreview({ name }: { name: string }) {
           {SURFACES.map((s, i) => (
             <button key={s} ref={(el) => { tabs.current[i] = el; }} id={`ar-tab-${i}`} type="button" role="tab" aria-selected={surface === s} aria-controls="ar-surface" tabIndex={surface === s ? 0 : -1} className={tab} onClick={() => setSurface(s)} onKeyDown={(e) => onTabKey(e, i)}>{s}</button>
           ))}
+        </div>
+      </div>
+
+      {/* outside the pattern, as on every v6 pattern page: which moment of the same record the
+          preview shows. In a product the moment decides this, not a control. */}
+      <div className="flex flex-col gap-[10px]">
+        <span className={label} id="ar-when">When and how much to show</span>
+        <div role="group" aria-labelledby="ar-when" className="flex flex-wrap gap-[8px]">
+          {MODES.map((m) => <button key={m} type="button" aria-pressed={mode === m} className={chip} onClick={() => setMode(m)}>{m}</button>)}
         </div>
       </div>
 

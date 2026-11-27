@@ -273,7 +273,6 @@ export function ActivityRecord({ run, dispatch, mode, setMode, layout }: Activit
   const [draft, setDraft] = useState("");
   const [focusTo, setFocusTo] = useState<number | null>(null);
   const evFrom = useRef<HTMLElement | null>(null);
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const detailsId = useId();
   const base = useId();
   const items = openItems(run);
@@ -296,11 +295,6 @@ export function ActivityRecord({ run, dispatch, mode, setMode, layout }: Activit
   };
   const closeEvidence = () => { setEvidence(null); evFrom.current?.focus(); };
   const toggle = (id: number) => () => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const onTabKey = (e: React.KeyboardEvent, i: number) => {
-    const n = e.key === "ArrowRight" ? (i + 1) % 3 : e.key === "ArrowLeft" ? (i + 2) % 3 : e.key === "Home" ? 0 : e.key === "End" ? 2 : -1;
-    if (n < 0) return;
-    e.preventDefault(); setMode(MODES[n]); tabs.current[n]?.focus();
-  };
 
   const disconnected = run.feed === "disconnected" && (
     <Alert>
@@ -434,14 +428,10 @@ export function ActivityRecord({ run, dispatch, mode, setMode, layout }: Activit
             </dl>
           )}
         </div>
-        <div role="tablist" aria-label="How much to show" className="flex w-fit flex-wrap gap-1 rounded-lg bg-muted p-[3px]">
-          {MODES.map((m, i) => (
-            <button key={m} ref={(el) => { tabs.current[i] = el; }} id={`${base}-tab-${i}`} type="button" role="tab" aria-selected={mode === m} aria-controls={`${base}-panel`} tabIndex={mode === m ? 0 : -1} onClick={() => setMode(m)} onKeyDown={(e) => onTabKey(e, i)}
-              className={cn("rounded-md px-2.5 py-1 text-xs font-medium leading-5 transition-colors", mode === m ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{m}</button>
-          ))}
-        </div>
       </div>
-      <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${MODES.indexOf(mode)}`} className="flex flex-col gap-3 px-4 py-4">
+      {/* which view shows is decided outside the pattern (the page's "When and how much to
+          show"); inside, the record only routes into the timeline from an event or open item */}
+      <div aria-label={mode} role="group" className="flex flex-col gap-3 px-4 py-4">
         {disconnected}
         {mode === "Live progress" ? live : mode === "Event timeline" ? timeline : digestView}
       </div>

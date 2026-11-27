@@ -95,7 +95,8 @@ The scenario is incident INC-2231 on edge-router-7, and all times are UTC on 27 
     - **Disconnected** (an alert says newer events may be missing).
 11. **Accessibility.**
     - Native buttons, inputs and radios.
-    - Mode and surface tabs support arrow keys, Home and End.
+    - Surface tabs support arrow keys, Home and End.
+    - The page's "When and how much to show" chips (outside the pattern, as on every v6 pattern page) are toggle buttons with `aria-pressed`.
     - A solid focus outline on every control.
     - Labelled forms.
     - The evidence dialog uses a native `<dialog>`: Esc closes it and focus returns to the evidence button.
@@ -115,7 +116,7 @@ The scenario is incident INC-2231 on edge-router-7, and all times are UTC on 27 
 
 | Figma (shadcn ui kit) | Code | Notes |
 |---|---|---|
-| Card - Nova | `components/ui/card.tsx` | Header (title, status, record details, mode tabs) and body. |
+| Card - Nova | `components/ui/card.tsx` | Header (title, status, record details) and body. The view is picked outside the pattern, by the page's "When and how much to show" chips. |
 | Timeline Item (HAX), all states | `EventRow` in `ActivityRecord.tsx` | Status icon on a rail, chevron disclosure, bold title, muted meta, description when expanded. The status colours are the kit's warning and destructive. |
 | Icon Button - Nova (Extra small, Ghost), the chevron | The chevron inside the event's disclosure button | The whole title is the hit area. |
 | Badge (Outline) | `components/ui/badge.tsx`, plus outline pill buttons for evidence | |
