@@ -211,14 +211,14 @@ export function PresenceBoundary({ agent: a, dispatch, expanded, onToggle, class
         {failed && <Button variant="outline" size="sm" onClick={act("retryUpdate")}><RotateCcw aria-hidden />Retry</Button>}
         {failed && <Button variant="ghost" size="sm" onClick={act("dismissFailure")}>Dismiss</Button>}
         {pauseBtn}
-        {expanded && (
-          <>
-            <Button variant="outline" size="sm" onClick={act("narrow")} disabled={narrowed(a.scope) || applying}>
-              {applying && a.update.state === "applying" && a.update.change === "narrow" ? <Spin /> : <Shrink aria-hidden />}
-              {narrowed(a.scope) ? `Reads ${ROUTER} only` : `Narrow to ${ROUTER}`}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={act("widen")} disabled={widened(a.scope) || applying}><KeyRound aria-hidden />Widen scope</Button>
-          </>
+        {expanded && a.narrowTo && (
+          <Button variant="outline" size="sm" onClick={act("narrow")} disabled={narrowed(a.scope) || applying}>
+            {applying && a.update.state === "applying" && a.update.change === "narrow" ? <Spin /> : <Shrink aria-hidden />}
+            {narrowed(a.scope) ? `Narrowed to ${ROUTER}` : `Narrow to ${ROUTER}`}
+          </Button>
+        )}
+        {expanded && a.widenTo && (
+          <Button variant="ghost" size="sm" onClick={act("widen")} disabled={widened(a.scope) || applying}><KeyRound aria-hidden />Widen scope</Button>
         )}
         {detailsToggle}
       </>

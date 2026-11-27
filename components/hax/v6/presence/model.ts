@@ -13,7 +13,12 @@
 export type AgentId = "rollback" | "triage" | "telemetry";
 export type Activity = "working" | "observing" | "waiting";
 export type Status = Activity | "pausing" | "paused";
-export type Scope = { canRead: string[]; canChange: string[]; needsApproval: string[]; expires: string };
+/** What the agent may do. `brief` is the compact view's three-part summary of the same scope. */
+export type Scope = {
+  canRead: string[]; canChange: string[]; needsApproval: string[]; expires: string;
+  brief: { read: string; change: string; approval: string };
+  narrowed?: boolean; widened?: boolean;
+};
 export type Outcome = "confirmed" | "pending" | "rejected" | "failed" | "approved once" | "declined" | "done";
 export type LogEntry = { id: number; at: string; actor: string; change: string; outcome: Outcome };
 export type Pending =
@@ -31,6 +36,8 @@ export type Agent = {
   task: string;
   status: Status;
   resumeTo: Activity; // what it goes back to after a pause
+  narrowTo?: { read: string; brief: string }; // what "Narrow" limits its reading to, when it can be narrowed
+  widenTo?: Omit<Scope, "canRead" | "narrowed" | "widened" | "brief"> & { brief: Omit<Scope["brief"], "read"> }; // what "Widen" adds, when it can be widened
   activity: string;
   step: number;
   connected: boolean;
@@ -67,25 +74,15 @@ export type Action =
   | { type: "setFailNext"; agent: AgentId; on: boolean };
 
 export const ROUTER = "edge-router-7";
-const FLEET_READ = "Telemetry from 42 edge routers (read-only)";
-const ONE_READ = `Telemetry from ${ROUTER} only (read-only)`;
 const DRAFTS = "Create and edit rollback drafts";
 const APPLY_ONE = `Apply configuration to ${ROUTER}`;
-const APPROVE_ALL = "Applying configuration to any router";
-const APPROVE_OTHERS = `Applying configuration to any router except ${ROUTER}`;
 
 export const clock = (minute: number) => `${14 + Math.floor(minute / 60)}:${String(minute % 60).padStart(2, "0")}`;
-export const narrowed = (s: Scope) => s.canRead.includes(ONE_READ);
-export const widened = (s: Scope) => s.canChange.includes(APPLY_ONE);
+export const narrowed = (s: Scope) => !!s.narrowed;
+export const widened = (s: Scope) => !!s.widened;
 
 /** One-line access summary for the compact view: read · change · approval. */
-export function summary(s: Scope): { read: string; change: string; approval: string } {
-  return {
-    read: narrowed(s) ? `Reads ${ROUTER} only` : "Reads telemetry from 42 routers",
-    change: widened(s) ? `Creates drafts, applies config to ${ROUTER}` : "Creates drafts",
-    approval: widened(s) ? "Other routers need approval" : "Applying changes needs approval",
-  };
-}
+export const summary = (s: Scope) => s.brief;
 
 // What each agent does on a tick, depending on what it may read.
 const SCRIPTS: Record<AgentId, (s: Scope) => string[]> = {
@@ -102,10 +99,13 @@ const base = (id: AgentId, name: string, initials: string, task: string, status:
 });
 
 export function initialWorld(): World {
-  const scope: Scope = { canRead: [FLEET_READ], canChange: [DRAFTS], needsApproval: [APPROVE_ALL], expires: "Until this task ends (18:30)" };
+  const scope: Scope = {
+    canRead: ["Telemetry from 42 edge routers (read-only)"], canChange: [DRAFTS], needsApproval: ["Applying configuration to any router"], expires: "Until this task ends (18:30)",
+    brief: { read: "Reads telemetry from 42 routers", change: "Creates drafts", approval: "Applying changes needs approval" },
+  };
   return {
     minute: 9,
-    seq: 3,
+    seq: 4,
     agents: {
       rollback: {
         ...base("rollback", "Rollback agent", "RA", `Network ops · ${ROUTER} rollback`, "working", scope, [
@@ -113,13 +113,26 @@ export function initialWorld(): World {
           { id: 2, at: clock(5), actor: "Rollback agent", change: "started the rollback task", outcome: "done" },
         ]),
         activity: `Drafting a rollback plan for ${ROUTER}`, step: 2, actions: 2,
+        narrowTo: { read: `Telemetry from ${ROUTER} only (read-only)`, brief: `Reads ${ROUTER} only` },
+        widenTo: {
+          canChange: [DRAFTS, APPLY_ONE], needsApproval: [`Applying configuration to any router except ${ROUTER}`], expires: "60 minutes, then reverts (19:16)",
+          brief: { change: `Creates drafts, applies config to ${ROUTER}`, approval: "Other routers need approval" },
+        },
       },
-      triage: base("triage", "Triage agent", "TA", "Network ops · alert triage", "observing",
-        { canRead: ["Alerts from the edge fleet (read-only)"], canChange: ["Alert labels"], needsApproval: ["Closing or muting alerts"], expires: "Ongoing" },
-        [{ id: 3, at: clock(1), actor: "Ops lead", change: "set the initial boundary", outcome: "confirmed" }]),
-      telemetry: base("telemetry", "Telemetry agent", "TE", "Network ops · fleet telemetry", "waiting",
-        { canRead: ["Telemetry from 42 edge routers (read-only)"], canChange: ["Its own sample store"], needsApproval: ["Changing sample rates"], expires: "Ongoing" },
-        []),
+      triage: {
+        ...base("triage", "Triage agent", "TA", "Network ops · alert triage", "observing", {
+          canRead: ["Alerts from the edge fleet (read-only)"], canChange: ["Alert labels"], needsApproval: ["Closing or muting alerts"], expires: "Ongoing",
+          brief: { read: "Reads alerts from the edge fleet", change: "Labels alerts", approval: "Closing alerts needs approval" },
+        }, [{ id: 3, at: clock(1), actor: "Ops lead", change: "set the initial boundary", outcome: "confirmed" }]),
+        narrowTo: { read: `Alerts from ${ROUTER} only (read-only)`, brief: `Reads ${ROUTER} alerts only` },
+      },
+      telemetry: {
+        ...base("telemetry", "Telemetry agent", "TE", "Network ops · fleet telemetry", "waiting", {
+          canRead: ["Telemetry from 42 edge routers (read-only)"], canChange: ["Its own sample store"], needsApproval: ["Changing sample rates"], expires: "Ongoing",
+          brief: { read: "Reads telemetry from 42 routers", change: "Writes its own samples", approval: "Sample-rate changes need approval" },
+        }, [{ id: 4, at: clock(1), actor: "Ops lead", change: "set the initial boundary", outcome: "confirmed" }]),
+        narrowTo: { read: `Telemetry from ${ROUTER} only (read-only)`, brief: `Reads ${ROUTER} only` },
+      },
     },
   };
 }
@@ -137,7 +150,8 @@ const settle = (a: Agent, actor: string, outcome: Outcome): Agent => {
   const i = a.log.findLastIndex((e) => e.outcome === "pending" && e.actor === actor);
   return i < 0 ? a : { ...a, log: a.log.map((e, k) => (k === i ? { ...e, outcome } : e)) };
 };
-const accessAfter = (s: Scope): Scope => ({ ...s, canChange: [...s.canChange, APPLY_ONE], needsApproval: [APPROVE_OTHERS], expires: "60 minutes, then reverts (19:16)" });
+// the boundary if the person approves more access: only for agents that can be widened
+const accessAfter = (a: Agent): Scope => ({ ...a.scope, ...a.widenTo!, brief: { ...a.scope.brief, ...a.widenTo!.brief }, widened: true });
 /** Can the agent start new actions right now? */
 export const running = (a: Agent) => a.connected && (a.status === "working" || a.status === "observing" || a.status === "waiting") && !a.pending;
 /** Can the person change this agent right now? Controls are off while it is disconnected. */
@@ -178,16 +192,16 @@ export function reduce(prev: World, act: Action): World {
       a = log(w, { ...a, status: a.resumeTo, activity: SCRIPTS[a.id](a.scope)[a.step] }, "You", "resumed it with its current permissions", "confirmed");
       break;
     case "narrow":
-      if (narrowed(a.scope) || a.update.state === "applying") return prev;
-      a = log(w, { ...a, update: { state: "applying", change: "narrow", label: `Narrowing to ${ROUTER}`, next: { ...a.scope, canRead: [ONE_READ] } } }, "You", `narrowed reading to ${ROUTER}`, "pending");
+      if (!a.narrowTo || narrowed(a.scope) || a.update.state === "applying") return prev;
+      a = log(w, { ...a, update: { state: "applying", change: "narrow", label: `Narrowing to ${ROUTER}`, next: { ...a.scope, canRead: [a.narrowTo.read], brief: { ...a.scope.brief, read: a.narrowTo.brief }, narrowed: true } } }, "You", `narrowed reading to ${ROUTER}`, "pending");
       break;
     case "widen":
-      if (widened(a.scope) || a.pending) return prev;
-      a = { ...a, pending: { kind: "access", by: "person", reason: `You're widening what it can change. Approve to apply it.`, before: a.scope, after: accessAfter(a.scope) } };
+      if (!a.widenTo || widened(a.scope) || a.pending) return prev;
+      a = { ...a, pending: { kind: "access", by: "person", reason: `You're widening what it can change. Approve to apply it.`, before: a.scope, after: accessAfter(a) } };
       break;
     case "agentAsksAccess":
-      if (widened(a.scope) || a.pending) return prev;
-      a = log(w, { ...a, pending: { kind: "access", by: "agent", reason: `To test the rollback, it needs to apply configuration to ${ROUTER} only.`, before: a.scope, after: accessAfter(a.scope) } }, a.name, `asked for access to apply config to ${ROUTER}`, "pending");
+      if (!a.widenTo || widened(a.scope) || a.pending) return prev;
+      a = log(w, { ...a, pending: { kind: "access", by: "agent", reason: `To test the rollback, it needs to apply configuration to ${ROUTER} only.`, before: a.scope, after: accessAfter(a) } }, a.name, `asked for access to apply config to ${ROUTER}`, "pending");
       break;
     case "approveAccess": {
       if (a.pending?.kind !== "access") return prev;

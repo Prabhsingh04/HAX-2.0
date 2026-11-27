@@ -844,6 +844,10 @@
   max-width: 78%;
 }
 
+[data-ds="shadcn"] .max-w-\[840px\] {
+  max-width: 840px;
+}
+
 [data-ds="shadcn"] .max-w-\[85\%\] {
   max-width: 85%;
 }
@@ -1381,9 +1385,18 @@
   border-color: color-mix(in oklab, var(--destructive) calc(var(--tw-border-opacity, 1) * 100%), transparent);
 }
 
+[data-ds="shadcn"] .border-foreground\/20 {
+  border-color: color-mix(in oklab, var(--foreground) calc(0.2 * 100%), transparent);
+}
+
 [data-ds="shadcn"] .border-input {
   --tw-border-opacity: 1;
   border-color: color-mix(in oklab, var(--input) calc(var(--tw-border-opacity, 1) * 100%), transparent);
+}
+
+[data-ds="shadcn"] .border-muted-foreground {
+  --tw-border-opacity: 1;
+  border-color: color-mix(in oklab, var(--muted-foreground) calc(var(--tw-border-opacity, 1) * 100%), transparent);
 }
 
 [data-ds="shadcn"] .border-primary {
@@ -1421,6 +1434,14 @@
 [data-ds="shadcn"] .bg-\[\#ffdcc1\] {
   --tw-bg-opacity: 1;
   background-color: rgb(255 220 193 / var(--tw-bg-opacity, 1));
+}
+
+[data-ds="shadcn"] .bg-\[color\:var\(--success\)\] {
+  background-color: var(--success);
+}
+
+[data-ds="shadcn"] .bg-\[color\:var\(--warning\)\] {
+  background-color: var(--warning);
 }
 
 [data-ds="shadcn"] .bg-\[var\(--k-bad-bg\)\] {
@@ -1548,6 +1569,11 @@
 [data-ds="shadcn"] .bg-muted {
   --tw-bg-opacity: 1;
   background-color: color-mix(in oklab, var(--muted) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
+}
+
+[data-ds="shadcn"] .bg-muted-foreground {
+  --tw-bg-opacity: 1;
+  background-color: color-mix(in oklab, var(--muted-foreground) calc(var(--tw-bg-opacity, 1) * 100%), transparent);
 }
 
 [data-ds="shadcn"] .bg-muted\/40 {
@@ -1963,10 +1989,6 @@
 
 [data-ds="shadcn"] .pr-\[4px\] {
   padding-right: 4px;
-}
-
-[data-ds="shadcn"] .pt-1 {
-  padding-top: 0.25rem;
 }
 
 [data-ds="shadcn"] .pt-2 {
@@ -3055,6 +3077,10 @@
 }
 
 @media (min-width: 640px) {
+  [data-ds="shadcn"] .sm\:grid-cols-\[200px_minmax\(0\2c 1fr\)\] {
+    grid-template-columns: 200px minmax(0,1fr);
+  }
+
   [data-ds="shadcn"] .sm\:px-8 {
     padding-left: 2rem;
     padding-right: 2rem;
