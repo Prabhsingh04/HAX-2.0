@@ -13,6 +13,7 @@ component in the shadcn/ui kit. The Material tab still shows the synced draft pr
   - `components/hax/v6/patterns/live.ts`: which kit is live, and the page text.
   - `PatternPreview.tsx`, `PatternPage.tsx` and `llms.ts` read that file.
 - All data is simulated and deterministic. Nothing connects to real infrastructure.
+- **Situation to show:** chips outside the pattern, like Activity Record's "When and how much to show", start the Rollback agent from Working, Paused, Access request, Action approval, Update failed or Disconnected. Each one is reached through the model's own actions (`situation()` in `model.ts`). Inside the pattern, only the pattern's own controls appear; the bar under it says the data is simulated and offers Reset demo.
 
 ## User story
 
@@ -59,7 +60,7 @@ routers, it can create drafts, and applying configuration changes needs separate
 9. **Changes are recorded.**
    - Every change to state or permissions adds a **Recent changes** entry with the actor (You, the agent, or System), the time, and the outcome: confirmed, pending, rejected, failed, approved once, or declined.
 10. **Failed or unconfirmed changes never look successful.**
-    - Given **Make the next scope change fail** is on,
+    - Given the **Update failed** situation (or a scope change that the agent doesn't confirm),
     - when the operator narrows or approves access,
     - then the strip shows "… not confirmed yet" while it is applying, then a **Scope change didn't apply** alert. The boundary is unchanged, and the entry is logged as failed.
     - **Retry** and **Dismiss** are offered.

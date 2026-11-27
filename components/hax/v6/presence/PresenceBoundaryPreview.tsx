@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { PresenceBoundary } from "./PresenceBoundary";
-import { initialWorld, reduce, signal, widened, type Agent, type AgentId, type World } from "./model";
+import { initialWorld, reduce, signal, situation, SITUATIONS, type Agent, type AgentId, type Situation, type World } from "./model";
 
 // Presence Boundary's live preview on v6 (shadcn/ui). One state model (model.ts) drives all
 // three places it appears, so a pause in Chat is the same pause in Shared UI and in the State
@@ -21,6 +21,7 @@ type Surface = (typeof SURFACES)[number];
 const TICK_MS = 3000, PAUSE_MS = 1200, APPLY_MS = 1400;
 
 const tab = "h6-tab -mb-px border-b-2 border-transparent px-[2px] pb-[10px] pt-[4px] text-[14px] font-medium leading-[20px] text-[color:var(--text-3)] aria-[selected=true]:border-[var(--link)] aria-[selected=true]:text-[color:var(--text)]";
+const chip = "h6-chip rounded-full border border-[var(--edge-2)] px-[14px] py-[6px] text-[13px] font-medium leading-[20px] text-[color:var(--text-2)] aria-[pressed=true]:border-[var(--cyan)] aria-[pressed=true]:bg-[var(--cyan)] aria-[pressed=true]:text-[color:var(--text)]";
 const label = "font-[family-name:var(--font-mono)] text-[11px] font-medium uppercase leading-[16px] tracking-[0.96px] text-[color:var(--text-3)]";
 
 function useSimulation() {
@@ -72,10 +73,11 @@ export function PresenceBoundaryPreview({ name }: { name: string }) {
   const [surface, setSurface] = useState<Surface>("Chat");
   const [sel, setSel] = useState<AgentId>("rollback");
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [sit, setSit] = useState<Situation>("Working");
+  // start the Rollback agent from a known situation, reached through the model's own rules
+  const show = (name: Situation) => { dispatch({ type: "load", world: situation(name) }); setSit(name); setSel("rollback"); setOpen({}); };
   const announce = useAnnouncement(w);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const target: AgentId = surface === "Chat" ? "rollback" : sel;
-  const ta = w.agents[target];
   const toggle = (k: string) => () => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const strip = (id: AgentId, key: string) => <PresenceBoundary agent={w.agents[id]} dispatch={dispatch} expanded={!!open[key]} onToggle={toggle(key)} />;
 
@@ -95,6 +97,15 @@ export function PresenceBoundaryPreview({ name }: { name: string }) {
           {SURFACES.map((s, i) => (
             <button key={s} ref={(el) => { tabs.current[i] = el; }} id={`pb-tab-${i}`} type="button" role="tab" aria-selected={surface === s} aria-controls="pb-panel" tabIndex={surface === s ? 0 : -1} className={tab} onClick={() => setSurface(s)} onKeyDown={(e) => onTabKey(e, i)}>{s}</button>
           ))}
+        </div>
+      </div>
+
+      {/* outside the pattern, like Activity Record's "When and how much to show": which
+          situation the preview starts from. In a product the agent's state decides this. */}
+      <div className="flex flex-col gap-[10px]">
+        <span className={label} id="pb-when">Situation to show</span>
+        <div role="group" aria-labelledby="pb-when" className="flex flex-wrap gap-[8px]">
+          {SITUATIONS.map((x) => <button key={x} type="button" aria-pressed={sit === x} className={chip} onClick={() => show(x)}>{x}</button>)}
         </div>
       </div>
 
@@ -158,18 +169,8 @@ export function PresenceBoundaryPreview({ name }: { name: string }) {
               <div role="group" aria-label="Simulation controls" className="flex flex-col gap-3 border-t bg-background px-4 py-4 sm:px-8">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline"><FlaskConical aria-hidden />Simulated</Badge>
-                  <p className="text-xs leading-4 text-muted-foreground">Demo controls, not part of the pattern. Data is simulated; nothing connects to real routers. Acting on: <span className="font-medium text-foreground">{ta.name}</span></p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex items-center gap-2 text-xs font-medium leading-4">
-                    <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={ta.failNext} onChange={(e) => dispatch({ type: "setFailNext", agent: target, on: e.target.checked })} />
-                    Make the next scope change fail
-                  </label>
-                  <Button variant="outline" size="sm" disabled={!ta.connected || !!ta.pending || !ta.widenTo || widened(ta.scope)} onClick={() => dispatch({ type: "agentAsksAccess", agent: target })}>Agent asks for more access</Button>
-                  {/* once it may apply config to the router itself, it no longer has to ask */}
-                  <Button variant="outline" size="sm" disabled={!ta.connected || !!ta.pending || !ta.widenTo || widened(ta.scope)} onClick={() => dispatch({ type: "agentAsksAction", agent: target })}>Agent asks to apply config</Button>
-                  <Button variant="outline" size="sm" onClick={() => dispatch({ type: ta.connected ? "disconnect" : "reconnect", agent: target })}>{ta.connected ? "Disconnect" : "Reconnect"}</Button>
-                  <Button variant="ghost" size="sm" onClick={() => { dispatch({ type: "reset" }); setOpen({}); setSel("rollback"); }}>Reset demo</Button>
+                  <p className="text-xs leading-4 text-muted-foreground">Simulated data; nothing connects to real routers. Pick a situation above to start the Rollback agent from it, then use the pattern&apos;s own controls.</p>
+                  <Button variant="ghost" size="sm" className="ml-auto" onClick={() => show("Working")}>Reset demo</Button>
                 </div>
               </div>
               <p aria-live="polite" role="status" className="sr-only">{announce}</p>

@@ -54,6 +54,7 @@ export type World = { minute: number; seq: number; agents: Record<AgentId, Agent
 
 export type Action =
   | { type: "tick" }
+  | { type: "load"; world: World }
   | { type: "reset" }
   | { type: "pause"; agent: AgentId }
   | { type: "pausingDone"; agent: AgentId }
@@ -159,6 +160,7 @@ export const reachable = (a: Agent) => a.connected;
 
 export function reduce(prev: World, act: Action): World {
   if (act.type === "reset") return initialWorld();
+  if (act.type === "load") return act.world;
   const w: World = { ...prev, agents: { ...prev.agents } };
   if (act.type === "tick") {
     w.minute += 1;
@@ -286,4 +288,21 @@ export function signal(a: Agent) {
     connection: a.connected ? "live" : `lost (last seen ${a.lastSeen})`,
     simulated: true,
   };
+}
+
+/** The situations the preview can start from, each reached through the same rules as a click
+ *  (so a preset never shows a state the model couldn't produce). All act on the Rollback agent. */
+export const SITUATIONS = ["Working", "Paused", "Access request", "Action approval", "Update failed", "Disconnected"] as const;
+export type Situation = (typeof SITUATIONS)[number];
+export function situation(name: Situation): World {
+  const A = "rollback" as const;
+  const steps: Record<Situation, Action[]> = {
+    Working: [],
+    Paused: [{ type: "pause", agent: A }, { type: "pausingDone", agent: A }],
+    "Access request": [{ type: "agentAsksAccess", agent: A }],
+    "Action approval": [{ type: "agentAsksAction", agent: A }],
+    "Update failed": [{ type: "setFailNext", agent: A, on: true }, { type: "narrow", agent: A }, { type: "updateResult", agent: A }],
+    Disconnected: [{ type: "disconnect", agent: A }],
+  };
+  return steps[name].reduce(reduce, initialWorld());
 }
