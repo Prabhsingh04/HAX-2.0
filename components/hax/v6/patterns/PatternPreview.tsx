@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import dynamic from "next/dynamic";
 import { V3_SPECS } from "./v3specs";
+import { LIVE_PREVIEWS } from "./live";
 import type { AuthoredPreview, RefPreview } from "./data";
 
 // A pattern's live preview, exactly as Srishti's draft renders it: her HTML runs in an iframe that
@@ -53,6 +54,11 @@ function Frame({ src, title }: { src: string; title: string }) {
 // loaded only on those pages, so the others don't carry v3's component kit
 const V3 = dynamic(() => import("./V3Preview").then((m) => m.V3Preview), { ssr: false, loading: () => <div className="h-[420px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> });
 
+// live React previews for one kit of an authored pattern (live.ts); loaded only on their page
+const LIVE: Record<string, ComponentType<{ name: string }>> = {
+  "presence-boundary": dynamic(() => import("../presence/PresenceBoundaryPreview").then((m) => m.PresenceBoundaryPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+};
+
 export function PatternPreview({ id, name, preview }: { id: string; name: string; preview: AuthoredPreview | RefPreview }) {
   if (V3_SPECS[id]) return <V3 name={name} spec={V3_SPECS[id]} />;
   if (preview.type === "ref") return <RefView id={id} name={name} p={preview} />;
@@ -85,6 +91,17 @@ function AuthoredView({ id, name, p }: { id: string; name: string; p: AuthoredPr
   const details = p.details[ch];
   const key = `${kit}-${ch}-${details ? Math.min(dt, details.options.length - 1) : "x"}`;
   const src = `/hax/v6/patterns/authored/${id}/${p.states.includes(key) ? key : p.default}.html`;
+  const Live = LIVE_PREVIEWS[id]?.kit === kit ? LIVE[id] : undefined;
+  if (Live) return (
+    <div className="flex flex-col gap-[20px]">
+      {p.kits.length > 1 && (
+        <div role="tablist" aria-label="Component kit" className="flex w-fit gap-[2px] rounded-full border border-[var(--edge-2)] bg-[var(--panel)] p-[3px]">
+          {p.kits.map((x, i) => <button key={x} type="button" role="tab" aria-selected={kit === i} className={seg} onClick={() => setKit(i)}>{x}</button>)}
+        </div>
+      )}
+      <Live name={name} />
+    </div>
+  );
   return (
     <div className="flex flex-col gap-[20px]">
       {p.kits.length > 1 && (

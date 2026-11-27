@@ -1,5 +1,6 @@
 import { BY_ID, DATA, type Page, type Pattern } from "./patterns/data";
 import { V3_SPECS } from "./patterns/v3specs";
+import { LIVE_PREVIEWS } from "./patterns/live";
 import { HAX_MCP_URL } from "@/components/hax/mcp-url";
 
 // HAX's AI-readable docs (https://llmstxt.org/), modelled on the ones Anthropic, OpenAI and Google
@@ -22,10 +23,11 @@ const DIM = new Map(DATA.list.dims);
 const PATS = DATA.patterns.filter((p) => p.page);
 const FULL = PATS.filter((p) => p.page!.kind === "agentic").length;
 
-// the page as v6 shows it: the draft's, with v3specs' rebuilt fields on top
+// the page as v6 shows it: the draft's, with v3specs' rebuilt fields and live.ts's text on top
 function pageOf(p: Pattern): Page | null {
   const v3 = V3_SPECS[p.id];
-  return p.page && v3?.page ? { ...p.page, ...v3.page } : p.page;
+  const live = LIVE_PREVIEWS[p.id]?.page;
+  return p.page && (v3?.page || live) ? { ...p.page, ...v3?.page, ...live } : p.page;
 }
 
 // OpenAI's "Common tasks": the moment an agent is in, routed to the pattern pages that fit it

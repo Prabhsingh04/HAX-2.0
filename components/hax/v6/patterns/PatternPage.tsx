@@ -3,6 +3,7 @@ import { BY_ID, patternHref, type Page } from "./data";
 import { JumpNav } from "./JumpNav";
 import { PatternPreview } from "./PatternPreview";
 import { V3_SPECS } from "./v3specs";
+import { LIVE_PREVIEWS } from "./live";
 import { Grad } from "../ui";
 
 // One pattern's page: Srishti's structure and words (v3 draft), v6's look. Agentic patterns: live
@@ -28,8 +29,10 @@ const SECTIONS: [string, string, (p: Page) => boolean][] = [
 export function PatternPage({ id }: { id: string }) {
   const pat = BY_ID.get(id)!;
   // a pattern rebuilt from v3's component takes v3's documentation, in this page's structure (v3specs.ts)
+  // and one with a live preview takes the page text written for it (live.ts)
   const v3 = V3_SPECS[pat.id];
-  const p = pat.page && v3?.page ? { ...pat.page, ...v3.page } : pat.page;
+  const live = LIVE_PREVIEWS[pat.id]?.page;
+  const p = pat.page && (v3?.page || live) ? { ...pat.page, ...v3?.page, ...live } : pat.page;
   if (!p) return <p className="px-[24px] pt-[140px]">This pattern has no page yet.</p>;
   const toc = SECTIONS.filter(([, , ok]) => ok(p)).map(([k, l]) => [k, l] as [string, string]);
   const related = p.related.map((r) => ({ ...r, summary: r.summary ?? BY_ID.get(r.id)?.summary })).filter((r) => BY_ID.has(r.id));
