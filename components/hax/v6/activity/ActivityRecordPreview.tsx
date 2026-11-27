@@ -103,15 +103,25 @@ export function ActivityRecordPreview({ name }: { name: string }) {
                     <ActivityRecord run={run} dispatch={dispatch} mode={mode} setMode={setMode} layout="chat" />
                   </div>
                 ) : (
-                  <section aria-label="Run history" className="mx-auto flex w-full max-w-[860px] flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b bg-muted/50 px-4 py-3">
+                  // the draft's structure: an incident app with the incident and its "Run history"
+                  // page on the left, and the agent activity page on the right (stacked on phones)
+                  <section aria-label={`Incident ${run.incident}`} className="mx-auto grid w-full max-w-[920px] overflow-hidden rounded-xl border bg-card shadow-sm sm:grid-cols-[190px_minmax(0,1fr)]">
+                    <nav aria-label="Incident" className="flex flex-col gap-3 border-b bg-muted/30 p-4 sm:border-b-0 sm:border-r">
                       <div>
-                        <p className="text-xs leading-4 text-muted-foreground">Incident response / {run.incident} / {run.run}</p>
-                        <p className="text-sm font-semibold leading-5">Run history · {run.resource}</p>
+                        <p className="text-[11px] font-semibold uppercase leading-4 tracking-wide text-muted-foreground">Incident</p>
+                        <p className="pt-2 text-sm font-semibold leading-5">{run.incident}</p>
+                        <p className="text-xs leading-4 text-muted-foreground">{run.resource}</p>
                       </div>
-                      <p className="text-xs leading-4 text-muted-foreground">Agent activity · {last ? `updated ${hhmm(run.now)} UTC` : "no events yet"}</p>
-                    </div>
-                    <div className="p-3 sm:p-4">
+                      <p aria-current="page" className="rounded-md bg-muted px-3 py-2 text-sm font-medium leading-5">Run history</p>
+                    </nav>
+                    <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+                      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 border-b pb-3">
+                        <div>
+                          <p className="text-xs leading-4 text-muted-foreground">Incident response / {run.run}</p>
+                          <h3 className="text-lg font-medium leading-7">Agent activity</h3>
+                        </div>
+                        <p className="text-xs leading-4 text-muted-foreground">{last ? `Updated ${hhmm(run.now)} UTC` : "No events yet"}</p>
+                      </div>
                       <ActivityRecord run={run} dispatch={dispatch} mode={mode} setMode={setMode} layout="page" />
                     </div>
                   </section>
