@@ -56,6 +56,7 @@ const V3 = dynamic(() => import("./V3Preview").then((m) => m.V3Preview), { ssr: 
 
 // live React previews for one kit of an authored pattern (live.ts); loaded only on their page
 const LIVE: Record<string, ComponentType<{ name: string }>> = {
+  "activity-record": dynamic(() => import("../activity/ActivityRecordPreview").then((m) => m.ActivityRecordPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
   "presence-boundary": dynamic(() => import("../presence/PresenceBoundaryPreview").then((m) => m.PresenceBoundaryPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
 };
 

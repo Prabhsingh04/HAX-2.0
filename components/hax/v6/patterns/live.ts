@@ -7,6 +7,29 @@ import type { Page } from "./data";
 export type Live = { kit: number; page?: Partial<Page> };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
+  // Activity Record in shadcn/ui, from the Figma kit's "Timeline (HAX)" and "Source Attribution
+  // (HAX)" pages (27 Nov): components/hax/v6/activity. Material keeps the draft's preview.
+  "activity-record": {
+    kit: 0,
+    page: {
+      summary: "Keeps a time-ordered, attributed record of an agent's work, so a person can see what happened, what was assumed or verified, what changed, and what still needs them.",
+      solves: [
+        "When an agent works in the background, the person who comes back to it needs more than a final message. They need to know who did each step, which steps were checked and which were only assumed, what changed, what evidence supports the outcome, and what is still waiting on them. Raw logs hold that, but not in a form anyone can review.",
+        "Activity Record keeps one record and shows it three ways: live progress while the work runs, the full event timeline, and a digest of what changed since the person last looked. Every view reads the same events, so they never disagree about history or about what is still open.",
+      ],
+      steps: [
+        { n: "01", title: "Record each event, attributed", text: "Signals, assumptions, actions, results, questions, answers and corrections go into one time-ordered record. Each one names its actor, its time and timezone, the resource it touched, its status, its evidence (or why there is none), and the events it relates to." },
+        { n: "02", title: "Show as much as the moment needs", text: "Live progress shows the current step and the last update; the timeline shows everything; the return digest shows what changed while the person was away, which actions mattered, and what is still open. Service health, agent progress and review stay separate, and an outcome is stated only once its result is in the record." },
+        { n: "03", title: "Review, correct and answer", text: "Open an event or its evidence, correct an assumption (the original stays, the correction is added and linked, and affected actions are flagged), or answer an open question. Answering names an owner; it doesn't count as their sign-off." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The operator follows one agent's work beside its updates in chat, and reviews its recorded actions, assumptions, evidence and open questions." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply: the record is for a person to review." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The operator reviews a persistent run history in which every event names the agent, system or person that produced it." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+    },
+  },
   // Presence Boundary in shadcn/ui, from the Figma kit's "Presence Boundary (HAX)" page (27 Nov):
   // components/hax/v6/presence. Material keeps the draft's preview.
   "presence-boundary": {
