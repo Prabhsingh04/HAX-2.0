@@ -53,4 +53,11 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
+  // Inline Rationale, Structured Finding and Source Attribution in shadcn/ui, built in code from how
+  // Claude, Claude Code, ElevenLabs and Lovable show them (27 Nov): components/hax/v6/{rationale,
+  // finding,attribution}. Their states and variations switch from a side panel
+  // (patterns/LiveStage.tsx). They keep the catalog's page text. Material keeps the draft's preview.
+  "inline-rationale": { kit: 0 },
+  "structured-finding": { kit: 0 },
+  "source-attribution": { kit: 0 },
 };

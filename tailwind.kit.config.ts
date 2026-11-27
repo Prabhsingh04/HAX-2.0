@@ -16,7 +16,7 @@ import type { Config } from "tailwindcss";
 const c = (v: string) => `color-mix(in oklab, var(--${v}) calc(<alpha-value> * 100%), transparent)`;
 
 const config: Config = {
-  content: ["./components/ui/**/*.{ts,tsx}", "./components/hax/v1/library/kit/**/*.{ts,tsx}", "./components/hax/v6/presence/**/*.{ts,tsx}", "./components/hax/v6/activity/**/*.{ts,tsx}"],
+  content: ["./components/ui/**/*.{ts,tsx}", "./components/hax/v1/library/kit/**/*.{ts,tsx}", "./components/hax/v6/presence/**/*.{ts,tsx}", "./components/hax/v6/activity/**/*.{ts,tsx}", "./components/hax/v6/rationale/**/*.{ts,tsx}", "./components/hax/v6/finding/**/*.{ts,tsx}", "./components/hax/v6/attribution/**/*.{ts,tsx}", "./components/hax/v6/patterns/LiveStage.tsx"],
   important: '[data-ds="shadcn"]',
   darkMode: ["variant", '&:is(html[data-hax-theme="dark"] *)'],
   corePlugins: { preflight: false },

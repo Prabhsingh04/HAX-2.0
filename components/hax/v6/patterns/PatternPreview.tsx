@@ -58,6 +58,9 @@ const V3 = dynamic(() => import("./V3Preview").then((m) => m.V3Preview), { ssr: 
 const LIVE: Record<string, ComponentType<{ name: string }>> = {
   "activity-record": dynamic(() => import("../activity/ActivityRecordPreview").then((m) => m.ActivityRecordPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
   "presence-boundary": dynamic(() => import("../presence/PresenceBoundaryPreview").then((m) => m.PresenceBoundaryPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "inline-rationale": dynamic(() => import("../rationale/InlineRationalePreview").then((m) => m.InlineRationalePreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "structured-finding": dynamic(() => import("../finding/StructuredFindingPreview").then((m) => m.StructuredFindingPreview), { ssr: false, loading: () => <div className="h-[480px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "source-attribution": dynamic(() => import("../attribution/SourceAttributionPreview").then((m) => m.SourceAttributionPreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
 };
 
 export function PatternPreview({ id, name, preview }: { id: string; name: string; preview: AuthoredPreview | RefPreview }) {
