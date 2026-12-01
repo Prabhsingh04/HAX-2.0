@@ -1,264 +1,137 @@
-// Activity Record's state: one record of incident INC-2231 that every mode (Live progress,
-// Event timeline, Return digest) and every surface (Chat, Shared UI) reads, so they always
-// agree on history and on what is still open. Pure and React-free.
-//   - events only ever get appended; a correction is a new, linked event and the original
-//     assumption stays as it was recorded
-//   - naming the sign-off owner is recorded as an answer; the owner's sign-off stays open
-//   - the live summary only states an outcome once the result event is in the record
-//   - three statuses stay separate: service health, agent execution, review
-// All events and evidence are simulated, deterministic demo data. Nothing here is a production
-// record and nothing connects to real infrastructure.
+// Activity Record's data: pure, with no React. From the pattern's spec on the HAX Components board
+// (rewritten 1 Dec from how Claude, Codex and ChatGPT keep this record):
+//   · Under the answer, the finished steps fold into one line that names them (Claude's desktop
+//     app: "Opened, waited, ran page script in 3 steps"; Codex: "Explored 2 files"). The line opens
+//     to each step and its result, and a step opens to its output.
+//   · The answer cites the step each claim rests on (Codex cites terminal logs and test output),
+//     and names what wasn't checked.
+//   · The full transcript gives every step its time (Claude Code's Ctrl+O transcript viewer).
+//   · Rewind restores the code, the conversation or both to before the turn (Claude Code's /rewind).
+//   · Coming back: sessions wait in a list grouped by what each needs, with a one-line summary
+//     (Claude Code's agent view; Codex notifies when a chat needs input or is ready for review).
+// The checkout investigation is the one the other v6 previews use (release 2.18.5 cut the payment
+// timeout to 2s). Everything is simulated.
 
-export type Kind = "signal" | "assumption" | "action" | "result" | "question" | "answer" | "correction";
-export type ActorId = "monitor" | "agent" | "you";
-export type Actor = { id: ActorId; name: string; role: string };
-export const ACTORS: { [k in ActorId]: Actor } = {
-  monitor: { id: "monitor", name: "Telemetry monitor", role: "System" },
-  agent: { id: "agent", name: "Rollback agent", role: "Agent" },
-  you: { id: "you", name: "You", role: "Reviewer" },
-};
+export type Kind = "think" | "read" | "search" | "run" | "ask" | "edit";
 
-export type Evidence = {
+export type Output =
+  | { kind: "terminal"; lines: string[] }
+  | { kind: "diff"; file: string; lines: string[] }
+  | { kind: "list"; lines: string[] }
+  | { kind: "text"; text: string };
+
+export type Step = {
   id: string;
-  title: string;
-  source: string;
-  capturedAt?: number;
-  rows?: [string, string][];
-  unavailable?: string; // why it isn't available; nothing is shown as evidence in its place
-};
-
-export type Link = { rel: "based on" | "result of" | "corrects" | "answers" | "follows up"; to: number };
-export type Status = "running" | "completed" | "failed" | "open" | "answered" | "planned";
-
-export type Event = {
-  id: number;
-  t: number; // minutes since 00:00 UTC, 27 Nov 2026
   kind: Kind;
-  actor: ActorId;
+  /** The finished line: "Ran npm test payment". */
+  text: string;
+  /** Its result, one short line: "3 of 48 failed". */
+  result?: string;
+  /** When it started, local time with seconds, as the transcript shows it. */
+  at: string;
+  output?: Output;
+};
+
+export type RunRecord = {
+  /** The folded line names what the steps did. */
   title: string;
-  detail: string;
-  resource: string;
-  status?: Status;
-  evidence?: string[];
-  links?: Link[];
-  auth?: string;
-  impact?: string; // for corrections: what it changes
-  needsReview?: string; // set on an action when an assumption it relied on was corrected
+  /** How long the work took: "2m 14s". */
+  took: string;
+  steps: Step[];
 };
 
-export type Submit = { state: "idle" | "submitting" | "failed"; value?: string; error?: string };
+/** A sentence of the answer, with the step it rests on. */
+export type Claim = { text: string; cite?: string };
 
-export type Run = {
-  incident: string;
-  run: string;
-  resource: string;
-  now: number;
-  beat: number; // how far the scripted run has got
-  events: Event[];
-  evidence: { [id: string]: Evidence };
-  feed: "live" | "disconnected";
-  lastSeenEvent: number; // the person's last visit: events after this one are new to them
-  lastVisit: number;
-  owner: string | null; // named postmortem owner (not the same as their sign-off)
-  submit: Submit;
-  failNextSubmit: boolean;
-  failAction: boolean;
-  autoplay: boolean;
+export const PROMPT = "The payment tests fail since 2.18.5. Fix the timeout and check they pass.";
+
+export const TURN: RunRecord = {
+  title: "Read 3 files, searched logs, edited 1 file, ran tests twice",
+  took: "2m 14s",
+  steps: [
+    { id: "t1", kind: "think", text: "Thought for 3s", at: "10:41:02", output: { kind: "text", text: "The failures started with 2.18.5, so I'll start with what that release changed." } },
+    { id: "r1", kind: "read", text: "Read 3 files", result: "2.18.5 cut payment_timeout from 5s to 2s", at: "10:41:05", output: { kind: "list", lines: ["CHANGELOG.md (2.18.5)", "config/payment.yaml", "src/payment/client.ts"] } },
+    { id: "s1", kind: "search", text: "Searched checkout-api logs 3 times", result: "412 payment timeouts since the release", at: "10:41:19", output: { kind: "list", lines: ["5xx errors in the payment step", "Timeouts by region: us-east only", "Card checks slower than 2s"] } },
+    {
+      id: "c1", kind: "run", text: "Ran npm test payment", result: "3 of 48 failed, all slow card checks", at: "10:41:48",
+      output: { kind: "terminal", lines: ["$ npm test payment", "FAIL  payment/card-check.test.ts", "  ✕ slow issuer check completes (2004 ms)", "  ✕ 3DS challenge completes (2011 ms)", "  ✕ retry after soft decline (2007 ms)", "Tests: 3 failed, 45 passed, 48 total"] },
+    },
+    { id: "a1", kind: "ask", text: "Asked to edit config/payment.yaml", result: "You allowed it once", at: "10:42:31" },
+    { id: "e1", kind: "edit", text: "Edited config/payment.yaml", result: "+1 −1", at: "10:42:40", output: { kind: "diff", file: "config/payment.yaml", lines: [" payment:", "-  payment_timeout: 2s", "+  payment_timeout: 5s", "   retries: 2"] } },
+    { id: "c2", kind: "run", text: "Ran npm test payment again", result: "48 passed", at: "10:43:09", output: { kind: "terminal", lines: ["$ npm test payment", "PASS  payment/card-check.test.ts", "Tests: 48 passed, 48 total"] } },
+  ],
 };
 
-export type Action =
-  | { type: "tick" }
-  | { type: "reset" }
-  | { type: "replay" }
-  | { type: "disconnect" }
-  | { type: "reconnect" }
-  | { type: "setFailAction"; on: boolean }
-  | { type: "setFailNextSubmit"; on: boolean }
-  | { type: "setAutoplay"; on: boolean }
-  | { type: "submitAnswer"; value: string }
-  | { type: "submitResult" }
-  | { type: "correct"; event: number; text: string; effect: "changes-work" | "review-only" };
-
-export const RESOURCE = "edge-router-7";
-export const DATE = "27 Nov 2026";
-export const hhmm = (t: number) => `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-export const stamp = (t: number) => `${hhmm(t)} UTC · ${DATE}`;
-export const span = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m` : `${m}m`);
-
-const EVIDENCE: Run["evidence"] = {
-  "ev-alert": { id: "ev-alert", title: "Telemetry alert TA-5512", source: "Telemetry monitor", capturedAt: 188,
-    rows: [["Metric", "5xx rate, edge-router-7"], ["Value", "8.4% of requests"], ["Threshold", "2.0% for 5 minutes"], ["Window", "03:03–03:08 UTC"]] },
-  "ev-retries": { id: "ev-retries", title: "Gateway and upstream retry counters", source: "Metrics query", capturedAt: 195,
-    rows: [["Gateway retries", "120 → 2,340 per minute"], ["Upstream retries", "95 → 1,980 per minute"], ["Correlation", "0.94 over 10 minutes"], ["Config deploys", "None in the last 24 h"]] },
-  "ev-trace": { id: "ev-trace", title: "Upstream trace sample", source: "Tracing",
-    unavailable: "Not retained: traces are kept for 2 hours in this demo, so no sample exists for this window." },
-  "ev-change": { id: "ev-change", title: "Change CHG-2231", source: "Deploy tool", capturedAt: 224,
-    rows: [["Target", "Deployment edge-router-7"], ["Change", "Replicas 3 → 6"], ["Executed by", "Rollback agent, through the deploy tool"], ["Authorization", "Runbook RB-14: scaling up to 8 replicas needs no approval"], ["Started · finished", "03:40 · 03:44 UTC"]] },
-  "ev-change-failed": { id: "ev-change-failed", title: "Change CHG-2231 (failed)", source: "Deploy tool", capturedAt: 224,
-    rows: [["Target", "Deployment edge-router-7"], ["Change", "Replicas 3 → 6, not applied"], ["Error", "Replica quota exceeded in region eu-west"], ["Authorization", "Runbook RB-14: scaling up to 8 replicas needs no approval"]] },
-  "ev-health": { id: "ev-health", title: "Health checks after scaling", source: "Telemetry monitor", capturedAt: 242,
-    rows: [["Healthy replicas", "6 of 6"], ["5xx rate", "0.3% (baseline 0.3–0.5%)"], ["Measured", "03:52–04:02 UTC"]] },
-};
-
-// The scripted run, one beat per tick. Each beat changes the record the way the real feed would.
-type Beat = (r: Run) => Run;
-// append only, and never out of time order: an event is never earlier than the one before it
-const add = (r: Run, e: Omit<Event, "id">): Run => {
-  const last = r.events[r.events.length - 1];
-  const t = Math.max(e.t, last?.t ?? 0);
-  return { ...r, now: Math.max(r.now, t), events: [...r.events, { ...e, t, id: last ? last.id + 1 : 1 }] };
-};
-const find = (r: Run, kind: Kind) => r.events.find((e) => e.kind === kind);
-const BEATS: Beat[] = [
-  (r) => add(r, { t: 188, kind: "signal", actor: "monitor", title: "5xx rate rose above the incident threshold", detail: "8.4% of requests to edge-router-7 failed with 5xx, above the 2% threshold.", resource: RESOURCE, evidence: ["ev-alert"] }),
-  (r) => add(r, { t: 196, kind: "assumption", actor: "agent", title: "Likely a retry storm, not a configuration regression", detail: "Recorded as an interpretation, not a confirmed cause: gateway and upstream retries rose together, and no configuration was deployed in the last 24 hours.", resource: RESOURCE, evidence: ["ev-retries", "ev-trace"], links: [{ rel: "based on", to: find(r, "signal")!.id }] }),
-  (r) => add(r, { t: 220, kind: "action", actor: "agent", title: "Scaling replicas from 3 to 6", detail: "Adds capacity to absorb the retries while they drain.", resource: `${RESOURCE} deployment`, status: "running", auth: "Runbook RB-14 allows scaling up to 8 replicas without approval.", evidence: [], links: [{ rel: "based on", to: find(r, "assumption")!.id }] }),
-  (r) => {
-    const a = find(r, "action")!;
-    const ok = !r.failAction;
-    return { ...r, now: Math.max(r.now, 224), events: r.events.map((e) => (e.id === a.id ? { ...e, status: ok ? "completed" : "failed", title: ok ? "Scaled replicas from 3 to 6" : "Scaling replicas from 3 to 6 failed", detail: ok ? "Adds capacity to absorb the retries while they drain." : "The deploy tool rejected the change: replica quota exceeded. Nothing was changed.", evidence: [ok ? "ev-change" : "ev-change-failed"] } : e)) };
-  },
-  (r) => (find(r, "action")?.status === "failed" ? r : add(r, { t: 242, kind: "result", actor: "monitor", title: "Error rate returned to baseline", detail: "Measured after the scale-up: 0.3% 5xx, with all 6 replicas passing health checks.", resource: RESOURCE, evidence: ["ev-health"], links: [{ rel: "result of", to: find(r, "action")!.id }] })),
-  (r) => (find(r, "action")?.status === "failed" ? r : add(r, { t: 245, kind: "question", actor: "agent", title: "Which team owns the postmortem sign-off for INC-2231?", detail: "The postmortem draft waits for this answer. Naming an owner doesn't sign off the postmortem; that owner still has to approve it.", resource: "INC-2231 postmortem", status: "open" })),
+export const ANSWER: Claim[] = [
+  { text: "2.18.5 cut payment_timeout from 5s to 2s", cite: "r1" },
+  { text: ", so slow card checks timed out and 3 tests failed", cite: "c1" },
+  { text: ". I set it back to 5s", cite: "e1" },
+  { text: " and all 48 payment tests pass", cite: "c2" },
+  { text: "." },
 ];
-export const BEAT_COUNT = BEATS.length;
 
-const fresh = (): Run => ({
-  incident: "INC-2231", run: "Run 1842", resource: RESOURCE, now: 185, beat: 0, events: [], evidence: EVIDENCE,
-  feed: "live", lastSeenEvent: 2, lastVisit: 200, owner: null, submit: { state: "idle" }, failNextSubmit: false, failAction: false, autoplay: true,
-});
-const play = (r: Run, n: number) => { let x = r; for (let i = 0; i < n && x.beat < BEATS.length; i++) x = { ...BEATS[x.beat](x), beat: x.beat + 1 }; return x; };
+/** What the agent didn't check, said in the answer rather than left out. */
+export const NOT_CHECKED = "I didn't check the EU region: the logs I searched were us-east only.";
 
-/** The demo's starting point: the agent is part-way through scaling edge-router-7. */
-export const initialRecord = () => play(fresh(), 3);
-/** The demo from the very start: nothing recorded yet. */
-export const emptyRecord = () => fresh();
+export const FOLLOW_UP_PROMPT = "Check the EU region too.";
 
-export function reduce(r: Run, a: Action): Run {
-  switch (a.type) {
-    case "reset": return initialRecord();
-    case "replay": return emptyRecord();
-    case "tick":
-      if (r.feed !== "live" || r.beat >= BEATS.length) return r;
-      return play(r, 1);
-    case "disconnect": return r.feed === "live" ? { ...r, feed: "disconnected" } : r;
-    case "reconnect": return r.feed === "disconnected" ? { ...r, feed: "live" } : r;
-    case "setFailAction": return { ...r, failAction: a.on };
-    case "setFailNextSubmit": return { ...r, failNextSubmit: a.on };
-    case "setAutoplay": return { ...r, autoplay: a.on };
-    case "submitAnswer": {
-      if (r.submit.state === "submitting" || !valid(a.value) || !openQuestion(r)) return r;
-      return { ...r, submit: { state: "submitting", value: a.value.trim() } };
-    }
-    case "submitResult": {
-      if (r.submit.state !== "submitting") return r;
-      const q = openQuestion(r);
-      if (!q) return { ...r, submit: { state: "idle" } };
-      if (r.failNextSubmit) return { ...r, failNextSubmit: false, submit: { state: "failed", value: r.submit.value, error: "The answer wasn't saved (simulated network error). Your text is kept, so you can try again." } };
-      const owner = r.submit.value ?? "";
-      const t = Math.max(r.now, q.t) + 3;
-      const answered = { ...r, owner, submit: { state: "idle" as const }, events: r.events.map((e) => (e.id === q.id ? { ...e, status: "answered" as const } : e)) };
-      return add(answered, { t, kind: "answer", actor: "you", title: `Named ${owner} as the postmortem owner`, detail: `Recorded as the owner of the postmortem sign-off. ${owner} hasn't signed off yet.`, resource: "INC-2231 postmortem", links: [{ rel: "answers", to: q.id }] });
-    }
-    case "correct": {
-      const target = r.events.find((e) => e.id === a.event && e.kind === "assumption");
-      if (!target || a.text.trim().length < 5 || correctionOf(r, target.id)) return r;
-      const t = r.now + 2;
-      const changes = a.effect === "changes-work";
-      let x = add(r, { t, kind: "correction", actor: "you", title: a.text.trim(), detail: changes ? "The agent will act on this correction in its next steps." : "Recorded for review. The agent's next steps don't change.", resource: target.resource, links: [{ rel: "corrects", to: target.id }],
-        impact: changes ? "Changes subsequent work" : "Requires review" });
-      // the action that relied on the corrected assumption is flagged for review, never rewritten
-      x = { ...x, events: x.events.map((e) => (e.kind === "action" && e.links?.some((l) => l.to === target.id) ? { ...e, needsReview: "Based on an assumption that was later corrected." } : e)) };
-      if (changes) {
-        const c = x.events[x.events.length - 1];
-        x = add(x, { t: t + 1, kind: "action", actor: "agent", title: `Compare ${RESOURCE}'s configuration with the last release`, detail: "Planned because of your correction. It will run before the incident is closed.", resource: RESOURCE, status: "planned", links: [{ rel: "follows up", to: c.id }] });
-      }
-      return x;
-    }
-  }
-}
+export const FOLLOW_UP: RunRecord = {
+  title: "Searched the EU checkout logs",
+  took: "6s",
+  steps: [
+    { id: "s2", kind: "search", text: "Searched the EU checkout logs", result: "131 timeouts, all before the fix", at: "10:44:02", output: { kind: "list", lines: ["Timeouts in eu-west since 2.18.5", "Timeouts in eu-west after 10:42"] } },
+  ],
+};
 
-export const valid = (v: string) => v.trim().length >= 2;
-export const openQuestion = (r: Run) => r.events.find((e) => e.kind === "question" && e.status === "open");
-export const correctionOf = (r: Run, id: number) => r.events.find((e) => e.kind === "correction" && e.links?.some((l) => l.rel === "corrects" && l.to === id));
-export const byId = (r: Run, id: number) => r.events.find((e) => e.id === id);
-/** Events that point at this one (its result, its correction, its answer, a follow-up). */
-export const linkedFrom = (r: Run, id: number) => r.events.filter((e) => e.links?.some((l) => l.to === id));
+export const FOLLOW_UP_ANSWER: Claim[] = [
+  { text: "The EU region failed the same way: 131 timeouts, all before the fix", cite: "s2" },
+  { text: ". 5s covers it too." },
+];
 
-export type OpenItem = { id: string; kind: "question" | "signoff" | "review" | "planned"; title: string; detail: string; event?: number };
-/** Everything still waiting on a person or on follow-up work, the same for every mode. */
-export function openItems(r: Run): OpenItem[] {
-  const items: OpenItem[] = [];
-  const q = r.events.find((e) => e.kind === "question");
-  if (q?.status === "open") items.push({ id: "q", kind: "question", title: "Name the postmortem owner", detail: q.title, event: q.id });
-  if (q) items.push({ id: "signoff", kind: "signoff", title: "Postmortem sign-off", detail: r.owner ? `Waiting for ${r.owner} to sign off. Naming them isn't their approval.` : "Waiting until an owner is named, then for their sign-off.", event: q.id });
-  for (const e of r.events) if (e.needsReview) items.push({ id: `review-${e.id}`, kind: "review", title: `Re-review: ${e.title}`, detail: e.needsReview, event: e.id });
-  for (const e of r.events) if (e.status === "planned") items.push({ id: `planned-${e.id}`, kind: "planned", title: e.title, detail: "Follow-up work the agent hasn't started yet.", event: e.id });
-  return items;
-}
+// Coming back: the session list, grouped by what each session needs (Claude Code's agent view).
+export const GROUPS = ["Needs input", "Ready for review", "Working", "Completed"] as const;
+export type Group = (typeof GROUPS)[number];
 
-export type Tone = "neutral" | "ok" | "warn" | "bad";
-/** Service health, agent execution and review, kept apart. */
-export function statuses(r: Run): { service: [string, Tone]; execution: [string, Tone]; review: [string, Tone] } {
-  const action = find(r, "action");
-  const result = find(r, "result");
-  const signal = find(r, "signal");
-  const q = find(r, "question");
-  const service: [string, Tone] = !signal ? ["Service: no alerts yet", "neutral"] : result ? ["Service stable", "ok"] : ["Service degraded", "bad"];
-  let execution: [string, Tone];
-  if (!r.events.length) execution = ["Agent not started", "neutral"];
-  else if (action?.status === "failed") execution = ["Mitigation failed", "bad"];
-  else if (!result) execution = ["Mitigation running", "neutral"];
-  else if (q?.status === "open") execution = ["Mitigation complete · postmortem waiting on an answer", "warn"];
-  else if (q) execution = ["Mitigation complete · drafting postmortem", "ok"];
-  else execution = ["Mitigation complete", "ok"];
-  const reviews = r.events.filter((e) => e.needsReview).length;
-  let review: [string, Tone] = !q ? ["No review items yet", "neutral"] : r.owner ? [`Owner named (${r.owner}) · sign-off not received`, "warn"] : ["Owner sign-off unresolved", "warn"];
-  if (reviews) review = [`${review[0]} · ${reviews} action to re-review`, "warn"];
-  return { service, execution, review };
-}
+export type Session = {
+  id: string;
+  group: Group;
+  title: string;
+  /** One line: the result, the question it is waiting on, or what it is doing now. */
+  line: string;
+  /** How long it has run, or how long it took. */
+  age: string;
+  pr?: { n: string; state: string };
+  record: RunRecord;
+};
 
-/** The one-line "now" for live progress. It never states an outcome the record doesn't hold yet. */
-export function current(r: Run): { label: string; tone: "idle" | "running" | "waiting" | "done" | "failed" } {
-  const last = r.events[r.events.length - 1];
-  if (!last) return { label: "Waiting for the first event", tone: "idle" };
-  const running = r.events.find((e) => e.status === "running");
-  if (running) return { label: running.title, tone: "running" };
-  if (find(r, "action")?.status === "failed") return { label: "Scaling failed. Service is still degraded.", tone: "failed" };
-  if (openQuestion(r)) return { label: "Waiting for an answer: who owns the postmortem sign-off?", tone: "waiting" };
-  if (find(r, "result")) return { label: r.owner ? "Drafting the postmortem" : "Mitigation complete", tone: "done" };
-  if (find(r, "action")?.status === "completed") return { label: "Measuring the outcome of the scale-up", tone: "running" };
-  return { label: `${KIND_LABEL[last.kind]}: ${last.title}`, tone: "running" };
-}
+export const SESSIONS: Session[] = [
+  {
+    id: "webhooks", group: "Needs input", title: "Migrate billing webhooks", line: "Asks: can I drop the legacy_webhooks table?", age: "12m",
+    record: {
+      title: "Read the schema, ran a dry run, asked once", took: "12m",
+      steps: [
+        { id: "w1", kind: "read", text: "Read db/schema.sql", result: "legacy_webhooks has had no writes in 30 days", at: "10:30:11" },
+        { id: "w2", kind: "run", text: "Ran the migration as a dry run", result: "2 tables changed, no errors", at: "10:33:40" },
+        { id: "w3", kind: "ask", text: "Asked to drop legacy_webhooks", result: "Waiting for you", at: "10:34:02" },
+      ],
+    },
+  },
+  { id: "timeout", group: "Ready for review", title: "Fix payment timeout", line: "payment_timeout is back to 5s and 48 payment tests pass. EU region not checked.", age: "2m 14s", pr: { n: "#2318", state: "checks passed" }, record: TURN },
+  {
+    id: "sdk", group: "Working", title: "Upgrade checkout SDK to 4.2", line: "Running npm install", age: "1m",
+    record: { title: "Read 1 file so far", took: "1m", steps: [{ id: "k1", kind: "read", text: "Read package.json", result: "checkout-sdk 4.1.3", at: "10:45:20" }] },
+  },
+  {
+    id: "digest", group: "Completed", title: "Summarize Friday's incidents", line: "3 incidents, all resolved. No action needed.", age: "4m",
+    record: {
+      title: "Searched incidents, wrote a summary", took: "4m",
+      steps: [
+        { id: "d1", kind: "search", text: "Searched the incident tracker", result: "3 incidents on Friday", at: "09:12:05" },
+        { id: "d2", kind: "think", text: "Thought for 6s", at: "09:13:30", output: { kind: "text", text: "All three closed with a fix linked, so none needs follow-up." } },
+      ],
+    },
+  },
+];
 
-/** The agent's chat message for the current record; it doesn't get ahead of the events. */
-export function agentMessage(r: Run): string {
-  if (!r.events.length) return "Starting on INC-2231. I'll record each step here as it happens.";
-  if (find(r, "action")?.status === "failed") return "The scale-up of edge-router-7 failed, so the service is still degraded. The record has the error.";
-  if (!find(r, "result")) return find(r, "action") ? "I'm scaling edge-router-7 to 6 replicas. I'll report the measured outcome before calling it fixed." : "I'm looking into elevated errors on edge-router-7.";
-  if (openQuestion(r)) return "The error rate on edge-router-7 is back to baseline after scaling. One question is open before I draft the postmortem.";
-  if (!r.owner) return "The error rate on edge-router-7 is back to baseline after scaling. Mitigation is complete.";
-  return `Recorded ${r.owner} as the postmortem owner. I'm drafting the postmortem; it still needs their sign-off.`;
-}
-
-export const KIND_LABEL: { [k in Kind]: string } = { signal: "Signal", assumption: "Assumption", action: "Action", result: "Result", question: "Question", answer: "Answer", correction: "Correction" };
-
-/** For the return digest: what is new since the person's last visit, and the durations, each named. */
-export function digest(r: Run) {
-  const since = r.events.filter((e) => e.id > r.lastSeenEvent);
-  const first = r.events[0], last = r.events[r.events.length - 1];
-  const action = find(r, "action"), result = find(r, "result");
-  const changes: string[] = [];
-  if (action?.status === "completed") changes.push(`${RESOURCE}: replicas 3 → 6`);
-  if (action?.status === "failed") changes.push(`${RESOURCE}: replica change rejected, still 3 replicas`);
-  if (result) changes.push("5xx rate: 8.4% → 0.3% (measured)");
-  for (const e of r.events) if (e.kind === "correction") changes.push(`Assumption corrected by you: "${e.title}"`);
-  return {
-    since,
-    changes,
-    consequential: r.events.filter((e) => e.kind === "action"),
-    timeAway: r.now - r.lastVisit,
-    runDuration: first && last ? last.t - first.t : 0,
-    first, last,
-  };
-}
+/** A claim's citation number: the cited step's place in the record, from 1. */
+export const citeNumber = (r: RunRecord, id: string) => r.steps.findIndex((s) => s.id === id) + 1;

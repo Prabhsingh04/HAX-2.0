@@ -8,26 +8,43 @@ import type { Page } from "./data";
 export type Live = { kit: number; page?: Partial<Page> };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
-  // Activity Record in shadcn/ui, from the Figma kit's "Timeline (HAX)" and "Source Attribution
-  // (HAX)" pages (27 Nov): components/hax/v6/activity. 
+  // Activity Record rebuilt on 1 Dec from how Claude, Codex and ChatGPT keep the record of an agent's
+  // work (research and spec on the HAX Components board): the steps fold under the answer, the
+  // answer cites them, the transcript and Rewind sit under the turn, and a session list holds work
+  // until someone reviews it. components/hax/v6/activity; the page text follows the board spec.
   "activity-record": {
     kit: 0,
     page: {
-      summary: "Keeps a time-ordered, attributed record of an agent's work, so a person can see what happened, what was assumed or verified, what changed, and what still needs them.",
+      summary: "Keeps the lasting record of an agent's work on a task, so a person can come back later, see what it did and what each result rests on, and then follow up or undo it.",
       solves: [
-        "When an agent works in the background, the person who comes back to it needs more than a final message. They need to know who did each step, which steps were checked and which were only assumed, what changed, what evidence supports the outcome, and what is still waiting on them. Raw logs hold that, but not in a form anyone can review.",
-        "Activity Record keeps one record and shows it three ways: live progress while the work runs, the full event timeline, and a digest of what changed since the person last looked. Every view reads the same events, so they never disagree about history or about what is still open.",
+        "Agents now work for minutes or hours, often while the person is elsewhere. Afterwards the answer alone isn't enough: the person needs to see what the agent read, ran and changed, what each claim rests on, what it didn't check, and what still needs them, without replaying every step.",
+        "Activity Record keeps that record. In the chat it folds into one line under the answer and opens to the steps and their output. Across sessions, it waits in a list until someone reviews it.",
       ],
       steps: [
-        { n: "01", title: "Record each event, attributed", text: "Signals, assumptions, actions, results, questions, answers and corrections go into one time-ordered record. Each one names its actor, its time and timezone, the resource it touched, its status, its evidence (or why there is none), and the events it relates to." },
-        { n: "02", title: "Show as much as the moment needs", text: "Live progress shows the current step and the last update; the timeline shows everything; the return digest shows what changed while the person was away, which actions mattered, and what is still open. Service health, agent progress and review stay separate, and an outcome is stated only once its result is in the record." },
-        { n: "03", title: "Review, correct and answer", text: "Open an event or its evidence, correct an assumption (the original stays, the correction is added and linked, and affected actions are flagged), or answer an open question. Answering names an owner; it doesn't count as their sign-off." },
+        { n: "01", title: "Record each step", text: "Every read, search, command, edit, ask and answer goes into the record with its time, its result and its output." },
+        { n: "02", title: "Fold when the turn ends", text: "The steps collapse into one line under the answer, with how long the work took and how many steps it had. The answer says what changed, links each claim to the step it rests on, and names what wasn't checked." },
+        { n: "03", title: "Open as far as needed", text: "The line opens to the steps, with repeats grouped (\"Searched logs 3 times\"). A step opens to its output, and the full transcript adds the time of every step." },
+        { n: "04", title: "Come back to it", text: "Finished work, and work waiting on the person, stays in a session list with a one-line summary until someone opens it." },
+        { n: "05", title: "Act on it", text: "Follow up in the same chat, or rewind the code, the conversation or both to before the turn. The record of what happened stays." },
       ],
       who: [
-        { label: "One agent", marker: "primary setting", applies: true, note: "The operator follows one agent's work beside its updates in chat, and reviews its recorded actions, assumptions, evidence and open questions." },
-        { label: "Many agents only", marker: "", applies: false, note: "Does not apply: the record is for a person to review." },
-        { label: "Many agents + one person", marker: "", applies: true, note: "The operator reviews a persistent run history in which every event names the agent, system or person that produced it." },
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person reads the record under the agent's answer, opens the steps they doubt, and follows up or rewinds." },
+        { label: "Many agents only", marker: "", applies: false, note: "The record is written for a person to review." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees one row per session, grouped by what each needs, and opens one session's record at a time." },
         { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a turn ends, or the person comes back to work that ran without them", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "signals", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to review the record, follow up or rewind", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent finishes a turn, and its steps fold into one line", "A background session finishes, fails or stops to ask, and moves to that group in the session list", "The person opens a step, the transcript, or a session from the list", "The person rewinds to before a turn"]}, {"title": "What the agent does", "text": "It records every step with its result and output, folds them under its answer when the turn ends, links the step behind each claim, and names what it didn't check. It never reports a result that isn't in the record."}, {"title": "What the receiver can do", "text": "Open the steps and any step's output, read the full transcript, open a session that is waiting, follow up in the same chat, or rewind the code, the conversation or both."}]},
+      principles: [
+        { role: "Primary", name: "Traceability", slug: "traceability", why: "Every claim in the answer can be traced to the step that produced it." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "The record stays one line until the person wants more." },
+      ],
+      related: [
+        { id: "stream-of-thought", name: "Stream of Thought", summary: "The same steps while they happen; this record is what remains." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
+        { id: "disclosure-gradient", name: "Disclosure Gradient", summary: "Leads with the result and reveals the full trace as a person asks for more." },
+        { id: "decision-record", name: "Decision Record", summary: "Records why the agent chose an action as it commits, so people can review the reason later." },
+        { id: "lineage-view", name: "Lineage View", summary: "Shows what claims, artifacts and decisions depend on a given agent output." },
       ],
     },
   },

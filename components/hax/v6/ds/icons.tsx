@@ -58,6 +58,7 @@ import {
   Users as LUsers,
   WifiOff as LWifiOff,
   FileText as LFileText,
+  GitPullRequest as LGitPullRequest,
   Globe as LGlobe,
   Hand as LHand,
   Search as LSearch,
@@ -160,6 +161,7 @@ export const Users = icon("Users", LUsers);
 export const WifiOff = icon("WifiOff", LWifiOff);
 export const FileText = icon("FileText", LFileText);
 export const Globe = icon("Globe", LGlobe);
+export const GitPullRequest = icon("GitPullRequest", LGitPullRequest);
 export const Hand = icon("Hand", LHand);
 export const Search = icon("Search", LSearch);
 export const Sparkle = icon("Sparkle", LSparkle);
