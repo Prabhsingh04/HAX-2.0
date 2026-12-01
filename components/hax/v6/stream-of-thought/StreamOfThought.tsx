@@ -1,9 +1,8 @@
 "use client";
 import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { Brain, ChevronDown, CircleCheck, FileText, Pause, Pencil, Play, Redo2, Search, Square, Terminal, type LucideIcon } from "@/components/hax/v6/ds/icons";
+import { ArrowUp, Brain, ChevronDown, CircleCheck, FileText, Pencil, Plus, Redo2, Search, Square, Terminal, type LucideIcon } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { fmt, inBackground, type Kind, type Step, type World } from "./model";
 
@@ -57,20 +56,14 @@ export type StreamOfThoughtProps = {
   world: World;
   onStop: () => void;
   onResume: () => void;
-  onRedirect: () => void;
-  onCancelRedirect: () => void;
-  onSendRedirect: (text: string) => void;
   onBackground: () => void;
   onAnswerNow: () => void;
-  redirect: string;
-  onRedirectChange: (text: string) => void;
   className?: string;
 };
 
-export function StreamOfThought({ world: w, onStop, onResume, onRedirect, onCancelRedirect, onSendRedirect, onBackground, onAnswerNow, redirect, onRedirectChange, className }: StreamOfThoughtProps) {
+export function StreamOfThought({ world: w, onStop, onResume, onBackground, onAnswerNow, className }: StreamOfThoughtProps) {
   const [openDone, setOpenDone] = useState(false);
   const listId = useId();
-  const noteId = useId();
   const done = w.phase === "done";
   const s = done ? undefined : w.script[w.at];
   const finished = w.script.slice(0, w.at);
@@ -90,7 +83,6 @@ export function StreamOfThought({ world: w, onStop, onResume, onRedirect, onCanc
   notes(finished.length);
 
   const keys = (e: KeyboardEvent) => { if (e.key === "Escape" && w.phase === "running") { e.preventDefault(); onStop(); } };
-  const send = (e: FormEvent) => { e.preventDefault(); if (redirect.trim()) onSendRedirect(redirect.trim()); };
 
   return (
     <article data-pattern="stream-of-thought" aria-label="What the agent is doing" onKeyDown={keys} className={cn("flex flex-col gap-3", className)}>
@@ -106,46 +98,43 @@ export function StreamOfThought({ world: w, onStop, onResume, onRedirect, onCanc
         {showList && <ol aria-label="Steps so far" className="flex flex-col gap-2">{rows}</ol>}
       </div>
 
-      {/* the live line: what it is doing now, for how long, and how to stop it */}
-      {s && (
-        <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 text-card-foreground shadow-xs">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="flex min-w-0 flex-1 items-start gap-2.5">
-              <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-muted-foreground">
-                {w.phase === "running" ? <Spinner aria-hidden role="presentation" className="size-4" /> : <Pause aria-hidden className="size-4" />}
-              </span>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-sm font-medium leading-5">{w.phase === "running" ? `${s.live}…` : `Stopped while ${s.live.charAt(0).toLowerCase()}${s.live.slice(1)}`}</span>
-                <span className="text-xs leading-4 text-muted-foreground">
-                  {w.phase === "running" ? `${fmt(w.sec - w.started)} · Esc to stop` : "The work so far is kept. Nothing new will start."}
-                </span>
-              </span>
-            </span>
-            <span role="group" aria-label="Control the work" className="flex flex-wrap gap-2">
-              {w.phase === "running" && s.kind === "think" && <Button type="button" size="sm" variant="ghost" onClick={onAnswerNow}>Answer now</Button>}
-              {w.phase === "running" && s.long && <Button type="button" size="sm" variant="ghost" onClick={onBackground}>Run in background</Button>}
-              {w.phase === "running" && <Button type="button" size="sm" variant="outline" onClick={onStop}><Square aria-hidden className="fill-current" />Stop</Button>}
-              {w.phase === "stopped" && (
-                <>
-                  <Button type="button" size="sm" variant="outline" onClick={onRedirect}><Redo2 aria-hidden />Redirect</Button>
-                  <Button type="button" size="sm" onClick={onResume}><Play aria-hidden />Resume</Button>
-                </>
-              )}
-            </span>
-          </div>
-
-          {w.phase === "redirecting" && (
-            <form onSubmit={send} className="flex flex-col gap-2">
-              <label htmlFor={noteId} className="text-sm font-medium leading-5">What should it do instead?</label>
-              <Textarea id={noteId} value={redirect} onChange={(e) => onRedirectChange(e.target.value)} placeholder={"Check the EU region too."} />
-              <div className="flex justify-end gap-2">
-                <Button type="button" size="sm" variant="ghost" onClick={onCancelRedirect}>Cancel</Button>
-                <Button type="submit" size="sm" disabled={!redirect.trim()}>Send</Button>
-              </div>
-            </form>
-          )}
-        </div>
+          {/* the live line, as Claude Code and Codex show it: plain text that pulses, the time and how
+          to stop it; Stop itself is in the prompt box, where Send was */}
+      {s && w.phase === "running" && (
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm leading-5">
+          <span className="motion-safe:animate-pulse">{s.live}…</span>
+          <span className="text-xs text-muted-foreground">{fmt(w.sec - w.started)} · esc to stop</span>
+          {s.kind === "think" && <button type="button" onClick={onAnswerNow} className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">Answer now</button>}
+          {s.long && <button type="button" onClick={onBackground} className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">Run in background</button>}
+        </p>
+      )}
+      {s && w.phase !== "running" && (
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm leading-5 text-muted-foreground">
+          <span>Stopped. What should it do instead?</span>
+          <button type="button" onClick={onResume} className="text-xs underline-offset-2 hover:text-foreground hover:underline">Resume</button>
+        </p>
       )}
     </article>
+  );
+}
+
+/** The prompt box under the stream: while it works, Send becomes Stop; once stopped, what you type
+ *  redirects it. */
+export function StreamComposer({ working, value, onChange, onStop, onSend }: { working: boolean; value: string; onChange: (v: string) => void; onStop: () => void; onSend: (text: string) => void }) {
+  const id = useId();
+  const send = (e: FormEvent) => { e.preventDefault(); if (value.trim()) onSend(value.trim()); };
+  return (
+    <form onSubmit={send} className="flex flex-col gap-1 rounded-2xl border bg-background p-2 shadow-xs">
+      <label htmlFor={id} className="sr-only">Message</label>
+      <textarea id={id} rows={1} value={value} onChange={(e) => onChange(e.target.value)} placeholder={working ? "Reply…" : "Tell it what to do instead"}
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) send(e); }}
+        className="min-h-10 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground" />
+      <div className="flex items-center gap-1">
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Add files"><Plus aria-hidden /></Button>
+        {working && !value.trim()
+          ? <Button type="button" size="icon-sm" className="ml-auto rounded-full" aria-label="Stop" onClick={onStop}><Square aria-hidden className="size-3 fill-current" /></Button>
+          : <Button type="submit" size="icon-sm" className="ml-auto rounded-full" aria-label="Send" disabled={!value.trim()}><ArrowUp aria-hidden /></Button>}
+      </div>
+    </form>
   );
 }

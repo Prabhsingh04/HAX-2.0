@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
-import { StreamOfThought } from "./StreamOfThought";
+import { StreamComposer, StreamOfThought } from "./StreamOfThought";
 import { initialWorld, label, reduce, REDIRECT_NOTE, signal, situation, STATES, type StateLabel, type World } from "./model";
 
 // Stream of Thought's live preview (shadcn/ui). One run plays in the chat: thoughts and actions in
@@ -69,16 +69,15 @@ export function StreamOfThoughtPreview({ name }: { name: string }) {
               world={w}
               onStop={() => dispatch({ type: "stop" })}
               onResume={() => dispatch({ type: "resume" })}
-              onRedirect={() => dispatch({ type: "redirect" })}
-              onCancelRedirect={() => { dispatch({ type: "cancelRedirect" }); setRedirect(""); }}
-              onSendRedirect={(text) => { dispatch({ type: "sendRedirect", text }); setRedirect(""); }}
               onBackground={() => dispatch({ type: "background" })}
               onAnswerNow={() => dispatch({ type: "answerNow" })}
-              redirect={redirect}
-              onRedirectChange={setRedirect}
             />
             {w.phase === "done" && <p className="text-sm leading-6">{w.early ? EARLY : ANSWER}</p>}
           </AgentTurn>
+          <div className="mt-6">
+            <StreamComposer working={w.phase === "running"} value={redirect} onChange={setRedirect} onStop={() => dispatch({ type: "stop" })}
+              onSend={(text) => { if (w.phase !== "done") { dispatch({ type: "redirect" }); dispatch({ type: "sendRedirect", text }); } setRedirect(""); }} />
+          </div>
         </>
       ) : (
         <pre aria-label="State signal for the checkout agent" className="overflow-x-auto rounded-xl border bg-background p-4 font-mono text-xs leading-5">{JSON.stringify(signal(w), null, 2)}</pre>
