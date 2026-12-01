@@ -1,132 +1,205 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ShieldAlert } from "@/components/hax/v6/ds/icons";
+import { Button } from "@/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
-import { StructuredDecision, StructuredFinding, type Finding, type FindingStatus } from "./StructuredFinding";
+import { counts, FindingList } from "./StructuredFinding";
+import { DISMISS_REASONS, FIX_PR, REVIEW, REVIEW_OUTCOMES, REVIEW_PROMPT, REVIEW_SCOPE, SCAN, SECURITY, type DismissReason, type Status } from "./model";
 
-// Structured Finding's live preview on v6 (shadcn/ui). How much certainty is shown and the state
-// are switched from the side panel; the panel follows clicks inside the pattern. The findings and
-// the decision are the draft's (payments-svc); the data is simulated.
+// Structured Finding's live preview on v6 (shadcn/ui). Chat: /code-review on a branch, its findings
+// listed under the answer, then fixed and reported again with each outcome (Claude Code). Shared UI:
+// the repository's security findings, each fixed through a draft PR or dismissed with a reason and
+// reopened (Claude Security, Codex Security). The side panel jumps to each state and follows clicks
+// inside the pattern. Simulated data; nothing runs.
 
-const SHOWS = ["Findings with sources", "Findings with confidence", "Decision with criteria"] as const;
-const STATES = ["Default", "Finding open", "Dismissed", "Acted on", "No findings"] as const;
-const DECISION_STATES = ["Default", "Dismissed", "Acted on"] as const;
-type Show = (typeof SHOWS)[number];
-type State = (typeof STATES)[number];
-const ACT_MS = 1200;
+const PLACES = ["Chat", "Shared UI"] as const;
+type Place = (typeof PLACES)[number];
+const STATES = {
+  Chat: ["Findings", "Finding open", "Fixing", "Fixed", "No findings"],
+  "Shared UI": ["Findings", "Finding open", "Dismissing", "Dismissed", "Fix in review", "No findings"],
+} as const;
+type Fixing = "none" | "running" | "done";
+const FIX_MS = 1600;
 
-const FINDINGS: Finding[] = [
-  {
-    id: "retry",
-    severity: "critical",
-    title: "Retry loop, not capacity",
-    detail: "The checkout retry config in deploy 4f2a amplified a transient error into a storm.",
-    confidence: { value: 68, level: "medium", basis: "Inferred from the shape of the errors, not measured." },
-    sources: [
-      { id: "diff", title: "deploy 4f2a diff", short: "deploy 4f2a", kind: "Diff", where: "checkout", shows: "Changes checkout's retry settings." },
-      { id: "retries", title: "retry logs", short: "retry logs", kind: "Logs", where: "03:08–03:12 UTC", shows: "Retries per request climbed through the spike." },
-    ],
-    action: { label: "Pause the retry job", done: "Retry job paused" },
-  },
-  {
-    id: "scaling",
-    severity: "warning",
-    title: "Scaling masked it for two hours",
-    detail: "More replicas absorbed the load, so the real cause stayed hidden until 03:40.",
-    confidence: { value: 90, level: "high", basis: "Measured: p99 stayed above target until replicas went from 3 to 6." },
-    sources: [{ id: "timeline", title: "replica timeline", short: "replica timeline", kind: "Dashboard", where: "payments-svc", shows: "Replicas went from 3 to 6 at 03:40." }],
-    action: { label: "Keep 6 replicas until traffic falls", done: "Holding 6 replicas until traffic falls" },
-  },
-];
-
-const DECISION = {
-  title: "Pause the retry job before touching replicas",
-  reason: "The retry loop is the cheapest thing to stop and the most likely cause. Scaling can wait for the result.",
-  criteria: [
-    { label: "Confidence", value: "68%, medium", note: "Inferred from the shape of the errors, not measured" },
-    { label: "Reversibility", value: "Fully reversible" },
-    { label: "Cost", value: "No added spend" },
-  ],
-  action: { label: "Pause the retry job", done: "Retry job paused" },
-};
+// dismissing a finding: why, and a note, as Claude Security asks
+function DismissForm({ reason, note, onReason, onNote, onCancel, onDismiss }: { reason: DismissReason; note: string; onReason: (r: DismissReason) => void; onNote: (n: string) => void; onCancel: () => void; onDismiss: () => void }) {
+  const ref = useRef<HTMLFormElement>(null);
+  const legend = useId();
+  const noteId = useId();
+  useEffect(() => { (ref.current?.querySelector('[role="radio"][data-state="checked"]') as HTMLElement | null)?.focus(); }, []);
+  return (
+    <form ref={ref} aria-labelledby={legend} onSubmit={(e) => { e.preventDefault(); onDismiss(); }} onKeyDown={(e) => { if (e.key === "Escape") onCancel(); }} className="flex flex-col gap-3 rounded-lg border p-3">
+      <p id={legend} className="text-sm font-medium leading-5">Why dismiss it?</p>
+      <RadioGroup value={reason} onValueChange={(v) => onReason(v as DismissReason)} aria-labelledby={legend} className="gap-2">
+        {DISMISS_REASONS.map((r) => (
+          <label key={r} className="flex items-center gap-2 text-sm leading-5"><RadioGroupItem value={r} className="border-muted-foreground" />{r}</label>
+        ))}
+      </RadioGroup>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={noteId} className="text-xs font-medium leading-4 text-muted-foreground">Note for whoever reads it next</label>
+        <Textarea id={noteId} value={note} onChange={(e) => onNote(e.target.value)} rows={2} className="min-h-0 text-sm" />
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" size="sm">Dismiss finding</Button>
+      </div>
+    </form>
+  );
+}
 
 export function StructuredFindingPreview({ name }: { name: string }) {
-  const [show, setShow] = useState<Show>("Findings with sources");
+  const [place, setPlace] = useState<Place>("Chat");
   const [empty, setEmpty] = useState(false);
-  const [status, setStatus] = useState<Record<string, FindingStatus>>({});
   const [openId, setOpenId] = useState<string | null>(null);
-  const [decision, setDecision] = useState<FindingStatus>({});
+  const [fixing, setFixing] = useState<Fixing>("none");
+  const [reportOpen, setReportOpen] = useState<string | null>(null);
+  const [status, setStatus] = useState<Record<string, Status>>({});
+  const [dismissing, setDismissing] = useState<string | null>(null);
+  const [reason, setReason] = useState<DismissReason>("False positive");
+  const [note, setNote] = useState("");
+  const [focusId, setFocusId] = useState<string | null>(null);
   const [announce, setAnnounce] = useState("");
-  const isDecision = show === "Decision with criteria";
+  const fixTurn = useRef<HTMLDivElement>(null);
 
-  // acting takes a moment, then confirms
-  const working = Object.keys(status).filter((id) => status[id].acted === "working").join();
   useEffect(() => {
-    if (!working) return;
-    const t = window.setTimeout(() => {
-      setStatus((s) => Object.fromEntries(Object.entries(s).map(([id, v]) => [id, v.acted === "working" ? { ...v, acted: "done" } : v])));
-      setAnnounce(FINDINGS.filter((f) => working.split(",").includes(f.id)).map((f) => f.action?.done).join(". ") + ".");
-    }, ACT_MS);
+    if (fixing !== "running") return;
+    const t = window.setTimeout(() => { setFixing("done"); setAnnounce("Fixed 2 findings and skipped 1 that predates this branch."); }, FIX_MS);
     return () => window.clearTimeout(t);
-  }, [working]);
-  useEffect(() => {
-    if (decision.acted !== "working") return;
-    const t = window.setTimeout(() => { setDecision({ acted: "done" }); setAnnounce(`${DECISION.action.done}.`); }, ACT_MS);
-    return () => window.clearTimeout(t);
-  }, [decision.acted]);
+  }, [fixing]);
+  useEffect(() => { if (focusId) setFocusId(null); }, [focusId]);
 
-  const findingState: State = empty ? "No findings"
-    : Object.values(status).some((s) => s.dismissed) ? "Dismissed"
-    : Object.values(status).some((s) => s.acted) ? "Acted on"
-    : openId ? "Finding open" : "Default";
-  const decisionState: State = decision.dismissed ? "Dismissed" : decision.acted ? "Acted on" : "Default";
+  const dismissed = Object.values(status).some((s) => s.dismissed);
+  const fixed = Object.values(status).some((s) => s.fix);
+  const state: string =
+    empty ? "No findings"
+    : place === "Chat" ? (fixing === "done" ? "Fixed" : fixing === "running" ? "Fixing" : openId ? "Finding open" : "Findings")
+    : dismissing ? "Dismissing" : dismissed ? "Dismissed" : fixed ? "Fix in review" : openId ? "Finding open" : "Findings";
 
-  const setState = (s: State) => {
-    if (isDecision) {
-      setDecision(s === "Dismissed" ? { dismissed: "I accept the risk" } : s === "Acted on" ? { acted: "done" } : {});
+  const reset = () => { setEmpty(false); setOpenId(null); setFixing("none"); setReportOpen(null); setStatus({}); setDismissing(null); setReason("False positive"); setNote(""); };
+  const setState = (s: string) => {
+    reset();
+    if (s === "No findings") return setEmpty(true);
+    if (place === "Chat") {
+      if (s === "Finding open") setOpenId("double");
+      if (s === "Fixing") setFixing("running");
+      if (s === "Fixed") setFixing("done");
       return;
     }
-    setEmpty(s === "No findings");
-    setStatus(s === "Dismissed" ? { scaling: { dismissed: "I accept the risk" } } : s === "Acted on" ? { retry: { acted: "done" } } : {});
-    setOpenId(s === "Finding open" || s === "Acted on" ? "retry" : null);
+    if (s === "Finding open") setOpenId("amount");
+    if (s === "Dismissing") { setOpenId("key"); setDismissing("key"); setReason("Accepted risk"); setNote("Production logs redact objects. Tracked in SEC-114."); }
+    if (s === "Dismissed") { setOpenId("key"); setStatus({ key: { dismissed: { reason: "Accepted risk", note: "Production logs redact objects. Tracked in SEC-114." } } }); }
+    if (s === "Fix in review") { setOpenId("amount"); setStatus({ amount: { fix: FIX_PR } }); }
   };
 
-  const intro = isDecision
-    ? "Here's what I'd do first, and how I decided."
-    : empty ? "I reviewed the payments-svc spike. Nothing needs action." : "I reviewed the payments-svc spike. Here's what I found and the evidence behind it.";
+  const startDismiss = (id: string) => { setDismissing(id); setReason("False positive"); setNote(""); };
+  const cancelDismiss = () => { const id = dismissing; setDismissing(null); setFocusId(id); };
+  const dismiss = () => {
+    const id = dismissing!;
+    setStatus((s) => ({ ...s, [id]: { dismissed: { reason, note } } }));
+    setDismissing(null); setFocusId(id);
+    setAnnounce(`Finding dismissed: ${reason}.`);
+  };
+  const reopen = (id: string) => { setStatus((s) => ({ ...s, [id]: {} })); setFocusId(id); setAnnounce("Finding reopened."); };
+  const fix = (id: string) => { setStatus((s) => ({ ...s, [id]: { fix: FIX_PR } })); setFocusId(id); setAnnounce(`Draft pull request ${FIX_PR} opened with the fix.`); };
+
+  const open = SECURITY.filter((f) => !status[f.id]?.dismissed);
 
   return (
     <LiveStage
       name={name}
       announce={announce}
-      places={{ label: "Appears in", options: ["Chat"], value: "Chat", onChange: () => {} }}
-      variant={{ label: "How much certainty is shown", options: SHOWS, value: show, onChange: (v) => setShow(v as Show) }}
-      state={{ label: "State", options: isDecision ? DECISION_STATES : STATES, value: isDecision ? decisionState : findingState, onChange: (v) => setState(v as State) }}
+      places={{ label: "Appears in", options: PLACES, value: place, onChange: (v) => { setPlace(v as Place); reset(); } }}
+      state={{ label: "State", options: STATES[place], value: state, onChange: setState }}
     >
-      <UserTurn>What did you find on the payments-svc spike?</UserTurn>
-      <AgentTurn>
-        <p className="text-sm leading-5">{intro}</p>
-        {isDecision ? (
-          <StructuredDecision
-            {...DECISION}
-            status={decision}
-            onAct={() => setDecision({ acted: "working" })}
-            onDismiss={(r) => { setDecision({ dismissed: r }); setAnnounce(`Decision dismissed: ${r}.`); }}
-            onRestore={() => { setDecision({}); setAnnounce("Decision restored."); }}
-          />
-        ) : (
-          <StructuredFinding
-            findings={empty ? [] : FINDINGS}
-            show={show === "Findings with confidence" ? "confidence" : "sources"}
-            status={status}
-            openId={openId}
-            onOpenChange={setOpenId}
-            onAct={(id) => setStatus((s) => ({ ...s, [id]: { acted: "working" } }))}
-            onDismiss={(id, r) => { setStatus((s) => ({ ...s, [id]: { dismissed: r } })); setOpenId(null); setAnnounce(`Finding dismissed: ${r}.`); }}
-            onRestore={(id) => { setStatus((s) => { const next = { ...s }; delete next[id]; return next; }); setAnnounce("Finding restored."); }}
-            checked="I checked the error logs, the retry config and the replica timeline."
-          />
-        )}
-      </AgentTurn>
+      {place === "Chat" ? (
+        <>
+          <UserTurn><code className="font-mono text-sm">{REVIEW_PROMPT}</code></UserTurn>
+          <AgentTurn>
+            {empty ? (
+              <p className="text-sm leading-5">Reviewed {REVIEW_SCOPE}. No issues found.</p>
+            ) : (
+              <>
+                <p className="text-sm leading-5">Reviewed {REVIEW_SCOPE}. Found {REVIEW.length} issues: {counts(REVIEW)}.</p>
+                <FindingList label="Review findings" findings={REVIEW} openId={openId} onOpenChange={setOpenId} />
+                {fixing === "none" && (
+                  <div className="flex justify-end">
+                    <Button type="button" size="sm" onClick={() => { setFixing("running"); setAnnounce("Fixing the findings."); window.requestAnimationFrame(() => fixTurn.current?.focus()); }}>Fix these</Button>
+                  </div>
+                )}
+              </>
+            )}
+          </AgentTurn>
+          {fixing !== "none" && !empty && (
+            <>
+              <UserTurn>Fix these findings.</UserTurn>
+              {/* "Fix these" goes away when clicked; focus moves here and stays as the reply changes */}
+              <div ref={fixTurn} tabIndex={-1} className="flex flex-col outline-none">
+              <AgentTurn>
+                {fixing === "running" ? (
+                  <p className="flex items-center gap-2 text-sm leading-5 text-muted-foreground"><Spinner aria-hidden role="presentation" className="size-4" />Fixing payments/capture.ts…</p>
+                ) : (
+                  <>
+                    <p className="text-sm leading-5">Fixed 2 findings and skipped 1. The 12 capture tests pass.</p>
+                    <FindingList label="Findings after the fix" findings={REVIEW} openId={reportOpen} onOpenChange={setReportOpen} outcomes={REVIEW_OUTCOMES} />
+                  </>
+                )}
+              </AgentTurn>
+              </div>
+            </>
+          )}
+        </>
+      ) : (
+        <section aria-labelledby="sf-h" className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
+          <div className="flex items-start gap-2 border-b px-4 py-3">
+            <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <p id="sf-h" className="text-sm font-semibold leading-5">Security findings</p>
+              <p className="text-xs leading-4 text-muted-foreground">{SCAN.repo} · {SCAN.branch} @ {SCAN.commit} · scanned {SCAN.at}</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 px-4 py-3">
+            {empty ? (
+              <p className="py-2 text-sm leading-5 text-muted-foreground">No open findings on {SCAN.branch}. The last scan finished at {SCAN.at}.</p>
+            ) : (
+              <>
+                <p className="text-xs leading-4 text-muted-foreground">{open.length} open{open.length ? `: ${counts(open)}` : ""}{open.length < SECURITY.length ? ` · ${SECURITY.length - open.length} dismissed` : ""}</p>
+                <FindingList
+                  label="Security findings"
+                  findings={SECURITY}
+                  openId={openId}
+                  onOpenChange={(id) => { setOpenId(id); if (dismissing && id !== dismissing) setDismissing(null); }}
+                  item={(f) => {
+                    const s = status[f.id] ?? {};
+                    return {
+                      focus: focusId === f.id,
+                      muted: !!s.dismissed,
+                      status: s.dismissed ? `Dismissed · ${s.dismissed.reason}` : s.fix ? `Fix in review · PR ${s.fix}` : undefined,
+                      actions: s.dismissed ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                          <p className="text-xs leading-4 text-muted-foreground">Dismissed by you as {s.dismissed.reason.toLowerCase()}{s.dismissed.note ? `: ${s.dismissed.note}` : "."}</p>
+                          <Button type="button" size="sm" variant="outline" onClick={() => reopen(f.id)}>Reopen</Button>
+                        </div>
+                      ) : s.fix ? (
+                        <p className="border-t pt-3 text-xs leading-4 text-muted-foreground">Draft PR {s.fix} has the fix. A patch alone doesn&apos;t close it: the next scan rechecks it after merge.</p>
+                      ) : dismissing === f.id ? (
+                        <DismissForm reason={reason} note={note} onReason={setReason} onNote={setNote} onCancel={cancelDismiss} onDismiss={dismiss} />
+                      ) : (
+                        <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+                          <Button type="button" size="sm" variant="ghost" onClick={() => startDismiss(f.id)}>Dismiss</Button>
+                          <Button type="button" size="sm" onClick={() => fix(f.id)}>Fix</Button>
+                        </div>
+                      ),
+                    };
+                  }}
+                />
+              </>
+            )}
+          </div>
+        </section>
+      )}
     </LiveStage>
   );
 }

@@ -5,7 +5,9 @@ import type { Page } from "./data";
 // Material 3, see LiveStage and ../ds), never its layout. `page` replaces the draft's page fields it names,
 // the way v3specs.ts does, so the page, llms.txt and the .md page describe what is shown.
 // (No React here: PatternPreview, PatternPage and llms.ts read this on every page.)
-export type Live = { kit: number; page?: Partial<Page> };
+// `places` replaces the draft's "Appears in" list (the .md page and the catalog card) when the live
+// preview shows places the draft didn't.
+export type Live = { kit: number; page?: Partial<Page>; places?: string[] };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
   // Activity Record rebuilt on 1 Dec from how Claude, Codex and ChatGPT keep the record of an agent's
@@ -114,7 +116,44 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "structured-finding": { kit: 0 },
+  // Structured Finding, rebuilt 1 Dec from how Claude, Codex and ChatGPT report findings (research on
+  // the HAX Components board): components/hax/v6/finding. The page text follows the board's spec.
+  "structured-finding": {
+    kit: 0,
+    places: ["Chat", "Shared UI"],
+    page: {
+      summary: "Presents what an agent found as a ranked list of findings, each with its severity, where it is, whether it was verified, and the evidence behind it, so a person can fix it, dismiss it with a reason, or check it.",
+      solves: [
+        "When an agent reviews code, scans for vulnerabilities or investigates a problem, its answer is a set of separate problems, not one conclusion. As a paragraph, the person has to dig out which problems matter, where each one is and whether the agent actually checked it.",
+        "Structured Finding lists them most severe first. Each finding is one line: its severity, a one-sentence claim and its location. It opens to what happens, the evidence and how to fix it, and the person answers each one: fix it, dismiss it with a reason, or leave it open.",
+      ],
+      steps: [
+        { n: "01", title: "List the findings, most severe first", text: "A header counts them by severity. Each finding is one line: severity, a one-sentence claim, and its file and line. No findings is said plainly." },
+        { n: "02", title: "Show how sure the agent is", text: "Each finding says whether it was verified (reproduced or confirmed) or still needs review, apart from its severity." },
+        { n: "03", title: "Open as far as needed", text: "A finding opens to what happens, the evidence by file and line, and how to fix it." },
+        { n: "04", title: "Answer each finding", text: "Fix it, dismiss it with a reason (false positive, accepted risk, duplicate or another) and a note, or leave it open. A dismissed finding can be reopened." },
+        { n: "05", title: "Report the outcome", text: "After a fix, the list is reported again, with each finding marked fixed, skipped (and why) or no change needed." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person reads the list under the agent's answer, opens the findings that matter, and fixes or dismisses each one." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "Findings from several agents, such as a code review and a security scan, land in one list ranked by severity, each saying which agent found it." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a review, scan or investigation finishes", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to fix, dismiss or check each finding", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A code review or security scan finishes", "An investigation finds more than one problem", "The person fixes or dismisses a finding, and the list updates", "The agent rechecks findings after a change and reports each outcome"]}, {"title": "What the agent does", "text": "It lists each problem as its own finding, most severe first, with its location, whether it was verified, and the evidence. It keeps severity and verification apart, reports nothing it can't point to in the code, and after a fix reports each finding as fixed, skipped or no change needed."}, {"title": "What the receiver can do", "text": "Open a finding, fix it, dismiss it with a reason and a note, reopen a dismissed finding, or ask for the findings to be fixed together."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each problem is its own finding, ranked, so the most severe one is read first." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every finding names the file and lines it rests on, and keeps its status." },
+      ],
+      related: [
+        { id: "inline-rationale", name: "Inline Rationale", summary: "Why one finding was flagged, folded under it." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
+        { id: "certainty-boundary", name: "Certainty Boundary", summary: "Shows which workflow steps follow fixed rules and which rely on agent judgment or generated content." },
+        { id: "activity-record", name: "Activity Record", summary: "The full record of the work that produced the findings." },
+      ],
+    },
+  },
   "source-attribution": { kit: 0 },
   // Collecting Feedback, a general pattern, in shadcn/ui (27 Nov): components/hax/v6/feedback. Only
   // the preview changes: it shows in place of the draft's renderer, and the page keeps the catalog's

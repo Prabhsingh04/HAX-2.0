@@ -1,4 +1,5 @@
 import raw from "./data.json";
+import { LIVE_PREVIEWS } from "./live";
 
 // v6's pattern library follows Srishti's v3 draft (https://01kxisn2.reviewa.work/v3/patterns.html):
 // her list, her pattern pages' words and her previews, in v6's look. data.json and the previews in
@@ -75,4 +76,5 @@ export const patternHref = (id: string) => `/v6/interaction-patterns/${id}`;
 
 // What the list needs (the pages' words stay on the server)
 export type ListItem = Pick<Pattern, "id" | "category" | "categoryId" | "name" | "summary" | "meta" | "link" | "dims">;
-export const LIST_ITEMS: ListItem[] = DATA.patterns.map(({ id, category, categoryId, name, summary, meta, link, dims }) => ({ id, category, categoryId, name, summary, meta, link, dims }));
+// a live preview that shows more places than the draft names them on its card
+export const LIST_ITEMS: ListItem[] = DATA.patterns.map(({ id, category, categoryId, name, summary, meta, link, dims }) => ({ id, category, categoryId, name, summary, meta: LIVE_PREVIEWS[id]?.places?.join(" · ") ?? meta, link, dims }));

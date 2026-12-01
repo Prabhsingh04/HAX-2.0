@@ -154,7 +154,7 @@ export function patternMd(id: string, origin: string, level = 1): string | null 
     `- **Kind:** ${pg.kind === "agentic" ? "Full pattern (agent behavior)" : "General AI UX pattern"}`,
   ];
   if (p.dims.length) facts.push(`- **Participant setups:** ${p.dims.map((d) => DIM.get(d) ?? d).join(", ")}`);
-  const places = V3_SPECS[id]?.places.map((x) => x.label) ?? (pg.preview.type === "ref" ? pg.preview.templates.map((t) => t.label) : pg.preview.channels);
+  const places = LIVE_PREVIEWS[p.id]?.places ?? V3_SPECS[id]?.places.map((x) => x.label) ?? (pg.preview.type === "ref" ? pg.preview.templates.map((t) => t.label) : pg.preview.channels);
   if (places.length) facts.push(`- **Appears in:** ${places.join(", ")}`);
   facts.push(`- **Web page:** ${pageUrl(origin, id)}`);
   out.push(...facts);
