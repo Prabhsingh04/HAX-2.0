@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
 import type { ListItem } from "./data";
+import { highlight, searchPatterns } from "../search";
 import { Eyebrow, Grad } from "../ui";
 
 // The results line says what is shown ("Showing 112 patterns for all involvements and all categories")
@@ -79,32 +81,50 @@ const opt = [
 const count = "font-[family-name:var(--font-mono)] text-[12px] leading-[16px] opacity-70";
 const group = "-mx-[24px] flex gap-[8px] overflow-x-auto px-[24px] pb-[2px] [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-[2px] lg:overflow-visible lg:px-0";
 
+// highlights what the search matched
+function Marked({ text, q }: { text: string; q: string }) {
+  if (!q.trim()) return <>{text}</>;
+  return <>{highlight(text, q).map((p, i) => (p.hit ? <mark key={i} className="rounded-[3px] bg-[rgba(10,99,201,.12)] px-[1px] text-inherit">{p.text}</mark> : <span key={i}>{p.text}</span>))}</>;
+}
+
 export function PatternList({ items, list }: { items: ListItem[]; list: ListCopy }) {
   const [dim, setDim] = useState("all");
   const [cat, setCat] = useState("all");
+  // the search (1 Dec): every word must match the name, category or summary (../search.ts); it
+  // narrows the list before the filters, so their counts follow it, and lives in the URL as ?q=
+  const [q, setQ] = useState("");
+  const field = useRef<HTMLInputElement>(null);
   const dims = useMemo(() => involvements(list.dims), [list]);
   useEffect(() => {
     const s = new URLSearchParams(location.search);
     const d = s.get("dimension") ?? s.get("setup"), c = s.get("category");
     if (d && dims.some(([k]) => k === d)) setDim(d);
     if (c && list.cats.some(([k]) => k === c)) setCat(c);
+    const query = s.get("q");
+    if (query) setQ(query);
   }, [dims, list]);
   useEffect(() => {
     const s = new URLSearchParams();
     if (dim !== "all") s.set("dimension", dim);
     if (cat !== "all") s.set("category", cat);
+    if (q.trim()) s.set("q", q.trim());
     const qs = s.toString();
     history.replaceState(null, "", location.pathname + (qs ? `?${qs}` : ""));
-  }, [dim, cat]);
+  }, [dim, cat, q]);
 
-  const byDim = useMemo(() => items.filter((p) => inDim(p, dim)), [items, dim]);
+  // who is involved, as words the search can match ("agent team", "many people")
+  const tagged = useMemo(() => { const m = new Map(list.dims); return items.map((p) => ({ ...p, tags: p.dims.map((k) => m.get(k) ?? k).join(" · ") })); }, [items, list]);
+  const found = useMemo(() => searchPatterns(tagged, q), [tagged, q]);
+  const byDim = useMemo(() => found.filter((p) => inDim(p, dim)), [found, dim]);
   const shown = useMemo(() => byDim.filter((p) => cat === "all" || p.categoryId === cat), [byDim, cat]);
   const words = list.title.split(" "), last = words.pop();
   const [browse, who, categories] = list.labels;
-  const dimCount = (k: string) => items.filter((p) => inDim(p, k)).length;
+  const dimCount = (k: string) => found.filter((p) => inDim(p, k)).length;
   const catCount = (k: string) => (k === "all" ? byDim.length : byDim.filter((p) => p.categoryId === k).length);
+  const searching = !!q.trim();
   const filtered = dim !== "all" || cat !== "all";
   const clear = () => { setDim("all"); setCat("all"); };
+  const clearAll = () => { clear(); setQ(""); field.current?.focus(); };
 
   return (
     <>
@@ -119,6 +139,19 @@ export function PatternList({ items, list }: { items: ListItem[]; list: ListCopy
       </section>
 
       <section className="px-[24px] pb-[120px] pt-[40px] md:pt-[56px]">
+        <div role="search" className="h6-field mx-auto mb-[28px] flex h-[52px] max-w-[1200px] items-center gap-[10px] rounded-[12px] border border-[rgba(15,17,23,.45)] bg-white px-[14px]">
+          <Search size={18} aria-hidden="true" className="shrink-0 text-[color:var(--text-3)]" />
+          <label htmlFor="h6-pattern-search" className="sr-only">Search patterns</label>
+          <input id="h6-pattern-search" ref={field} type="search" value={q} onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Escape" && q) { e.preventDefault(); setQ(""); } }}
+            placeholder={`Search ${items.length} patterns by name, category or what they do`} autoComplete="off" spellCheck={false}
+            className="h-full min-w-0 flex-1 bg-transparent text-[16px] leading-[24px] text-[color:var(--text)] outline-none placeholder:text-[color:var(--text-3)] [&::-webkit-search-cancel-button]:hidden" />
+          {searching && (
+            <button type="button" onClick={() => { setQ(""); field.current?.focus(); }} aria-label="Clear search" className="h6-icon flex size-[28px] shrink-0 items-center justify-center rounded-full text-[color:var(--text-2)]">
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
         <div className="mx-auto flex max-w-[1200px] flex-col gap-[28px] lg:flex-row lg:items-start lg:gap-[40px]">
           <aside aria-label="Pattern filters" className="flex min-w-0 flex-col gap-[24px] lg:sticky lg:top-[96px] lg:w-[256px] lg:shrink-0">
             <section className="flex flex-col gap-[10px]">
@@ -151,21 +184,21 @@ export function PatternList({ items, list }: { items: ListItem[]; list: ListCopy
             <div className="flex flex-wrap items-center justify-between gap-x-[16px] gap-y-[8px]">
               {/* a div, not a p: the switchers hold lists */}
               <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-[6px] gap-y-[8px] text-[15px] leading-[28px] text-[color:var(--text-2)]">
-                Showing <strong className="font-semibold text-[color:var(--text)]">{shown.length}</strong> {shown.length === 1 ? "pattern" : "patterns"} for
+                Showing <strong className="font-semibold text-[color:var(--text)]">{shown.length}</strong> {shown.length === 1 ? "pattern" : "patterns"}{searching && <> matching <strong className="font-semibold text-[color:var(--text)]">&ldquo;{q.trim()}&rdquo;</strong></>} for
                 <Switcher label={who} value={dim} options={dims} count={dimCount} onPick={setDim} />
                 and
                 <Switcher label={categories} value={cat} options={list.cats} count={catCount} onPick={setCat} />
               </div>
-              {filtered && <button type="button" onClick={clear} className="text-[13px] font-semibold text-[color:var(--link)]"><span className="h6-link">Clear filters</span></button>}
+              {(filtered || searching) && <button type="button" onClick={clearAll} className="text-[13px] font-semibold text-[color:var(--link)]"><span className="h6-link">{searching && filtered ? "Clear search and filters" : searching ? "Clear search" : "Clear filters"}</span></button>}
             </div>
             {shown.length ? (
               <ul className="grid grid-cols-2 gap-[10px] md:gap-[16px]">
                 {shown.map((p) => (
                   <li key={p.id} className="flex">
                     <a href={`/v4/interaction-patterns/${p.id}`} className="h6-card group flex w-full flex-col gap-[6px] rounded-[14px] border border-[var(--edge-2)] bg-white p-[14px] md:gap-[10px] md:rounded-[16px] md:p-[24px]">
-                      <span className={`${mono} max-md:truncate`}>{p.category}</span>
-                      <h2 className="break-words text-[15px] max-md:line-clamp-2 max-md:min-h-[40px] font-semibold leading-[20px] tracking-[-0.01em] md:text-[20px] md:leading-[28px]">{p.name}</h2>
-                      <p className="text-[13px] leading-[19px] text-[color:var(--text-2)] max-md:line-clamp-3 md:text-[15px] md:leading-[24px]">{p.summary}</p>
+                      <span className={`${mono} max-md:truncate`}><Marked text={p.category} q={q} /></span>
+                      <h2 className="break-words text-[15px] max-md:line-clamp-2 max-md:min-h-[40px] font-semibold leading-[20px] tracking-[-0.01em] md:text-[20px] md:leading-[28px]"><Marked text={p.name} q={q} /></h2>
+                      <p className="text-[13px] leading-[19px] text-[color:var(--text-2)] max-md:line-clamp-3 md:text-[15px] md:leading-[24px]"><Marked text={p.summary} q={q} /></p>
                       <span className="mt-auto flex items-center justify-between gap-[12px] pt-[10px] max-md:hidden">
                         <span className="text-[13px] leading-[18px] text-[color:var(--text-3)]">{p.meta}</span>
                         <span className="flex shrink-0 items-center gap-[6px] text-[14px] font-semibold leading-[20px] text-[color:var(--link)]">
@@ -179,8 +212,12 @@ export function PatternList({ items, list }: { items: ListItem[]; list: ListCopy
               </ul>
             ) : (
               <div className="flex flex-col items-start gap-[12px] rounded-[16px] border border-dashed border-[var(--edge-2)] p-[32px]">
-                <p className="text-[16px] text-[color:var(--text-2)]">No patterns match these filters.</p>
-                <button type="button" onClick={clear} className="h6-btn h6-btn--secondary rounded-full px-[16px] py-[6px] text-[14px] font-semibold">Clear filters</button>
+                <p className="text-[16px] text-[color:var(--text-2)]">
+                  {searching ? <>No patterns match &ldquo;{q.trim()}&rdquo;{filtered ? " with these filters" : ""}. Try fewer or shorter words.</> : "No patterns match these filters."}
+                </p>
+                <button type="button" onClick={searching && !filtered ? () => { setQ(""); field.current?.focus(); } : searching && found.length ? clear : clearAll} className="h6-btn h6-btn--secondary rounded-full px-[16px] py-[6px] text-[14px] font-semibold">
+                  {searching && !filtered ? "Clear search" : searching && found.length ? `Clear filters (${found.length} match the search)` : searching ? "Clear search and filters" : "Clear filters"}
+                </button>
               </div>
             )}
           </div>
