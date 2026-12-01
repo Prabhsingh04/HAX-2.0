@@ -1,6 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import type { AuthoredPreview, RefPreview } from "@/components/hax/v6/patterns/data";
+import { useEffect, useRef, useState, type ComponentType } from "react";
+import dynamic from "next/dynamic";
+import { V3_SPECS } from "./v3specs";
+import { LIVE_PREVIEWS } from "./live";
+import type { AuthoredPreview, RefPreview } from "./data";
 
 // A pattern's live preview, exactly as Srishti's draft renders it: her HTML runs in an iframe that
 // reports its own height. The controls around it (kit, where it appears, how much to show) are v6's.
@@ -12,7 +15,7 @@ const chip = "h6-chip rounded-full border border-[var(--edge-2)] px-[14px] py-[6
 const label = "font-[family-name:var(--font-mono)] text-[11px] font-medium uppercase leading-[16px] tracking-[0.96px] text-[color:var(--text-3)]";
 
 // The frame takes the height its page reports (her renderer posts "hax-pattern-preview-height").
-// Four of her previews (nx-randomize, nx-structured-output, nx-variations, nx-verification) throw in
+// Four of her previews (randomize, structured-output, variations, verification) throw in
 // her script on her site too and never report, so the frame also measures its own document
 // (same origin) and follows it as it changes.
 function Frame({ src, title }: { src: string; title: string }) {
@@ -47,7 +50,50 @@ function Frame({ src, title }: { src: string; title: string }) {
   );
 }
 
+// v3's live component in place of the draft's preview, for the patterns listed in V3_PREVIEWS (23 Nov);
+// loaded only on those pages, so the others don't carry v3's component kit
+const V3 = dynamic(() => import("./V3Preview").then((m) => m.V3Preview), { ssr: false, loading: () => <div className="h-[420px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> });
+
+// live React previews for one kit of an authored pattern (live.ts); loaded only on their page
+const LIVE: Record<string, ComponentType<{ name: string }>> = {
+  "activity-record": dynamic(() => import("../activity/ActivityRecordPreview").then((m) => m.ActivityRecordPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "presence-boundary": dynamic(() => import("../permission-mode/PermissionModePreview").then((m) => m.PermissionModePreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "inline-rationale": dynamic(() => import("../rationale/InlineRationalePreview").then((m) => m.InlineRationalePreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "structured-finding": dynamic(() => import("../finding/StructuredFindingPreview").then((m) => m.StructuredFindingPreview), { ssr: false, loading: () => <div className="h-[480px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "source-attribution": dynamic(() => import("../attribution/SourceAttributionPreview").then((m) => m.SourceAttributionPreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "collecting-feedback": dynamic(() => import("../feedback/FeedbackPreview").then((m) => m.FeedbackPreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "pre-action-handshake": dynamic(() => import("../handshake/PreActionHandshakePreview").then((m) => m.PreActionHandshakePreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "stream-of-thought": dynamic(() => import("../stream-of-thought/StreamOfThoughtPreview").then((m) => m.StreamOfThoughtPreview), { ssr: false, loading: () => <div className="h-[460px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "follow-up": dynamic(() => import("../follow-up/FollowUpPreview").then((m) => m.FollowUpPreview), { ssr: false, loading: () => <div className="h-[400px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "agent-memory": dynamic(() => import("../agent-memory/AgentMemoryPreview").then((m) => m.AgentMemoryPreview), { ssr: false, loading: () => <div className="h-[400px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "task-creation": dynamic(() => import("../task-creation/TaskCreationPreview").then((m) => m.TaskCreationPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "task-assignment": dynamic(() => import("../task-assignment/TaskAssignmentPreview").then((m) => m.TaskAssignmentPreview), { ssr: false, loading: () => <div className="h-[560px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "deferred-detail": dynamic(() => import("../deferred-detail/DeferredDetailPreview").then((m) => m.DeferredDetailPreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "certainty-boundary": dynamic(() => import("../certainty-boundary/CertaintyBoundaryPreview").then((m) => m.CertaintyBoundaryPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "details-dashboard": dynamic(() => import("../details-dashboard/DetailsDashboardPreview").then((m) => m.DetailsDashboardPreview), { ssr: false, loading: () => <div className="h-[460px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "capability-manifest": dynamic(() => import("../capability-manifest/CapabilityManifestPreview").then((m) => m.CapabilityManifestPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "credential-boundary": dynamic(() => import("../credential-boundary/CredentialBoundaryPreview").then((m) => m.CredentialBoundaryPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "assumption-surface": dynamic(() => import("../assumption-surface/AssumptionSurfacePreview").then((m) => m.AssumptionSurfacePreview), { ssr: false, loading: () => <div className="h-[840px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "convergence-point": dynamic(() => import("../convergence-point/ConvergencePointPreview").then((m) => m.ConvergencePointPreview), { ssr: false, loading: () => <div className="h-[720px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "review-as-dialogue": dynamic(() => import("../review-as-dialogue/ReviewAsDialoguePreview").then((m) => m.ReviewAsDialoguePreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "concurrent-workspace-awareness": dynamic(() => import("../concurrent-workspace-awareness/ConcurrentWorkspaceAwarenessPreview").then((m) => m.ConcurrentWorkspaceAwarenessPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "shared-cognitive-state": dynamic(() => import("../shared-cognitive-state/SharedCognitiveStatePreview").then((m) => m.SharedCognitiveStatePreview), { ssr: false, loading: () => <div className="h-[700px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "priority-ranking": dynamic(() => import("../priority-ranking/PriorityRankingPreview").then((m) => m.PriorityRankingPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "subtask-generation": dynamic(() => import("../subtask-generation/SubtaskGenerationPreview").then((m) => m.SubtaskGenerationPreview), { ssr: false, loading: () => <div className="h-[560px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "disclosure-gradient": dynamic(() => import("../disclosure-gradient/DisclosureGradientPreview").then((m) => m.DisclosureGradientPreview), { ssr: false, loading: () => <div className="h-[420px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "lineage-view": dynamic(() => import("../lineage-view/LineageViewPreview").then((m) => m.LineageViewPreview), { ssr: false, loading: () => <div className="h-[900px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "co-editing-surface": dynamic(() => import("../co-editing-surface/CoEditingSurfacePreview").then((m) => m.CoEditingSurfacePreview), { ssr: false, loading: () => <div className="h-[900px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "workshop-card": dynamic(() => import("../workshop-card/WorkshopCardPreview").then((m) => m.WorkshopCardPreview), { ssr: false, loading: () => <div className="h-[460px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "decision-record": dynamic(() => import("../decision-record/DecisionRecordPreview").then((m) => m.DecisionRecordPreview), { ssr: false, loading: () => <div className="h-[780px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "authority-gradient": dynamic(() => import("../authority-gradient/AuthorityGradientPreview").then((m) => m.AuthorityGradientPreview), { ssr: false, loading: () => <div className="h-[1000px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "memory-commitment-review": dynamic(() => import("../memory-commitment-review/MemoryCommitmentReviewPreview").then((m) => m.MemoryCommitmentReviewPreview), { ssr: false, loading: () => <div className="h-[1150px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+};
+
 export function PatternPreview({ id, name, preview }: { id: string; name: string; preview: AuthoredPreview | RefPreview }) {
+  if (V3_SPECS[id]) return <V3 name={name} spec={V3_SPECS[id]} />;
+  // a general pattern with a live component (live.ts) shows it in place of the draft's renderer
+  const Live = preview.type === "ref" && LIVE_PREVIEWS[id]?.kit === 0 ? LIVE[id] : undefined;
+  if (Live) return <Live name={name} />;
   if (preview.type === "ref") return <RefView id={id} name={name} p={preview} />;
   return <AuthoredView id={id} name={name} p={preview} />;
 }
@@ -78,6 +124,17 @@ function AuthoredView({ id, name, p }: { id: string; name: string; p: AuthoredPr
   const details = p.details[ch];
   const key = `${kit}-${ch}-${details ? Math.min(dt, details.options.length - 1) : "x"}`;
   const src = `/hax/v6/patterns/authored/${id}/${p.states.includes(key) ? key : p.default}.html`;
+  const Live = LIVE_PREVIEWS[id]?.kit === kit ? LIVE[id] : undefined;
+  if (Live) return (
+    <div className="flex flex-col gap-[20px]">
+      {p.kits.length > 1 && (
+        <div role="tablist" aria-label="Component kit" className="flex w-fit gap-[2px] rounded-full border border-[var(--edge-2)] bg-[var(--panel)] p-[3px]">
+          {p.kits.map((x, i) => <button key={x} type="button" role="tab" aria-selected={kit === i} className={seg} onClick={() => setKit(i)}>{x}</button>)}
+        </div>
+      )}
+      <Live name={name} />
+    </div>
+  );
   return (
     <div className="flex flex-col gap-[20px]">
       {p.kits.length > 1 && (

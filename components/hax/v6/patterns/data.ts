@@ -1,4 +1,5 @@
-import raw from "@/components/hax/v6/patterns/data.json";
+import raw from "./data.json";
+import { LIVE_PREVIEWS } from "./live";
 
 // v6's pattern library follows Srishti's v3 draft (https://01kxisn2.reviewa.work/v3/patterns.html):
 // her list, her pattern pages' words and her previews, in v6's look. data.json and the previews in
@@ -53,10 +54,27 @@ type Data = {
   patterns: Pattern[];
 };
 
-export const DATA = raw as unknown as Data;
+// The synced draft gives the general patterns an upstream "nx-" id prefix; HAX drops it
+// ("nx-disclosure" is "disclosure"), here, so a re-sync needs no edits. Old ids still resolve
+// (resolveId), and the pattern route redirects their URLs.
+export const haxId = (id: string) => id.replace(/^nx-/, "");
+const synced = raw as unknown as Data;
+export const DATA: Data = {
+  ...synced,
+  patterns: synced.patterns.map((p) => ({
+    ...p,
+    id: haxId(p.id),
+    page: p.page ? { ...p.page, related: p.page.related.map((r) => ({ ...r, id: haxId(r.id) })) } : null,
+  })),
+};
 export const BY_ID = new Map(DATA.patterns.map((p) => [p.id, p]));
+/** A current pattern id for an old one ("nx-citations" → "citations"), or undefined. */
+export const resolveId = (id: string) => (BY_ID.has(id) ? id : BY_ID.has(haxId(id)) ? haxId(id) : undefined);
+/** The old ids that now redirect. */
+export const OLD_IDS = synced.patterns.filter((p) => p.page && p.id !== haxId(p.id)).map((p) => p.id);
 export const patternHref = (id: string) => `/v4/interaction-patterns/${id}`;
 
 // What the list needs (the pages' words stay on the server)
 export type ListItem = Pick<Pattern, "id" | "category" | "categoryId" | "name" | "summary" | "meta" | "link" | "dims">;
-export const LIST_ITEMS: ListItem[] = DATA.patterns.map(({ id, category, categoryId, name, summary, meta, link, dims }) => ({ id, category, categoryId, name, summary, meta, link, dims }));
+// a live preview that shows more places than the draft names them on its card
+export const LIST_ITEMS: ListItem[] = DATA.patterns.map(({ id, category, categoryId, name, summary, meta, link, dims }) => ({ id, category, categoryId, name, summary, meta: LIVE_PREVIEWS[id]?.places?.join(" · ") ?? meta, link, dims }));

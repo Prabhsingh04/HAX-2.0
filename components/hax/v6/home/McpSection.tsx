@@ -4,7 +4,8 @@ import { AGENT_PROMPT } from "@/components/hax/v6/vendor/components/hax/v1/home/
 import { CodeBlock } from "@/components/hax/v6/vendor/components/hax/v1/CodeBlock";
 import { onTabKeys } from "@/components/hax/v1/tabKeys";
 import TextType from "@/components/reactbits/TextType";
-import { Eyebrow, H2, MoreLink } from "@/components/hax/v6/ui";
+import { HAX_MCP_CMD } from "@/components/hax/mcp-url";
+import { Eyebrow, H2, MoreLink } from "../ui";
 
 // v1's "Your AI agent already knows how to use it" (Figma 98:19846; same words and prompt) in v3's
 // look (Figma MCP 106:7270). The Claude Code command types itself out with a block cursor once it
@@ -12,7 +13,10 @@ import { Eyebrow, H2, MoreLink } from "@/components/hax/v6/ui";
 // panel and the command are for desktops, where an agent is open to paste into.
 const TABS = {
   agent: { label: "AI agent", head: "Paste into your AI agent", code: AGENT_PROMPT },
-  react: { label: "React", head: "Terminal", code: "npm install @hax/react" },
+  react: { label: "React", head: "Paste into your AI agent", code: `Build the Disclosure pattern with HAX components.
+
+(The HAX MCP server fetches the pattern, then add_components writes
+the component source into src/components/hax/. There's no npm package.)` },
 } as const;
 type K = keyof typeof TABS;
 const KEYS = Object.keys(TABS) as K[];
@@ -50,7 +54,7 @@ export function McpSection() {
       </div>
       <div className="flex flex-wrap items-center justify-center gap-[12px] leading-[20px] text-[14px] text-[color:var(--text-2)]">
         <p className="max-md:hidden">Using Claude Code? Add the server first:</p>
-        <TextType as="code" text="claude mcp add --transport http hax https://nucleux.in/mcp" typingSpeed={26} initialDelay={250} loop={false} startOnVisible
+        <TextType as="code" text={HAX_MCP_CMD} typingSpeed={26} initialDelay={250} loop={false} startOnVisible
           showCursor cursorStyle="block" cursorColor="var(--link)"
           className="min-w-[57ch] rounded-[6px] border border-[var(--edge-2)] bg-[var(--panel)] px-[8px] py-[4px] text-left font-[family-name:var(--font-mono)] text-[13px] text-[color:var(--text)] max-md:hidden" />
         <span className="w-[12px] max-md:hidden" />

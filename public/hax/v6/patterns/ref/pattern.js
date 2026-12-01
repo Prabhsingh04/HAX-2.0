@@ -391,7 +391,7 @@
             lines.push('  <span style="color:#94a3b8">}' + (i < data.length - 1 ? ',' : '') + '</span>');
           });
           lines.push('<span style="color:#94a3b8">]</span>');
-          document.getElementById(uid + '-pre').innerHTML = lines.join('\n');
+          document.getElementById(uid + '-pre').innerHTML = lines.join('\\n');
 
           // List
           document.getElementById(uid + '-p-list').innerHTML = data.map(function(r) {
@@ -457,7 +457,7 @@
                 return '"' + String(v).replace(/"/g, '""') + '"';
               }).join(',');
             });
-            var csv = [header].concat(rows).join('\r\n');
+            var csv = [header].concat(rows).join('\\r\\n');
             var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             var url  = URL.createObjectURL(blob);
             var a    = document.createElement('a');
@@ -526,8 +526,8 @@
           var vaIdx = 0;
           var vaData = [
             { name:'Brief', note:'Friendly · 2 lines', body:'"Hi Sarah: quick note ahead of your Apr 30 renewal. Happy to jump on a call if that would help."' },
-            { name:'Standard', note:'Warm · 4 lines', body:'"Hi Sarah, hope you\'re doing well. I wanted to reach out ahead of your renewal on Apr 30. We\'ve been working on a few enhancements you\'ll love: happy to walk you through them on a quick call this week."' },
-            { name:'Detailed', note:'Formal · full paragraph', body:'"Dear Sarah, as your renewal date of April 30th approaches, I\'d like to schedule a brief call to review your current plan and discuss how our recent updates align with your team\'s goals. Please let me know your availability."' }
+            { name:'Standard', note:'Warm · 4 lines', body:'"Hi Sarah, hope you\\'re doing well. I wanted to reach out ahead of your renewal on Apr 30. We\\'ve been working on a few enhancements you\\'ll love: happy to walk you through them on a quick call this week."' },
+            { name:'Detailed', note:'Formal · full paragraph', body:'"Dear Sarah, as your renewal date of April 30th approaches, I\\'d like to schedule a brief call to review your current plan and discuss how our recent updates align with your team\\'s goals. Please let me know your availability."' }
           ];
           function vaRender() {
             var d = vaData[vaIdx];
@@ -1684,7 +1684,7 @@
         </div>
         <script>
           var rzPrompts = [
-            '"Draft a one-paragraph product brief for an idea you haven\'t shipped yet."',
+            '"Draft a one-paragraph product brief for an idea you haven\\'t shipped yet."',
             '"Write a cold email subject line for a SaaS tool that saves 2 hours a day."',
             '"Summarize the jobs-to-be-done framework in five sentences or fewer."',
             '"Propose three names for a productivity app aimed at remote teams."',
@@ -2772,18 +2772,18 @@
           if (!body) return;
           body.innerHTML = '<div class="vfy-success">✓ Sending 18 emails: check your sent folder</div>';
           setTimeout(function(){
-            body.innerHTML = '<div style="padding:10px 0;text-align:center"><button style="padding:6px 14px;border-radius:7px;border:1px solid var(--border-strong);background:var(--surface);font-size:11.5px;color:var(--fg);cursor:pointer;font-family:inherit" onclick="vfyReset(\''+uid+'\')">↺ Try again</button></div>';
+            body.innerHTML = '<div style="padding:10px 0;text-align:center"><button style="padding:6px 14px;border-radius:7px;border:1px solid var(--border-strong);background:var(--surface);font-size:11.5px;color:var(--fg);cursor:pointer;font-family:inherit" onclick="vfyReset(\\''+uid+'\\')">↺ Try again</button></div>';
           }, 2200);
         }
         function vfyCancel(uid) {
           var body = document.getElementById(uid+'-body');
           if (!body) return;
-          body.innerHTML = '<div style="padding:14px;text-align:center;font-size:12.5px;color:var(--fg-mid)">Cancelled: no emails were sent.<br><button style="margin-top:10px;padding:5px 12px;border-radius:7px;border:1px solid var(--border-strong);background:var(--surface);font-size:11.5px;color:var(--fg);cursor:pointer;font-family:inherit" onclick="vfyReset(\''+uid+'\')">↺ Reset</button></div>';
+          body.innerHTML = '<div style="padding:14px;text-align:center;font-size:12.5px;color:var(--fg-mid)">Cancelled: no emails were sent.<br><button style="margin-top:10px;padding:5px 12px;border-radius:7px;border:1px solid var(--border-strong);background:var(--surface);font-size:11.5px;color:var(--fg);cursor:pointer;font-family:inherit" onclick="vfyReset(\\''+uid+'\\')">↺ Reset</button></div>';
         }
         function vfyReset(uid) {
           var body = document.getElementById(uid+'-body');
           if (!body) return;
-          body.innerHTML = '<div class="vfy-title">Send 18 outreach emails?</div><div class="vfy-desc">This will deliver the drafted outreach to all 18 accounts immediately. Recipients will receive the email in their inbox.</div><div class="vfy-label">Type <strong>send</strong> to confirm</div><input class="vfy-input" id="'+uid+'-inp" type="text" placeholder="Type send…" oninput="vfyCheck(\''+uid+'\')" autocomplete="off" /><div class="vfy-actions"><button class="vfy-cancel" onclick="vfyCancel(\''+uid+'\')">Cancel</button><button class="vfy-confirm" id="'+uid+'-btn" onclick="vfyConfirm(\''+uid+'\')" disabled>Send all 18</button></div>';
+          body.innerHTML = '<div class="vfy-title">Send 18 outreach emails?</div><div class="vfy-desc">This will deliver the drafted outreach to all 18 accounts immediately. Recipients will receive the email in their inbox.</div><div class="vfy-label">Type <strong>send</strong> to confirm</div><input class="vfy-input" id="'+uid+'-inp" type="text" placeholder="Type send…" oninput="vfyCheck(\\''+uid+'\\')" autocomplete="off" /><div class="vfy-actions"><button class="vfy-cancel" onclick="vfyCancel(\\''+uid+'\\')">Cancel</button><button class="vfy-confirm" id="'+uid+'-btn" onclick="vfyConfirm(\\''+uid+'\\')" disabled>Send all 18</button></div>';
         }
         window.vfyCheck   = vfyCheck;
         window.vfyConfirm = vfyConfirm;
@@ -2849,7 +2849,7 @@
           setTimeout(function(){
             var reset = document.createElement('div');
             reset.style.cssText = 'padding:8px 12px 12px;text-align:right';
-            reset.innerHTML = '<button style="padding:4px 10px;border-radius:9999px;border:1px solid var(--border-strong);background:var(--surface);font-size:11px;color:var(--fg-muted);cursor:pointer;font-family:inherit" onclick="fuReset(\''+uid+'\')">↺ Reset</button>';
+            reset.innerHTML = '<button style="padding:4px 10px;border-radius:9999px;border:1px solid var(--border-strong);background:var(--surface);font-size:11px;color:var(--fg-muted);cursor:pointer;font-family:inherit" onclick="fuReset(\\''+uid+'\\')">↺ Reset</button>';
             document.querySelector('#'+uid+' .fu-card').appendChild(reset);
           }, 400);
         }
@@ -3024,7 +3024,7 @@ Data: Read access to CRM records, shared drive, and #sales-pipeline.</textarea>
           var ta = document.getElementById(uid+'-ta');
           var tc = document.getElementById(uid+'-tc');
           if (!ta || !tc) return;
-          var approx = Math.round(ta.value.split(/\s+/).length * 1.3);
+          var approx = Math.round(ta.value.split(/\\s+/).length * 1.3);
           tc.textContent = approx + ' tokens';
         }
         function ppSave(uid) {
@@ -3433,7 +3433,7 @@ Data: Read access to CRM records, shared drive, and #sales-pipeline.</textarea>
           var estval = document.getElementById(uid+'-estval');
           if (!est || !estval) return;
           if (!val.trim()) { est.style.display = 'none'; return; }
-          var words = val.trim().split(/\s+/).length;
+          var words = val.trim().split(/\\s+/).length;
           var cost = (words * 0.003 + 0.01).toFixed(3);
           var toks = Math.round(words * 1.3 * 80) + 'k';
           estval.textContent = '$' + cost + ' · ~' + toks + ' tokens';
@@ -3654,7 +3654,7 @@ Data: Read access to CRM records, shared drive, and #sales-pipeline.</textarea>
           el.innerHTML = MEMORIES.map(function(m, i) {
             return '<div class="m-mp-item">'
               + '<span class="m-mp-text">'+m+'</span>'
-              + '<button class="m-mp-del" onclick="mDelMemory(\''+uid+'\','+i+')" title="Delete">×</button>'
+              + '<button class="m-mp-del" onclick="mDelMemory(\\''+uid+'\\','+i+')" title="Delete">×</button>'
               + '</div>';
           }).join('');
         }

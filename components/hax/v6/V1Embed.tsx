@@ -18,7 +18,7 @@ export function V1Embed({ children }: { children: ReactNode }) {
     if (!el) return;
     const fix = () => el.querySelectorAll<HTMLAnchorElement>("a[href^='/']").forEach((a) => {
       const h = a.getAttribute("href") ?? "";
-      if (V1_PATHS.test(h)) a.setAttribute("href", `/v6${h}`);
+      if (V1_PATHS.test(h)) a.setAttribute("href", `/v4${h}`);
     });
     fix();
     const mo = new MutationObserver(fix);

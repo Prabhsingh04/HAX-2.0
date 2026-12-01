@@ -2,58 +2,59 @@
 import { useEffect, useState } from "react";
 import { CodeBlock } from "@/components/hax/v6/vendor/components/hax/v1/CodeBlock";
 import { BY_COMP } from "@/components/hax/v1/library/catalog";
-import { H1, Lede, SkyTag, WorldHero } from "@/components/hax/v6/ui";
+import { H1, Lede, SkyTag, WorldHero } from "./ui";
+import { HAX_MCP_CMD } from "@/components/hax/mcp-url";
 
 // v3's Docs (Figma HAX v3 · Docs 106:7454; hero 106:7455, body 106:7566) on white. Code and copy
 // are v1's latest (components/hax/v1/DocsPage.tsx keeps them unexported).
-const INSTALL = `# everything (recommended)
-npm install @hax/react
+const INSTALL = `# 1. Connect the HAX MCP server (Claude Code shown; MCP setup has the others)
+${HAX_MCP_CMD}
 
-# or just what you need
-npm install @hax/message @hax/agent-composer @hax/button
-
-# peer deps
-npm install react react-dom`;
+# 2. Ask your coding agent, for example:
+#    "Build the Disclosure pattern with HAX components."
+#    It fetches the pattern, then add_components writes the source into
+#    src/components/hax/<component>/ with utils and tokens, and lists the
+#    npm libraries those files import.`;
 const TW = `// tailwind.config.js
-import hax from '@hax/tokens/preset'
+import hax from './src/components/hax/tokens/preset'
 
 export default {
   presets: [hax],
-  content: [
-    './src/**/*.{js,jsx,ts,tsx}',
-    './node_modules/@hax/**/dist/*.js', // generate component classes
-  ],
+  content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
 }`;
-const CSS = `/* index.css */
-@import '@hax/tokens/styles.css'; /* tokens, light + .dark */
-@tailwind components;
-@tailwind utilities;`;
-const CHAT = `import { Thread, Message, AgentComposer, Badge } from '@hax/react'
-
+const CSS = `// app root (main.tsx, or app/layout.tsx in Next.js), before your own CSS
+import './components/hax/tokens/globals.css' // @tailwind layers + --hax-* tokens, light and .dark`;
+const CHAT = `import { MessageScroller } from '@/components/hax/message-scroller'
+import { Message } from '@/components/hax/message'
+import { OpenInput } from '@/components/hax/open-input'
+import { Disclosure } from '@/components/hax/disclosure'
 
 function Chat({ messages, input, setInput, onSend, busy }) {
   return (
-    <Thread autoScrollKey={messages.length}>
-      {messages.map((m) => (
-        <Message key={m.id} role={m.role} content={m.text} streaming={m.streaming} />
-      ))}
-      <AgentComposer
+    <div className="flex h-full flex-col gap-3">
+      <Disclosure variant="header-badge" agentName="Atlas" />
+      <MessageScroller autoScrollKey={messages.length} className="flex-1">
+        {messages.map((m) => (
+          <Message key={m.id} role={m.role} content={m.text} streaming={m.streaming} />
+        ))}
+      </MessageScroller>
+      <OpenInput
         value={input}
         onValueChange={setInput}
         onSubmit={onSend}
         loading={busy}
         placeholder="Ask anything…"
       />
-    </Thread>
+    </div>
   )
 }`;
+// Real package names from the MCP server's component catalog (lib/components/catalog.json).
 const PACKAGES: [string, string, string[]][] = [
-  ["Agentic & chat", "The building blocks for assistant UIs.", ["agent-composer", "input-bar", "message", "thread", "reasoning", "streaming-text", "typing-indicator", "tool-call", "suggestions", "follow-up"]],
-  ["Actions & inputs", "Buttons and form controls.", ["button", "icon-button", "link-button", "checkbox", "checklist", "radio-group", "rich-checkbox-group", "switch", "select", "search-input"]],
-  ["Layout & navigation", "Shells, surfaces, and overlays.", ["sidebar", "nav-panel", "global-nav", "right-sidebar", "page-header", "breadcrumb", "tabs", "separator", "card", "media-card", "sheet", "dialog", "popover", "menu"]],
-  ["Feedback & status", "Signals, badges, and progress.", ["alert", "toast", "badge", "chip", "progress", "avatar", "tooltip"]],
-  ["Content & data", "Rich content and structured display.", ["code-block", "table", "accordion", "action-tile", "getting-started-pill", "modular-consent", "related-patterns-grid"]],
-  ["Foundations", "Tokens, hooks, and utilities.", ["tokens", "tokens/preset", "tokens/styles.css", "hooks", "utils"]],
+  ["Pattern components", "One per general pattern that ships a component (35); fetch a pattern and its implementation names it.", ["disclosure", "caveat", "consent", "agent-avatar", "example-gallery", "templates", "suggested-prompts", "open-input", "prompt-enhancer", "model-selection", "attachments", "mcp-connection"]],
+  ["Chat & agent", "Transcripts, messages and agent steps.", ["message", "message-scroller", "bubble", "trace", "code-block", "questionnaire"]],
+  ["Basics", "Every shadcn/ui component, on HAX tokens.", ["button", "dialog", "sheet", "tabs", "table", "data-table", "field", "select", "command", "sidebar", "sonner"]],
+  ["Material 3", "The same components with Material 3 styling and the same props: md3-<name>.", ["md3-button", "md3-dialog", "md3-text-field", "md3-open-input", "md3-disclosure", "md3-theme"]],
+  ["Foundations", "Added with every request.", ["utils", "tokens", "hooks"]],
 ];
 // For product managers: v1's words (components/hax/v1/DocsPage.tsx, kept unexported there). Each row
 // links to the component in v1's library that carries that call (names from library/catalog).
@@ -67,7 +68,7 @@ const CALLS: [string, string, string, string][] = [
 ];
 const NAME = new Map([...BY_COMP].map(([id, x]) => [id, x.c.name] as const));
 const th = "px-[20px] py-[12px] text-left align-bottom font-[family-name:var(--font-mono)] font-medium leading-[16px] text-[12px] tracking-[0.96px] uppercase text-[color:var(--text-2)]";
-const SECTIONS = [["install", "Install"], ["theming", "Set up theming"], ["quick-start", "Quick start: an agent chat"], ["packages", "Packages"], ["product-managers", "For product managers"]];
+const SECTIONS = [["install", "Add HAX components"], ["theming", "Set up theming"], ["quick-start", "Quick start: an agent chat"], ["packages", "Packages"], ["product-managers", "For product managers"]];
 
 // section side nav: a 3px marker per link; the one you're reading turns cyan (106:7571)
 export function SideNav({ items, active, label = "On this page" }: { items: string[][]; active: string; label?: string }) {
@@ -113,32 +114,32 @@ export function DocsPage() {
     <>
       <WorldHero nodeId="106:7455">
         <SkyTag>Docs / React</SkyTag>
-        <H1 line1="The agentic UI library" line2="for React." />
-        <Lede className="max-w-[720px]">HAX ships every pattern in this library as a real, installable React component. One umbrella package, about 50 focused sub-packages, Tailwind-native theming, TypeScript throughout. The same components the Meeting Summariser is built from.</Lede>
+        <H1 line1="HAX components," line2="the default design system." />
+        <Lede className="max-w-[720px]">The patterns are the deliverable; these are what to build them with when your project has no design system of its own. React and Tailwind source that your coding agent adds through the HAX MCP server: 177 components in two families, shadcn-style and Material 3, with the same props, TypeScript throughout. Already have a design system? Build the patterns with it.</Lede>
       </WorldHero>
       <div className="mx-auto flex max-w-[1200px] gap-[64px] px-[24px] pb-[120px] pt-[48px]" data-node-id="106:7566">
         <SideNav items={SECTIONS} active={active} />
         <div className="flex min-w-0 flex-1 flex-col gap-[96px]">
           <section id="install" className="h6-reveal flex scroll-mt-[96px] flex-col gap-[16px]">
-            <h2 className={h2}>Install</h2>
-            <p className={sub}>The umbrella package re-exports every component; you can also install any sub-package on its own.</p>
+            <h2 className={h2}>Add HAX components</h2>
+            <p className={sub}>There's no npm package to install. Your coding agent gets each component's source from the HAX MCP server and writes it into the project, so the code is yours to read and change. Ask again later to update the copies.</p>
             <CodePanel code={INSTALL} featured />
           </section>
           <section id="theming" className="h6-reveal flex scroll-mt-[96px] flex-col gap-[16px]">
             <h2 className={h2}>Set up theming</h2>
-            <p className={sub}>Components are styled with Tailwind utilities bound to design tokens in @hax/tokens. Add the preset, scan the compiled components, and import the token stylesheet.</p>
+            <p className={sub}>Components are styled with Tailwind v3 utilities bound to the --hax-* tokens. The tokens package arrives with your first components; add its preset and import its stylesheet once.</p>
             <CodePanel code={TW} label="tailwind.config.js" />
             <CodePanel code={CSS} label="index.css" />
             <p className={sub}>Toggle dark mode with a .dark class on a parent element. Tokens cover colour, radius, and the keyframes for caret blink, typing dots and fade in.</p>
           </section>
           <section id="quick-start" className="h6-reveal flex scroll-mt-[96px] flex-col gap-[16px]">
             <h2 className={h2}>Quick start: an agent chat</h2>
-            <p className={sub}>A scrolling transcript with auto-pin, streamed assistant messages, and a composer that submits on Enter.</p>
+            <p className={sub}>An AI disclosure, a scrolling transcript that stays pinned to the newest message, streamed assistant messages, and a composer that submits on Enter. Ask your agent to add these four components first.</p>
             <CodePanel code={CHAT} label="Chat.jsx" />
           </section>
           <section id="packages" className="h6-reveal flex scroll-mt-[96px] flex-col gap-[16px]">
             <h2 className={h2}>Packages</h2>
-            <p className={sub}>About 50 sub-packages under the @hax/* scope. Import from the umbrella (@hax/react) or per package. Every export is typed.</p>
+            <p className={sub}>A few of the 177. Ask your agent to list them all (list_components), or for one component's exact props (get_component). Import each from its folder, for example @/components/hax/button.</p>
             <div className="overflow-clip rounded-[16px] border border-[var(--edge)] bg-[var(--panel)] shadow-[0_12px_28px_-18px_rgba(15,17,23,.3)]">
               {PACKAGES.map(([t, d, pk], i) => (
                 <div key={t} className={`flex flex-wrap gap-[32px] p-[24px] ${i ? "border-t border-[var(--edge)]" : ""}`}>
