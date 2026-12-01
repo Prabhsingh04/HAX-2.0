@@ -29,7 +29,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
       who: [
         { label: "One agent", marker: "primary setting", applies: true, note: "The person reads the record under the agent's answer, opens the steps they doubt, and follows up or rewinds." },
-        { label: "Many agents only", marker: "", applies: false, note: "The record is written for a person to review." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
         { label: "Many agents + one person", marker: "", applies: true, note: "The person sees one row per session, grouped by what each needs, and opens one session's record at a time." },
         { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
       ],
@@ -95,7 +95,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
       who: [
         { label: "One agent", marker: "primary setting", applies: true, note: "The person reads why beside the result, marks it useful or not, corrects it, or allows a blocked action once." },
-        { label: "Many agents only", marker: "", applies: false, note: "The reason is written for a person to read and answer." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
         { label: "Many agents + one person", marker: "", applies: true, note: "Each finding from each agent carries its own reason, and the person answers them one at a time." },
         { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
       ],
