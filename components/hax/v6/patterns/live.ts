@@ -233,7 +233,44 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "agent-memory": { kit: 0 },
   "task-creation": { kit: 0 },
   "task-assignment": { kit: 0 },
-  "deferred-detail": { kit: 0 },
+  // Deferred Detail, rebuilt 1 Dec from how Claude, Codex and ChatGPT plan work and ask for decisions
+  // (research on the HAX Components board): components/hax/v6/deferred-detail. The page text follows
+  // the board's spec.
+  "deferred-detail": {
+    kit: 0,
+    page: {
+      summary: "Shows which decisions the agent made now, which it is leaving until evidence arrives, and which are the person's to make, with why each waits and what unlocks it, so work can start before everything is known.",
+      solves: [
+        "An agent given a real task meets decisions it can't make well yet: some need evidence the work hasn't produced, and some belong to the person. If it decides them all up front, it guesses. If it asks about all of them up front, the person answers questions they can't judge yet.",
+        "Deferred Detail splits them in the plan: decided now, with the reason; deferred, with what the agent assumes meanwhile and the step that will settle it; and the person's call, asked when it's needed. As the work produces evidence, deferred decisions are settled and shown with that evidence, and a question the person leaves unanswered becomes a stated assumption, asked again before it matters.",
+      ],
+      steps: [
+        { n: "01", title: "Split the decisions in the plan", text: "Each decision is decided now (with the reason), deferred (with the step that will settle it and what the agent assumes meanwhile) or the person's call (with when it's needed)." },
+        { n: "02", title: "Approve the plan", text: "The person approves the plan, or keeps planning, before the agent changes anything." },
+        { n: "03", title: "Settle deferred decisions with evidence", text: "When a step produces the evidence, the agent decides and shows the evidence beside the decision." },
+        { n: "04", title: "Ask when it's needed", text: "The person's call is asked as a multiple-choice question when the work reaches it, recommended option first, with room for their own answer." },
+        { n: "05", title: "Carry on without an answer", text: "If nobody answers, the agent goes on under a stated assumption and asks again before the decision matters." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees what the agent decided, what it is leaving until evidence arrives, and the one call that is theirs." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees each session's open decisions, grouped by what each waits on, and answers the ones that are theirs." },
+        { label: "Many agents + many people", marker: "", applies: true, note: "Each decision names who it waits on, so the right person answers it." },
+      ],
+      spec: [{"t": "When "}, {"t": "a plan is made, a step produces evidence, or the work reaches a decision that isn't the agent's", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "signals", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to approve the plan, answer their call, or let the agent go on under its assumption", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent writes a plan and splits its decisions", "A step produces the evidence a deferred decision was waiting for", "The work reaches a decision that is the person's", "A question goes unanswered and the agent goes on under an assumption"]}, {"title": "What the agent does", "text": "It decides what it can with the reason, defers what needs evidence and names the step that will settle it, and asks the person only for what is theirs, when it is needed. It never presents an assumption as a decision, shows the evidence when it settles a deferred decision, and asks again before an assumption would matter."}, {"title": "What the receiver can do", "text": "Approve the plan or keep planning, see why a decision waits and what unlocks it, answer a question or give their own answer, or leave it and let the agent go on under its stated assumption."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "The person's calls stay theirs, asked when they matter, and the agent never decides them by default." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each decision says whether it is made, waiting on evidence or waiting on the person, and why." },
+      ],
+      related: [
+        { id: "activity-record", name: "Activity Record", summary: "Keeps the lasting record of an agent's work, including who decided what." },
+        { id: "assumption-surface", name: "Assumption Surface", summary: "What the agent assumes while it waits." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "The approval before the agent acts." },
+        { id: "follow-up", name: "Follow Up", summary: "What still needs the person." },
+      ],
+    },
+  },
   "certainty-boundary": { kit: 0 },
   "details-dashboard": { kit: 0 },
   "capability-manifest": { kit: 0 },
