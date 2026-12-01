@@ -1,75 +1,112 @@
 "use client";
-import { useId } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Bot, Lock, Sparkle, type LucideIcon } from "@/components/hax/v6/ds/icons";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { KIND, type Kind, type RunLine, type WStep } from "./model";
 
-// Certainty Boundary (shadcn/ui): which steps of a workflow follow fixed rules and which rely on the
-// agent's judgment or generated content, in the order they run. Selecting a step shows its input,
-// its output and where a person reviews it.
-// Layout and copy follow the draft (public/hax/v6/patterns/authored/certainty-boundary/0-*): the
-// workflow settings heading, the three numbered steps with a method badge each, and the selected
-// step's Input, Output and Review point.
+// Certainty Boundary (shadcn/ui): every step of an agent's work marked by how it runs, the line
+// Claude Code and Codex draw (research on the HAX Components board, 1 Dec). Always runs: the tool
+// enforces it (a hook, a permission rule, a sandbox rule). Agent decides: the model follows an
+// instruction file or its own judgment, with no guarantee. Generated: what the model writes, which
+// varies and is reviewed. The same marks split the run, and a must-happen instruction can be moved
+// across the line into a rule ("write it as a hook instead").
 
-export type StepMethod = "Fixed API call" | "Agent-selected" | "Generated content";
-export type WorkflowStep = { id: string; name: string; method: StepMethod; explain: string; input: string; output: string; review: string };
+const ICON: Record<Kind, LucideIcon> = { rule: Lock, agent: Bot, generated: Sparkle };
+const TONE: Record<Kind, string> = { rule: "text-foreground", agent: "text-muted-foreground", generated: "text-warning" };
 
-export type CertaintyBoundaryProps = {
-  /** e.g. "Workflow settings". */
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-  /** A status for the whole path, e.g. "Review pending". */
-  status: string;
-  steps: WorkflowStep[];
+export function KindMark({ kind, className }: { kind: Kind; className?: string }) {
+  const I = ICON[kind];
+  return (
+    <span className={cn("inline-flex shrink-0 items-center gap-1 self-start rounded-md border px-1.5 py-px text-xs font-medium leading-4", kind === "generated" && "border-warning/40 bg-warning-soft", className)}>
+      <I aria-hidden className={cn("size-3.5", TONE[kind])} />
+      {KIND[kind].label}
+    </span>
+  );
+}
+
+export function Legend() {
+  return (
+    <ul aria-label="How a step runs" className="flex flex-col gap-1.5">
+      {(Object.keys(KIND) as Kind[]).map((k) => (
+        <li key={k} className="flex flex-wrap items-baseline gap-2 text-xs leading-4"><KindMark kind={k} /><span className="text-muted-foreground">{KIND[k].guarantee}</span></li>
+      ))}
+    </ul>
+  );
+}
+
+const n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`;
+
+// the run, each line marked by what produced it, and what to review at the end
+export function RunLines({ lines }: { lines: RunLine[] }) {
+  const review = lines.filter((l) => l.kind === "generated");
+  const count = (k: Kind) => lines.filter((l) => l.kind === k).length;
+  return (
+    <div data-pattern="certainty-boundary" className="flex flex-col gap-3">
+      <ol aria-label="What happened" className="flex flex-col gap-1.5">
+        {lines.map((l) => (
+          <li key={l.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-5">
+            <KindMark kind={l.kind} />
+            <span className="min-w-0">{l.text}{l.detail && <span className="text-muted-foreground"> · {l.detail}</span>}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-col gap-1.5 rounded-lg border p-3">
+        <p className="text-xs font-medium leading-4 text-muted-foreground">In this run</p>
+        <p className="text-sm leading-5">{n(count("rule"), "step was", "steps were")} enforced by rules, {count("agent")} {count("agent") === 1 ? "was" : "were"} the agent&apos;s choice, and {count("generated")} {count("generated") === 1 ? "was" : "were"} generated.</p>
+        <p className="text-sm leading-5"><span className="font-medium">Review before you merge:</span> {review.map((l) => l.text.replace(/^(Edited|Wrote) /, "")).join(" and ")}.</p>
+      </div>
+    </div>
+  );
+}
+
+export type WorkflowProps = {
+  steps: WStep[];
   selected: string;
   onSelect: (id: string) => void;
-  className?: string;
+  /** Turn an instruction into a rule, for the step that offers it. */
+  onMakeRule?: (id: string) => void;
+  canMakeRule: (s: WStep) => boolean;
 };
 
-const TONE: Record<StepMethod, string> = { "Fixed API call": "border-transparent bg-success-soft text-success", "Agent-selected": "border-transparent bg-warning-soft text-warning", "Generated content": "border-transparent bg-warning-soft text-warning" };
-
-export function CertaintyBoundary({ eyebrow, title, subtitle, status, steps, selected, onSelect, className }: CertaintyBoundaryProps) {
-  const id = useId();
-  const sel = steps.find((s) => s.id === selected) ?? steps[0];
+export function Workflow({ steps, selected, onSelect, onMakeRule, canMakeRule }: WorkflowProps) {
+  const s = steps.find((x) => x.id === selected) ?? steps[0];
   return (
-    <section data-pattern="certainty-boundary" aria-labelledby={id} className={cn("flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs", className)}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="text-xs leading-4 text-muted-foreground">{eyebrow}</p>
-          <h3 id={id} className="text-base font-semibold leading-6">{title}</h3>
-          <p className="text-xs leading-4 text-muted-foreground">{subtitle}</p>
-        </div>
-        <Badge variant="outline" className="text-muted-foreground">{status}</Badge>
-      </div>
-
-      <ol aria-label="Workflow steps" className="flex flex-col gap-2">
-        {steps.map((s) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              aria-pressed={s.id === sel.id}
-              onClick={() => onSelect(s.id)}
-              className="flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:border-foreground"
-            >
-              <span className="w-5 text-xs leading-4 text-muted-foreground">{s.id}</span>
-              <span className="min-w-0 flex-1 text-sm font-medium leading-5">{s.name}</span>
-              <Badge variant="outline" className={TONE[s.method]}>{s.method}</Badge>
+    <div data-pattern="certainty-boundary" className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <ol aria-label="Steps" className="flex flex-col gap-1">
+        {steps.map((x, i) => (
+          <li key={x.id}>
+            <button type="button" aria-pressed={x.id === s.id} onClick={() => onSelect(x.id)} className="flex w-full flex-col items-start gap-1 rounded-md border border-transparent px-2.5 py-2 text-left hover:bg-muted aria-[pressed=true]:border-border aria-[pressed=true]:bg-muted">
+              <span className="text-sm leading-5"><span className="mr-1.5 text-xs tabular-nums text-muted-foreground">{i + 1}</span>{x.name}</span>
+              <KindMark kind={x.kind} />
             </button>
           </li>
         ))}
       </ol>
-
-      <div role="status" aria-live="polite" className="flex flex-col gap-2 rounded-lg bg-muted p-3">
-        <p className="text-sm leading-5"><span className="font-medium">Step {sel.id} · {sel.name}.</span> <span className="text-muted-foreground">{sel.explain}</span></p>
-        <dl className="grid gap-2 sm:grid-cols-3">
-          {[["Input", sel.input], ["Output", sel.output], ["Review point", sel.review]].map(([k, v]) => (
-            <div key={k} className="flex flex-col gap-0.5">
-              <dt className="text-xs font-medium leading-4 text-muted-foreground">{k}</dt>
-              <dd className="text-sm leading-5">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
+      <section aria-label={`Step: ${s.name}`} tabIndex={-1} className="flex flex-col gap-3 rounded-lg border p-3">
+        <p className="text-sm font-medium leading-5">{s.name}</p>
+        <KindMark kind={s.kind} />
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-medium leading-4 text-muted-foreground">Set in</p>
+          <p className="text-sm leading-5">{s.source}</p>
+          <code className="block overflow-x-auto whitespace-pre-wrap break-words rounded bg-muted px-2 py-1.5 font-mono text-xs leading-4">{s.snippet}</code>
+        </div>
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-medium leading-4 text-muted-foreground">Guaranteed?</p>
+          <p className="text-sm leading-5">{KIND[s.kind].guarantee}</p>
+        </div>
+        {s.review && (
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-medium leading-4 text-muted-foreground">Review</p>
+            <p className="text-sm leading-5">{s.review}</p>
+          </div>
+        )}
+        {onMakeRule && canMakeRule(s) && (
+          <div className="flex flex-col gap-2 border-t pt-3">
+            <p className="text-xs leading-4 text-muted-foreground">This has to happen every time, but only an instruction asks for it.</p>
+            <Button type="button" size="sm" className="w-fit" onClick={() => onMakeRule(s.id)}>Make it a hook</Button>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

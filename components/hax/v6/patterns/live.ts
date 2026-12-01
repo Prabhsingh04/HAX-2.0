@@ -271,7 +271,45 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "certainty-boundary": { kit: 0 },
+  // Certainty Boundary, rebuilt 1 Dec from how Claude Code and Codex separate enforced rules from
+  // instructions (research on the HAX Components board): components/hax/v6/certainty-boundary. The
+  // page text follows the board's spec; Chat joins the draft's two places.
+  "certainty-boundary": {
+    kit: 0,
+    places: ["Chat", "Settings panel", "State signal"],
+    page: {
+      summary: "Shows which steps of an agent's work always run the same way because the tool enforces them, which the agent decides, and which it generates, so a person knows what is guaranteed, what to review, and how to make a step certain.",
+      solves: [
+        "People write instructions for agents (\"run the tests before you finish\") and assume they always happen. They don't: an instruction file is read by the model, which usually follows it but isn't forced to. Only what the tool itself runs (a hook, a permission rule, a sandbox rule) happens every time.",
+        "Certainty Boundary marks every step with how it runs: always runs, because the tool enforces it; the agent decides, from an instruction or its own judgment; or generated, so it varies from run to run and needs review. A step that must always happen can be moved across the line, from an instruction to a rule.",
+      ],
+      steps: [
+        { n: "01", title: "Mark each step by how it runs", text: "Always runs (a hook, permission rule or sandbox rule), the agent decides (from an instruction file or its judgment), or generated (output that varies and needs review)." },
+        { n: "02", title: "Show where each step is set", text: "A step opens to the file and line that sets it, what is guaranteed, and where a person reviews." },
+        { n: "03", title: "Split the run the same way", text: "In the run, each line says whether a rule, the agent or the model produced it, and the summary says what was guaranteed and what to review." },
+        { n: "04", title: "Move a step across the line", text: "A step that must always happen can be turned from an instruction into a rule, and the workflow shows the change." },
+        { n: "05", title: "Pass the boundary on", text: "Another agent or tool receives each step's kind, source and review point as data." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees which steps are guaranteed, which depend on the agent, and which to review, and turns a must-happen instruction into a rule." },
+        { label: "Many agents only", marker: "", applies: true, note: "A receiving agent gets each step's kind and review point, and doesn't treat generated output as checked." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees which agent's steps are enforced and which hand over generated work for review." },
+        { label: "Many agents + many people", marker: "", applies: true, note: "The team shares one set of rules, and sees who reviews each generated step." },
+      ],
+      spec: [{"t": "When "}, {"t": "a workflow is set up, a run reaches a step, or a step's kind changes", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the settings panel", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to review generated steps, or turn an instruction into a rule", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A workflow, hook, rule or instruction file is set up or changed", "A run reaches a step that a rule enforces, the agent decides or the model generates", "A run ends and its summary separates what was guaranteed from what to review", "A person turns an instruction into a rule"]}, {"title": "What the agent does", "text": "It declares how each step runs and where it is set, marks each line of a run the same way, and never presents an instruction it followed as a guarantee. Generated work is marked for review, and a step's kind changes only when its rule or instruction changes."}, {"title": "What the receiver can do", "text": "Open a step to see where it is set and what it guarantees, review generated work at its review point, turn an instruction into a rule, or read the same boundary as data."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each step says whether it is enforced, decided by the agent or generated." },
+        { role: "Also supports", name: "Control", slug: "control", why: "A person can make a must-happen step certain by turning it into a rule." },
+      ],
+      related: [
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows an agent's capabilities, limits, alerts, and connection status so people know what it can do before using it." },
+        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets a separate autonomy level for each workflow area, matching authority to risk." },
+        { id: "structured-finding", name: "Structured Finding", summary: "Generated work flagged for review." },
+        { id: "activity-record", name: "Activity Record", summary: "The run, line by line." },
+      ],
+    },
+  },
   "details-dashboard": { kit: 0 },
   "capability-manifest": { kit: 0 },
   "credential-boundary": { kit: 0 },
