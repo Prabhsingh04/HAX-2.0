@@ -17,7 +17,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "activity-record": {
     kit: 0,
     page: {
-      summary: "Keeps the lasting record of an agent's work on a task, so a person can come back later, see what it did and what each result rests on, and then follow up or undo it.",
+      summary: "Keeps a lasting record of an agent's work, so a person can come back to check it, follow up or undo it.",
       solves: [
         "Agents now work for minutes or hours, often while the person is elsewhere. Afterwards the answer alone isn't enough: the person needs to see what the agent read, ran and changed, what each claim rests on, what it didn't check, and what still needs them, without replaying every step.",
         "Activity Record keeps that record. In the chat it folds into one line under the answer and opens to the steps and their output. Across sessions, it waits in a list until someone reviews it.",
@@ -83,7 +83,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "inline-rationale": {
     kit: 0,
     page: {
-      summary: "Says why the agent produced a result, flagged something or blocked an action, folded right beside it, with how it checked, so a person can judge the reason on the spot and push back.",
+      summary: "Puts the reason for a result or a blocked action right beside it, with what the agent checked, so a person can judge it.",
       solves: [
         "An agent's result is only as good as the reason behind it, and a person decides whether to trust it at the moment they read it. A long reasoning trace is too much at that moment, and no reason at all leaves the person guessing.",
         "Inline Rationale gives one result its own reason: a folded line beside it that opens to a sentence or two and to what the agent checked. The person can say the reason helped or didn't, correct it, or, when the agent was stopped, allow the action once.",
@@ -122,7 +122,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
     kit: 0,
     places: ["Chat", "Shared UI"],
     page: {
-      summary: "Presents what an agent found as a ranked list of findings, each with its severity, where it is, whether it was verified, and the evidence behind it, so a person can fix it, dismiss it with a reason, or check it.",
+      summary: "Lists what an agent found, most severe first, each with its evidence and whether it was verified, ready to fix or dismiss.",
       solves: [
         "When an agent reviews code, scans for vulnerabilities or investigates a problem, its answer is a set of separate problems, not one conclusion. As a paragraph, the person has to dig out which problems matter, where each one is and whether the agent actually checked it.",
         "Structured Finding lists them most severe first. Each finding is one line: its severity, a one-sentence claim and its location. It opens to what happens, the evidence and how to fix it, and the person answers each one: fix it, dismiss it with a reason, or leave it open.",
@@ -159,7 +159,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "source-attribution": {
     kit: 0,
     page: {
-      summary: "Puts a citation right after each claim that rests on a source, opens it to the exact passage it rests on, and lists every source used, so a person or another agent can check the claim before relying on it.",
+      summary: "Cites each claim where it's made, down to the exact passage, so a person or another agent can check it before relying on it.",
       solves: [
         "An agent's answer mixes what it read with what it concluded, and a person can't tell which is which. A list of links under the answer doesn't say which sentence each link supports, and a link alone doesn't show the passage.",
         "Source Attribution puts a citation right after the claim it supports. The citation opens to the source and the exact passage, so the person can see whether it really says that. Every source used is also listed in one place, apart from results the agent found but didn't cite, and a source that can no longer be opened says so.",
@@ -239,7 +239,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "deferred-detail": {
     kit: 0,
     page: {
-      summary: "Shows which decisions the agent made now, which it is leaving until evidence arrives, and which are the person's to make, with why each waits and what unlocks it, so work can start before everything is known.",
+      summary: "Separates what the agent decided now, what waits on evidence and what's the person's call, so work can start before everything is known.",
       solves: [
         "An agent given a real task meets decisions it can't make well yet: some need evidence the work hasn't produced, and some belong to the person. If it decides them all up front, it guesses. If it asks about all of them up front, the person answers questions they can't judge yet.",
         "Deferred Detail splits them in the plan: decided now, with the reason; deferred, with what the agent assumes meanwhile and the step that will settle it; and the person's call, asked when it's needed. As the work produces evidence, deferred decisions are settled and shown with that evidence, and a question the person leaves unanswered becomes a stated assumption, asked again before it matters.",
@@ -278,7 +278,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
     kit: 0,
     places: ["Chat", "Settings panel", "State signal"],
     page: {
-      summary: "Shows which steps of an agent's work always run the same way because the tool enforces them, which the agent decides, and which it generates, so a person knows what is guaranteed, what to review, and how to make a step certain.",
+      summary: "Marks each step as enforced by the tool, decided by the agent or generated, so a person knows what's guaranteed and what to review.",
       solves: [
         "People write instructions for agents (\"run the tests before you finish\") and assume they always happen. They don't: an instruction file is read by the model, which usually follows it but isn't forced to. Only what the tool itself runs (a hook, a permission rule, a sandbox rule) happens every time.",
         "Certainty Boundary marks every step with how it runs: always runs, because the tool enforces it; the agent decides, from an instruction or its own judgment; or generated, so it varies from run to run and needs review. A step that must always happen can be moved across the line, from an instruction to a rule.",
