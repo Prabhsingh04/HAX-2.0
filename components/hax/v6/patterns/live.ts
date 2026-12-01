@@ -154,7 +154,43 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "source-attribution": { kit: 0 },
+  // Source Attribution, rebuilt 1 Dec from how Claude, Codex and ChatGPT cite sources (research on the
+  // HAX Components board): components/hax/v6/attribution. The page text follows the board's spec.
+  "source-attribution": {
+    kit: 0,
+    page: {
+      summary: "Puts a citation right after each claim that rests on a source, opens it to the exact passage it rests on, and lists every source used, so a person or another agent can check the claim before relying on it.",
+      solves: [
+        "An agent's answer mixes what it read with what it concluded, and a person can't tell which is which. A list of links under the answer doesn't say which sentence each link supports, and a link alone doesn't show the passage.",
+        "Source Attribution puts a citation right after the claim it supports. The citation opens to the source and the exact passage, so the person can see whether it really says that. Every source used is also listed in one place, apart from results the agent found but didn't cite, and a source that can no longer be opened says so.",
+      ],
+      steps: [
+        { n: "01", title: "Cite each claim where it is made", text: "A citation follows the sentence or part of a sentence it supports, named by its source. Two sources on one claim read \"+1\"." },
+        { n: "02", title: "Open to the passage", text: "A citation opens to the source's name, where it is, and the exact passage the claim rests on, with a link to the source itself." },
+        { n: "03", title: "List every source in one place", text: "One control under the answer lists the sources cited, apart from other results the agent found but didn't use." },
+        { n: "04", title: "Say when a source can't be opened", text: "A removed page, a file that changed or a source the reader can't access is still listed, with the reason." },
+        { n: "05", title: "Pass it on with the claim", text: "Another agent receives each claim with its citations as data: the cited text and its location in the source, so it can check the claim before using it." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person opens a citation to see the passage behind a claim, and opens the full list to see everything the agent read." },
+        { label: "Many agents only", marker: "", applies: true, note: "A receiving agent gets each claim with its cited text and location, checks the quote against the source, and leaves out claims with no citation." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees which agent cited what, and checks the claims they rely on." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a claim rests on something the agent read, searched or ran", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to open the source and check that it supports the claim", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent answers from web search, documents, files or command output", "A person opens a citation or the list of sources", "An agent passes a claim to another agent", "A cited source can no longer be opened"]}, {"title": "What the agent does", "text": "It cites each claim right after it, with the passage it rests on, and lists every source it used apart from what it found but didn't use. It never cites a source for something the source doesn't say, leaves its own conclusions uncited, and says when a source can't be opened."}, {"title": "What the receiver can do", "text": "Open a citation to read the passage, follow it to the source, open the list of every source, or, as an agent, check the cited text against the source and drop claims with no citation."}]},
+      principles: [
+        { role: "Primary", name: "Traceability", slug: "traceability", why: "Every sourced claim leads to the exact passage it rests on." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "The citation sits on the claim it supports, so the reader knows which source backs which sentence." },
+      ],
+      related: [
+        { id: "inline-rationale", name: "Inline Rationale", summary: "Why the agent concluded something, where this pattern says what it read." },
+        { id: "structured-finding", name: "Structured Finding", summary: "Findings whose evidence is a set of citations." },
+        { id: "activity-record", name: "Activity Record", summary: "The record of everything the agent read and ran." },
+        { id: "certainty-boundary", name: "Certainty Boundary", summary: "Shows which workflow steps follow fixed rules and which rely on agent judgment or generated content." },
+      ],
+    },
+  },
   // Collecting Feedback, a general pattern, in shadcn/ui (27 Nov): components/hax/v6/feedback. Only
   // the preview changes: it shows in place of the draft's renderer, and the page keeps the catalog's
   // sections and text.
