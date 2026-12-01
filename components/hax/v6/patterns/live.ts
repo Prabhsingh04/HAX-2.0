@@ -76,7 +76,44 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // Claude, Claude Code, ElevenLabs and Lovable show them (27 Nov): components/hax/v6/{rationale,
   // finding,attribution}. Their states and variations switch from a side panel
   // (patterns/LiveStage.tsx). They keep the catalog's page text. 
-  "inline-rationale": { kit: 0 },
+  // Inline Rationale, rebuilt 1 Dec from how Claude, Codex and ChatGPT explain one result (research on
+  // the HAX Components board): components/hax/v6/rationale. The page text follows the board's spec.
+  "inline-rationale": {
+    kit: 0,
+    page: {
+      summary: "Says why the agent produced a result, flagged something or blocked an action, folded right beside it, with how it checked, so a person can judge the reason on the spot and push back.",
+      solves: [
+        "An agent's result is only as good as the reason behind it, and a person decides whether to trust it at the moment they read it. A long reasoning trace is too much at that moment, and no reason at all leaves the person guessing.",
+        "Inline Rationale gives one result its own reason: a folded line beside it that opens to a sentence or two and to what the agent checked. The person can say the reason helped or didn't, correct it, or, when the agent was stopped, allow the action once.",
+      ],
+      steps: [
+        { n: "01", title: "Attach it to one thing", text: "A rationale belongs to one result, finding or blocked action, never to the whole answer." },
+        { n: "02", title: "Fold it", text: "One line names what it explains (\"Why this was flagged\", \"Why it was blocked\"). It stays closed until opened, and appears only when the reasoning was recorded; otherwise the result says no reason was recorded." },
+        { n: "03", title: "Give the reason and the checks", text: "One or two sentences, then what the agent checked, each with its file, test or rule. No confidence number unless the agent reports one." },
+        { n: "04", title: "Answer it there", text: "Mark the reason useful or not, correct it, or, for a blocked action, allow it once. A correction goes back to the agent, which answers beside the same result." },
+        { n: "05", title: "Keep it with the result", text: "The reason, and any correction, stays where the result is. The full trace is in Activity Record." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person reads why beside the result, marks it useful or not, corrects it, or allows a blocked action once." },
+        { label: "Many agents only", marker: "", applies: false, note: "The reason is written for a person to read and answer." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "Each finding from each agent carries its own reason, and the person answers them one at a time." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "it delivers a result, flags an issue, or is blocked from an action", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person using it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to judge the reason, correct it, or allow the action once", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent delivers a result that rests on a choice the person may question", "A review flags an issue in the person's work", "An action is blocked by a rule or a reviewing agent", "The person opens the reason, or answers it"]}, {"title": "What the agent does", "text": "It gives one result one reason, folded beside it, with what it checked and where. It shows the reason only when it was recorded, says so when it wasn't, and never adds a confidence number it didn't measure. When corrected, it answers beside the same result: it changes the result and the reason, or keeps them and shows why."}, {"title": "What the receiver can do", "text": "Open the reason, mark it useful or not, correct it or reply, resolve the finding, or allow a blocked action once."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The reason for a result sits beside that result, folded to one line until the person wants it." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Each reason names what was checked, so the person can check it too." },
+      ],
+      related: [
+        { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
+        { id: "structured-finding", name: "Structured Finding", summary: "The finding, with its severity, that a reason is attached to." },
+        { id: "activity-record", name: "Activity Record", summary: "The full record of the work; the rationale is one reason from it." },
+        { id: "review-as-dialogue", name: "Review as Dialogue", summary: "A correction goes back to the agent, which answers in the same place." },
+        { id: "decision-record", name: "Decision Record", summary: "Records why the agent chose an action as it commits, so people can review the reason later." },
+      ],
+    },
+  },
   "structured-finding": { kit: 0 },
   "source-attribution": { kit: 0 },
   // Collecting Feedback, a general pattern, in shadcn/ui (27 Nov): components/hax/v6/feedback. Only

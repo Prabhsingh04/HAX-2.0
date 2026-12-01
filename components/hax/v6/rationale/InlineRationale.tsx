@@ -1,79 +1,90 @@
 "use client";
-import { Fragment, useId, type ReactNode } from "react";
-import { Check, ChevronDown, Lightbulb } from "@/components/hax/v6/ds/icons";
+import { useId, type ReactNode } from "react";
+import { ChevronRight, ThumbsDown, ThumbsUp } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { Reason } from "./model";
 
-// Inline Rationale (shadcn/ui): one line under an output or a state change that opens to the
-// short reason behind it, two or three labelled lines, and confidence when the agent reports one.
-// The reader can acknowledge it or open the fuller trace.
-// Grounded in how products show "why" beside a result (27 Nov research): Claude Code's Explanatory
-// "Insight" (two or three short points next to the work) and ElevenLabs' written rationale on each
-// evaluation result. Neither shows a confidence number by default, so it appears only when given.
+// Inline Rationale (shadcn/ui): one result's reason, folded beside it, the way agent tools explain
+// a single result (research on the HAX Components board, 1 Dec). A line names what it explains
+// ("Why this was flagged", as Claude Code Review folds it under each finding) and opens to one or
+// two sentences and what the agent checked, each with its file, test or rule. No confidence score:
+// Claude, Codex and ChatGPT don't show one. The person answers it in place: useful or not (ChatGPT's
+// Relevant / Not relevant on a memory source), a correction or reply that goes back to the agent,
+// or, for a blocked action, allowing it once. When no reasoning was recorded, it says so.
 
-export type RationaleLine = { label: string; value: ReactNode };
+export type Feedback = "useful" | "not-useful" | null;
 
 export type InlineRationaleProps = {
-  /** The question it answers, as one line: "Why restart payments-svc". */
-  title: string;
-  /** The reason, one or two short sentences. */
-  reason: ReactNode;
-  /** Two or three labelled lines. */
-  lines?: RationaleLine[];
-  /** Only when the agent reports one. */
-  confidence?: { value: number; level: "low" | "medium" | "high" };
+  /** The reason, or null when none was recorded. */
+  reason: Reason | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Who acknowledged it, and when. */
-  acknowledged?: { by: string; at: string } | null;
-  onAcknowledge?: () => void;
-  /** Opens the fuller trace. Without it, the rationale says that no trace was kept. */
-  onOpenTrace?: () => void;
+  /** Said when no reason was recorded. */
+  noneText?: string;
+  feedback?: Feedback;
+  onFeedback?: (f: Feedback) => void;
+  /** Correct the reason, or reply to it: goes back to the agent. */
+  correct?: { label: string; onClick: () => void; expanded?: boolean; controls?: string };
+  /** Another way to answer it, such as Allow once or Resolve, or what was done. */
+  action?: ReactNode;
+  /** A line above the reason, such as "Updated after your correction". */
+  note?: ReactNode;
   className?: string;
 };
 
-export function InlineRationale({ title, reason, lines = [], confidence, open, onOpenChange, acknowledged, onAcknowledge, onOpenTrace, className }: InlineRationaleProps) {
+export function InlineRationale({ reason, open, onOpenChange, noneText = "No reasoning was recorded for this.", feedback = null, onFeedback, correct, action, note, className }: InlineRationaleProps) {
   const panel = useId();
+  const answers = (onFeedback || correct || action) && (
+    <div className="flex flex-wrap items-center gap-1">
+      {onFeedback && (
+        <>
+          <Button type="button" size="icon" variant="ghost" aria-label="Useful" aria-pressed={feedback === "useful"} onClick={() => onFeedback(feedback === "useful" ? null : "useful")} className="size-8 aria-[pressed=true]:bg-muted aria-[pressed=true]:text-foreground text-muted-foreground">
+            <ThumbsUp aria-hidden className="size-4" />
+          </Button>
+          <Button type="button" size="icon" variant="ghost" aria-label="Not useful" aria-pressed={feedback === "not-useful"} onClick={() => onFeedback(feedback === "not-useful" ? null : "not-useful")} className="size-8 aria-[pressed=true]:bg-muted aria-[pressed=true]:text-foreground text-muted-foreground">
+            <ThumbsDown aria-hidden className="size-4" />
+          </Button>
+        </>
+      )}
+      {correct && <Button type="button" size="sm" variant="ghost" data-reply-trigger="" aria-expanded={correct.expanded} aria-controls={correct.controls} onClick={correct.onClick}>{correct.label}</Button>}
+      {action}
+    </div>
+  );
+
+  if (!reason) {
+    return (
+      <div data-pattern="inline-rationale" className={cn("flex flex-col items-start gap-2", className)}>
+        <p className="text-sm leading-5 text-muted-foreground">{noneText}</p>
+        {answers}
+      </div>
+    );
+  }
+
   return (
     <div data-pattern="inline-rationale" className={cn("flex flex-col items-start", className)}>
-      <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => onOpenChange(!open)} className="-mx-1 flex max-w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-sm leading-5 text-muted-foreground hover:text-foreground">
-        <Lightbulb aria-hidden className="size-4 shrink-0" />
-        <span className="truncate font-medium">{title}</span>
-        {acknowledged && !open && <span className="flex shrink-0 items-center gap-1 text-xs leading-4"><Check aria-hidden className="size-3.5" />Acknowledged</span>}
-        <ChevronDown aria-hidden className={cn("size-4 shrink-0 motion-safe:transition-transform", open && "rotate-180")} />
+      <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => onOpenChange(!open)} className="-mx-1.5 flex max-w-full items-start gap-1 rounded-md px-1.5 py-0.5 text-left text-sm font-medium leading-5 text-muted-foreground hover:bg-muted hover:text-foreground">
+        <ChevronRight aria-hidden className={cn("mt-0.5 size-4 shrink-0 motion-safe:transition-transform", open && "rotate-90")} />
+        <span className="min-w-0">{reason.title}</span>
       </button>
-      <div id={panel} hidden={!open} className="mt-2 w-full border-l-2 pl-3">
+      {/* the wrapper carries `hidden` and no display class, so nothing overrides it */}
+      <div id={panel} hidden={!open} className="w-full">
         {open && (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm leading-5">{reason}</p>
-            {(lines.length > 0 || confidence) && (
-              <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm leading-5">
-                {lines.map((l) => (
-                  <Fragment key={l.label}>
-                    <dt className="text-muted-foreground">{l.label}</dt>
-                    <dd className="truncate">{l.value}</dd>
-                  </Fragment>
+          <div className="ml-[7px] mt-1.5 flex flex-col gap-3 border-l-2 pl-4">
+            {note && <p className="text-xs leading-4 text-muted-foreground">{note}</p>}
+            <p className="text-sm leading-5">{reason.reason}</p>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-xs font-medium leading-4 text-muted-foreground">{reason.checksLabel}</p>
+              <ul className="flex flex-col gap-1.5">
+                {reason.checks.map((c) => (
+                  <li key={c.text} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm leading-5">
+                    <span className="min-w-0">{c.text}</span>
+                    <code className="rounded bg-muted px-1.5 py-px font-mono text-xs leading-4 text-muted-foreground">{c.where}</code>
+                  </li>
                 ))}
-                {confidence && (
-                  <>
-                    <dt className="text-muted-foreground">Confidence</dt>
-                    <dd className="truncate">{confidence.value}%, {confidence.level}</dd>
-                  </>
-                )}
-              </dl>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              {acknowledged ? (
-                <p className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground"><Check aria-hidden className="size-3.5" />Acknowledged by {acknowledged.by} · {acknowledged.at}</p>
-              ) : (
-                onAcknowledge && <Button type="button" size="sm" variant="outline" onClick={onAcknowledge}>Acknowledge</Button>
-              )}
-              {onOpenTrace ? (
-                <Button type="button" size="sm" variant="ghost" onClick={onOpenTrace}>See the trace</Button>
-              ) : (
-                <p className="text-xs leading-4 text-muted-foreground">No trace was kept for this step.</p>
-              )}
+              </ul>
             </div>
+            {answers}
           </div>
         )}
       </div>
