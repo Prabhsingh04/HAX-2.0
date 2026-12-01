@@ -17,7 +17,7 @@ const over = "font-semibold text-[10px] leading-[14px] tracking-[1.2px] uppercas
 
 const FEATURED: { id: string; name: string; summary: string; preview: ReactNode }[] = [
   {
-    id: "nx-disclosure", name: "Disclosure",
+    id: "disclosure", name: "Disclosure",
     summary: "Make it clear when a person is interacting with AI and what that means for the result.",
     preview: (
       <div className={mock}>

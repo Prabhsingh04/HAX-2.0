@@ -4,6 +4,7 @@ import { World } from "../world/World";
 import { Intro } from "../world/Intro";
 import { SkyTag, btn } from "../ui";
 import { CopyIcon, useCopy } from "../copy";
+import { HAX_MCP_CMD } from "@/components/hax/mcp-url";
 
 // v3's hero (Figma Hero 106:8114) on white, with v1's latest words (v5: Srishti's v3 hero copy, her
 // call of 17 Nov) and v1's announcement as the tag. The intro plays over it once a session (Replay
@@ -44,9 +45,9 @@ export function Hero() {
               Browse patterns
               <svg viewBox="0 0 16 16" aria-hidden className="h6-arrow size-[16px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
             </a>
-            <button type="button" onClick={() => copy("npm install @hax/react")} aria-label="Copy install command"
+            <button type="button" onClick={() => copy(HAX_MCP_CMD)} aria-label="Copy the command that connects Claude Code to HAX"
               className="h6-btn h6-btn--glass inline-flex items-center gap-[12px] rounded-[8px] px-[12px] py-[10px] font-[family-name:var(--font-mono)] leading-[20px] text-[13px] max-sm:hidden">
-              <span><span className="text-[color:var(--link)]">$</span> npm install @hax/react</span>
+              <span><span className="text-[color:var(--link)]">$</span> claude mcp add hax</span>
               <CopyIcon copied={copied} src="/hax/v6/icon-copy-16-ink.svg" />
               <span className="sr-only" aria-live="polite">{copied ? "Copied" : ""}</span>
             </button>

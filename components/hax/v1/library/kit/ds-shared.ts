@@ -29,6 +29,8 @@ export const SYM = {
   ShieldCheck: "verified_user", SlidersHorizontal: "tune", Sparkle: "auto_awesome", Square: "stop", Telescope: "travel_explore",
   Terminal: "terminal", ThumbsDown: "thumb_down", ThumbsUp: "thumb_up", Ticket: "confirmation_number", Trash2: "delete",
   Wand2: "auto_fix_high", WifiOff: "wifi_off", Wrench: "build", X: "close", Zap: "bolt",
+  // the v6 live pattern components (components/hax/v6/ds/icons.tsx)
+  Activity: "monitoring", ArrowDown: "arrow_downward", CalendarDays: "calendar_month", ChevronUp: "expand_less", CircleCheck: "check_circle", CircleDashed: "radio_button_unchecked", CircleHelp: "help", CircleX: "cancel", Clock: "schedule", Eye: "visibility", FileCode: "code", FileDiff: "difference", FileSearch: "find_in_page", FileWarning: "warning", Flag: "flag", FlaskConical: "science", KeyRound: "key", LayoutDashboard: "dashboard", Lightbulb: "lightbulb", Link2: "link", ListTodo: "checklist", LoaderCircle: "progress_activity", MapPin: "location_on", MessageSquareReply: "reply", MoreHorizontal: "more_horiz", PencilLine: "edit_note", Redo2: "redo", Router: "router", ScrollText: "receipt_long", SendHorizontal: "send", ShieldAlert: "gpp_maybe", Shrink: "close_fullscreen", SkipForward: "skip_next", TriangleAlert: "warning", Users: "group", Settings: "settings",
 } as const;
 export type SymName = keyof typeof SYM;
 

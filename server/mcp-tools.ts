@@ -7,6 +7,13 @@ import {
 } from "@/lib/patterns/catalog-query";
 import { loadCatalog } from "@/lib/patterns/catalog";
 import { buildRenderContract } from "@/lib/patterns/render-contract";
+import {
+  getComponent,
+  listComponents,
+  renderAdd,
+  resolveNames,
+  SERVER_INSTRUCTIONS,
+} from "@/lib/components";
 
 /**
  * The render contract for a pattern, or null if the slug isn't a catalog
@@ -22,7 +29,7 @@ function renderContractFor(slug: string) {
 }
 
 /**
- * Shared registration of the 7 IoC pattern tools onto an McpServer.
+ * Shared registration of the HAX pattern and component tools onto an McpServer.
  * Used by both the stdio entrypoint (server/mcp-stdio.ts) and the remote
  * Streamable-HTTP endpoint (app/api/mcp/route.ts), so the tool surface is
  * defined once.
@@ -64,15 +71,18 @@ export function buildServer(registry: RegistryModule): McpServer {
   // The HAX mark, so host apps that read serverInfo.icons show it in their
   // connector lists. Absolute URL (stdio clients have no origin to resolve against).
   const origin = process.env.MCP_PUBLIC_ORIGIN ?? "https://ioc-patterns.intelligaia.com";
-  const server = new McpServer({
-    name: "ioc-patterns",
-    title: "HAX IoC Patterns",
-    version: "1.0.0",
-    icons: [
-      { src: `${origin}/brand/hax-icon.svg`, mimeType: "image/svg+xml", sizes: ["any"] },
-      { src: `${origin}/brand/hax-icon-512.png`, mimeType: "image/png", sizes: ["512x512"] },
-    ],
-  });
+  const server = new McpServer(
+    {
+      name: "ioc-patterns",
+      title: "HAX IoC Patterns",
+      version: "1.0.0",
+      icons: [
+        { src: `${origin}/brand/hax-icon.svg`, mimeType: "image/svg+xml", sizes: ["any"] },
+        { src: `${origin}/brand/hax-icon-512.png`, mimeType: "image/png", sizes: ["512x512"] },
+      ],
+    },
+    { instructions: SERVER_INSTRUCTIONS },
+  );
 
   server.registerTool(
     "discover_patterns",
@@ -260,6 +270,62 @@ export function buildServer(registry: RegistryModule): McpServer {
       if (!result.ok) return toolError(result.error.message);
       const render_contract = renderContractFor(result.pattern.id);
       return json(render_contract ? { ...result, render_contract } : result);
+    },
+  );
+
+  // ---- HAX components (the default design system) --------------------------
+  // React + Tailwind source for projects without a design system of their own.
+  // The pattern stays the deliverable; see SERVER_INSTRUCTIONS for when to use these.
+
+  server.registerTool(
+    "list_components",
+    {
+      title: "List HAX components",
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      description:
+        "Lists the HAX components (React + Tailwind) with a one-line summary each: basics (buttons, dialogs, tables…) and agentic components that implement HAX patterns. Two families with the same props: shadcn-style and Material 3 (md3-…). Use them when the project has no design system of its own, or the user chose HAX components.",
+      inputSchema: {
+        family: z.enum(["shadcn", "material3"]).optional().describe("Only one family"),
+        kind: z.enum(["component", "infrastructure", "all"]).optional().describe("'component' (default), 'infrastructure' (utils, hooks, tokens, md3-theme) or 'all'"),
+      },
+    },
+    async ({ family, kind }) => json({ ok: true, components: listComponents({ family, kind }) }),
+  );
+
+  server.registerTool(
+    "get_component",
+    {
+      title: "Get HAX component",
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      description:
+        "One HAX component's exact contract: description, import line, exported components and their props (TypeScript source), what it depends on, and its twin in the other family. Accepts a package name (\"disclosure\") or a component name (\"Disclosure\").",
+      inputSchema: { name: z.string().min(1).describe("Package or component name") },
+    },
+    async ({ name }) => {
+      const c = getComponent(name);
+      return c ? json({ ok: true, component: c }) : toolError(`No HAX component named "${name}". list_components shows them all.`);
+    },
+  );
+
+  server.registerTool(
+    "add_components",
+    {
+      title: "Add HAX components",
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      description:
+        "Returns the source of the requested HAX components and everything they depend on (always utils and tokens), as files to write into the project under src/components/hax/<package>/, with the one-time Tailwind setup and the npm libraries they import. Large requests come in pages. Call again to update copies to the current source.",
+      inputSchema: {
+        components: z.array(z.string()).describe("Package or component names, e.g. [\"disclosure\", \"Button\"]. [] returns just the base (utils, tokens)."),
+        have: z.array(z.string()).optional().describe("Packages the project already has, to skip (e.g. [\"utils\", \"tokens\"])"),
+        dir: z.string().optional().describe("Target folder (default src/components/hax)"),
+        page: z.number().int().min(1).optional().describe("Page of files, for large requests (default 1)"),
+      },
+    },
+    async ({ components, have, dir, page }) => {
+      const { packages, unknown } = resolveNames(components);
+      if (unknown.length) return toolError(`No HAX component named ${unknown.map((u) => `"${u}"`).join(", ")}. list_components shows them all.`);
+      const md = renderAdd(packages, { have: have ? resolveNames(have).packages : undefined, dir, page });
+      return { content: [{ type: "text" as const, text: md }] };
     },
   );
 

@@ -7,7 +7,9 @@
  * how, the components it's composed of, variants, related patterns and a
  * markup sketch.
  *
- * Data is vendored unchanged from the design side's branch (lib/v3/).
+ * Data is vendored unchanged from the design side's branch (lib/v3/). The vendored ids
+ * carry an upstream "nx-" prefix; HAX serves them without it ("nx-disclosure" is
+ * "disclosure"), and the old ids still resolve.
  */
 import { loadCatalog } from "@/lib/patterns/catalog";
 import { getV3PatternsByCategory, type NucleuxCluster, type NucleuxStage } from "@/lib/v3/catalog";
@@ -15,6 +17,10 @@ import {
   getSourcePatternForV3Id,
   getV3IdForSourcePattern,
 } from "@/lib/v3/source-patterns";
+import { componentForGeneral, type ComponentRef } from "@/lib/components";
+
+/** HAX's id for a vendored v3 id: the upstream "nx-" prefix dropped. */
+export const haxId = (v3Id: string) => (v3Id.startsWith("nx-") ? v3Id.slice(3) : v3Id);
 
 /** Compact entry, as listed by discover/list. */
 export interface GeneralHit {
@@ -37,13 +43,16 @@ export interface GeneralPattern extends GeneralHit {
   variants: { id: string; name: string; note?: string }[];
   related: string[];
   code: string;
+  /** The HAX component that implements this pattern, when one ships (add_components). */
+  implementation: { status: "available"; component: ComponentRef } | { status: "none" };
 }
 
 function build(): GeneralPattern[] {
   return getV3PatternsByCategory("general").map((card) => {
     const src = getSourcePatternForV3Id(card.id);
+    const component = componentForGeneral(src?.id ?? haxId(card.id));
     return {
-      id: card.id,
+      id: haxId(card.id),
       name: card.name,
       summary: card.summary,
       category: "general" as const,
@@ -59,8 +68,9 @@ function build(): GeneralPattern[] {
       // Related ids in the source catalog are its short ids; expose v3 ids so
       // they can be passed straight back to fetch (unresolvable ones are
       // dropped in load()).
-      related: (src?.related ?? []).map((r) => getV3IdForSourcePattern(r) ?? r),
+      related: (src?.related ?? []).map((r) => haxId(getV3IdForSourcePattern(r) ?? r)),
       code: src?.code ?? "",
+      implementation: component ? { status: "available" as const, component } : { status: "none" as const },
     };
   });
 }
@@ -86,10 +96,11 @@ export function generalPatterns(): GeneralPattern[] {
   return load().list;
 }
 
-/** By v3 id ("nx-disclosure") or the source catalog's short id ("disclosure"). */
+/** By HAX id ("disclosure"), the old v3 id ("nx-disclosure") or the source catalog's short id ("ai-icons"). */
 export function getGeneralPattern(id: string): GeneralPattern | undefined {
   const { byId } = load();
-  return byId.get(id) ?? byId.get(getV3IdForSourcePattern(id) ?? `nx-${id}`);
+  const v3 = getV3IdForSourcePattern(id);
+  return byId.get(id) ?? byId.get(haxId(id)) ?? (v3 ? byId.get(haxId(v3)) : undefined);
 }
 
 export function generalHit(p: GeneralPattern): GeneralHit {

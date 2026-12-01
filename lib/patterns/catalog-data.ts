@@ -21,8 +21,11 @@ import { modes } from "@/lib/v2/modes";
 import { NEW_AGENTIC_DETAILS } from "@/lib/v3/new-agentic-details";
 import type { CatalogPattern, ModeDef } from "@/lib/patterns/behavior";
 
+// The vendored v3 entries credit their upstream map by name in merged_from; HAX serves
+// them under its own name, so the credit is dropped here (the vendored files stay as synced).
+const haxOnly = (s: string) => s.replace(/,\s*[^,()]*\)/, ")").replace(/\s+\(\)$/, "");
 export const catalogPatterns = [
   ...patterns,
-  ...NEW_AGENTIC_DETAILS,
+  ...NEW_AGENTIC_DETAILS.map((p) => ({ ...p, merged_from: p.merged_from?.map(haxOnly) })),
 ] as unknown as CatalogPattern[];
 export const modeDefs = modes as unknown as ModeDef[];

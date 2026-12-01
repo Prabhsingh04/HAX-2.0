@@ -65,6 +65,16 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Public docs for AI agents (components/hax/v6/llms.ts): the llms.txt index, the full
+  // text, and each v6 pattern page as Markdown. Plain text, no gated assets; the website
+  // pages they link to keep the login.
+  if (
+    path === "/llms.txt" || path === "/llms-full.txt" || path === "/v6/components.md" ||
+    /^\/v6\/(interaction-patterns|components)\/[^/]+\.md$/.test(path)
+  ) {
+    return NextResponse.next();
+  }
+
   // The MCP endpoint does its own auth in the route handler (Node runtime),
   // because per-user tokens need a DB lookup the Edge middleware can't perform.
   // It still accepts the shared Basic/Bearer secret there, so this is not a hole.

@@ -1,0 +1,330 @@
+import type { Page } from "./data";
+
+// v6 patterns whose preview is a live React component instead of the draft's HTML. One component
+// serves both kits: the kit switch changes only the design system it draws in (shadcn/ui or
+// Material 3, see LiveStage and ../ds), never its layout. `page` replaces the draft's page fields it names,
+// the way v3specs.ts does, so the page, llms.txt and the .md page describe what is shown.
+// (No React here: PatternPreview, PatternPage and llms.ts read this on every page.)
+// `places` replaces the draft's "Appears in" list (the .md page and the catalog card) when the live
+// preview shows places the draft didn't.
+export type Live = { kit: number; page?: Partial<Page>; places?: string[] };
+
+export const LIVE_PREVIEWS: Record<string, Live> = {
+  // Activity Record rebuilt on 1 Dec from how Claude, Codex and ChatGPT keep the record of an agent's
+  // work (research and spec on the HAX Components board): the steps fold under the answer, the
+  // answer cites them, the transcript and Rewind sit under the turn, and a session list holds work
+  // until someone reviews it. components/hax/v6/activity; the page text follows the board spec.
+  "activity-record": {
+    kit: 0,
+    page: {
+      summary: "Keeps the lasting record of an agent's work on a task, so a person can come back later, see what it did and what each result rests on, and then follow up or undo it.",
+      solves: [
+        "Agents now work for minutes or hours, often while the person is elsewhere. Afterwards the answer alone isn't enough: the person needs to see what the agent read, ran and changed, what each claim rests on, what it didn't check, and what still needs them, without replaying every step.",
+        "Activity Record keeps that record. In the chat it folds into one line under the answer and opens to the steps and their output. Across sessions, it waits in a list until someone reviews it.",
+      ],
+      steps: [
+        { n: "01", title: "Record each step", text: "Every read, search, command, edit, ask and answer goes into the record with its time, its result and its output." },
+        { n: "02", title: "Fold when the turn ends", text: "The steps collapse into one line under the answer, with how long the work took and how many steps it had. The answer says what changed, links each claim to the step it rests on, and names what wasn't checked." },
+        { n: "03", title: "Open as far as needed", text: "The line opens to the steps, with repeats grouped (\"Searched logs 3 times\"). A step opens to its output, and the full transcript adds the time of every step." },
+        { n: "04", title: "Come back to it", text: "Finished work, and work waiting on the person, stays in a session list with a one-line summary until someone opens it." },
+        { n: "05", title: "Act on it", text: "Follow up in the same chat, or rewind the code, the conversation or both to before the turn. The record of what happened stays." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person reads the record under the agent's answer, opens the steps they doubt, and follows up or rewinds." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees one row per session, grouped by what each needs, and opens one session's record at a time." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a turn ends, or the person comes back to work that ran without them", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "signals", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to review the record, follow up or rewind", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent finishes a turn, and its steps fold into one line", "A background session finishes, fails or stops to ask, and moves to that group in the session list", "The person opens a step, the transcript, or a session from the list", "The person rewinds to before a turn"]}, {"title": "What the agent does", "text": "It records every step with its result and output, folds them under its answer when the turn ends, links the step behind each claim, and names what it didn't check. It never reports a result that isn't in the record."}, {"title": "What the receiver can do", "text": "Open the steps and any step's output, read the full transcript, open a session that is waiting, follow up in the same chat, or rewind the code, the conversation or both."}]},
+      principles: [
+        { role: "Primary", name: "Traceability", slug: "traceability", why: "Every claim in the answer can be traced to the step that produced it." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "The record stays one line until the person wants more." },
+      ],
+      related: [
+        { id: "stream-of-thought", name: "Stream of Thought", summary: "The same steps while they happen; this record is what remains." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
+        { id: "disclosure-gradient", name: "Disclosure Gradient", summary: "Leads with the result and reveals the full trace as a person asks for more." },
+        { id: "decision-record", name: "Decision Record", summary: "Records why the agent chose an action as it commits, so people can review the reason later." },
+        { id: "lineage-view", name: "Lineage View", summary: "Shows what claims, artifacts and decisions depend on a given agent output." },
+      ],
+    },
+  },
+  // Presence Boundary shows Permission Mode (30 Nov): the user narrowed the pattern to the permission
+  // mode alone, as Claude Code and Codex show it, and renamed it Permission Mode on the HAX
+  // Components board. Its live activity line moved to Stream of Thought and its permission ask to
+  // Pre-Action Handshake. components/hax/v6/permission-mode; the page text follows the board spec.
+  "presence-boundary": {
+    kit: 0,
+    page: {
+      summary: "Shows which permission mode the agent is working in, meaning what it may do without asking, and lets a person switch modes at any time.",
+      solves: [
+        "A person can decide how much the agent may do on its own before it starts, and change that mid-task. The current mode is always in view, so they know whether the agent will stop and ask or just act.",
+      ],
+      steps: [
+        { n: "01", title: "Show the mode", text: "Keep the current mode in view next to where the person types, named for what the agent may read and change without asking." },
+        { n: "02", title: "Switch", text: "Let the person change the mode with one control at any moment, even mid-task. The new mode applies from the agent's next action." },
+        { n: "03", title: "Guard the open end", text: "Keep the mode that skips every check out of the menu until it is turned on, and say plainly what it allows. Some actions still ask in every mode." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sets one agent's mode and sees it while the agent works." },
+        { label: "Many agents only", marker: "", applies: true, note: "Peer agents or an orchestrator receive each agent's mode as data, so none acts beyond it." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees each agent's mode and can change one without changing the others." },
+        { label: "Many agents + many people", marker: "", applies: true, note: "The team sees each agent's mode and who last changed it." },
+      ],
+    },
+  },
+  // Inline Rationale, Structured Finding and Source Attribution in shadcn/ui, built in code from how
+  // Claude, Claude Code, ElevenLabs and Lovable show them (27 Nov): components/hax/v6/{rationale,
+  // finding,attribution}. Their states and variations switch from a side panel
+  // (patterns/LiveStage.tsx). They keep the catalog's page text. 
+  // Inline Rationale, rebuilt 1 Dec from how Claude, Codex and ChatGPT explain one result (research on
+  // the HAX Components board): components/hax/v6/rationale. The page text follows the board's spec.
+  "inline-rationale": {
+    kit: 0,
+    page: {
+      summary: "Says why the agent produced a result, flagged something or blocked an action, folded right beside it, with how it checked, so a person can judge the reason on the spot and push back.",
+      solves: [
+        "An agent's result is only as good as the reason behind it, and a person decides whether to trust it at the moment they read it. A long reasoning trace is too much at that moment, and no reason at all leaves the person guessing.",
+        "Inline Rationale gives one result its own reason: a folded line beside it that opens to a sentence or two and to what the agent checked. The person can say the reason helped or didn't, correct it, or, when the agent was stopped, allow the action once.",
+      ],
+      steps: [
+        { n: "01", title: "Attach it to one thing", text: "A rationale belongs to one result, finding or blocked action, never to the whole answer." },
+        { n: "02", title: "Fold it", text: "One line names what it explains (\"Why this was flagged\", \"Why it was blocked\"). It stays closed until opened, and appears only when the reasoning was recorded; otherwise the result says no reason was recorded." },
+        { n: "03", title: "Give the reason and the checks", text: "One or two sentences, then what the agent checked, each with its file, test or rule. No confidence number unless the agent reports one." },
+        { n: "04", title: "Answer it there", text: "Mark the reason useful or not, correct it, or, for a blocked action, allow it once. A correction goes back to the agent, which answers beside the same result." },
+        { n: "05", title: "Keep it with the result", text: "The reason, and any correction, stays where the result is. The full trace is in Activity Record." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person reads why beside the result, marks it useful or not, corrects it, or allows a blocked action once." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "Each finding from each agent carries its own reason, and the person answers them one at a time." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "it delivers a result, flags an issue, or is blocked from an action", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person using it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to judge the reason, correct it, or allow the action once", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent delivers a result that rests on a choice the person may question", "A review flags an issue in the person's work", "An action is blocked by a rule or a reviewing agent", "The person opens the reason, or answers it"]}, {"title": "What the agent does", "text": "It gives one result one reason, folded beside it, with what it checked and where. It shows the reason only when it was recorded, says so when it wasn't, and never adds a confidence number it didn't measure. When corrected, it answers beside the same result: it changes the result and the reason, or keeps them and shows why."}, {"title": "What the receiver can do", "text": "Open the reason, mark it useful or not, correct it or reply, resolve the finding, or allow a blocked action once."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The reason for a result sits beside that result, folded to one line until the person wants it." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Each reason names what was checked, so the person can check it too." },
+      ],
+      related: [
+        { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
+        { id: "structured-finding", name: "Structured Finding", summary: "The finding, with its severity, that a reason is attached to." },
+        { id: "activity-record", name: "Activity Record", summary: "The full record of the work; the rationale is one reason from it." },
+        { id: "review-as-dialogue", name: "Review as Dialogue", summary: "A correction goes back to the agent, which answers in the same place." },
+        { id: "decision-record", name: "Decision Record", summary: "Records why the agent chose an action as it commits, so people can review the reason later." },
+      ],
+    },
+  },
+  // Structured Finding, rebuilt 1 Dec from how Claude, Codex and ChatGPT report findings (research on
+  // the HAX Components board): components/hax/v6/finding. The page text follows the board's spec.
+  "structured-finding": {
+    kit: 0,
+    places: ["Chat", "Shared UI"],
+    page: {
+      summary: "Presents what an agent found as a ranked list of findings, each with its severity, where it is, whether it was verified, and the evidence behind it, so a person can fix it, dismiss it with a reason, or check it.",
+      solves: [
+        "When an agent reviews code, scans for vulnerabilities or investigates a problem, its answer is a set of separate problems, not one conclusion. As a paragraph, the person has to dig out which problems matter, where each one is and whether the agent actually checked it.",
+        "Structured Finding lists them most severe first. Each finding is one line: its severity, a one-sentence claim and its location. It opens to what happens, the evidence and how to fix it, and the person answers each one: fix it, dismiss it with a reason, or leave it open.",
+      ],
+      steps: [
+        { n: "01", title: "List the findings, most severe first", text: "A header counts them by severity. Each finding is one line: severity, a one-sentence claim, and its file and line. No findings is said plainly." },
+        { n: "02", title: "Show how sure the agent is", text: "Each finding says whether it was verified (reproduced or confirmed) or still needs review, apart from its severity." },
+        { n: "03", title: "Open as far as needed", text: "A finding opens to what happens, the evidence by file and line, and how to fix it." },
+        { n: "04", title: "Answer each finding", text: "Fix it, dismiss it with a reason (false positive, accepted risk, duplicate or another) and a note, or leave it open. A dismissed finding can be reopened." },
+        { n: "05", title: "Report the outcome", text: "After a fix, the list is reported again, with each finding marked fixed, skipped (and why) or no change needed." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person reads the list under the agent's answer, opens the findings that matter, and fixes or dismisses each one." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "Findings from several agents, such as a code review and a security scan, land in one list ranked by severity, each saying which agent found it." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a review, scan or investigation finishes", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to fix, dismiss or check each finding", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A code review or security scan finishes", "An investigation finds more than one problem", "The person fixes or dismisses a finding, and the list updates", "The agent rechecks findings after a change and reports each outcome"]}, {"title": "What the agent does", "text": "It lists each problem as its own finding, most severe first, with its location, whether it was verified, and the evidence. It keeps severity and verification apart, reports nothing it can't point to in the code, and after a fix reports each finding as fixed, skipped or no change needed."}, {"title": "What the receiver can do", "text": "Open a finding, fix it, dismiss it with a reason and a note, reopen a dismissed finding, or ask for the findings to be fixed together."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each problem is its own finding, ranked, so the most severe one is read first." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every finding names the file and lines it rests on, and keeps its status." },
+      ],
+      related: [
+        { id: "inline-rationale", name: "Inline Rationale", summary: "Why one finding was flagged, folded under it." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
+        { id: "certainty-boundary", name: "Certainty Boundary", summary: "Shows which workflow steps follow fixed rules and which rely on agent judgment or generated content." },
+        { id: "activity-record", name: "Activity Record", summary: "The full record of the work that produced the findings." },
+      ],
+    },
+  },
+  // Source Attribution, rebuilt 1 Dec from how Claude, Codex and ChatGPT cite sources (research on the
+  // HAX Components board): components/hax/v6/attribution. The page text follows the board's spec.
+  "source-attribution": {
+    kit: 0,
+    page: {
+      summary: "Puts a citation right after each claim that rests on a source, opens it to the exact passage it rests on, and lists every source used, so a person or another agent can check the claim before relying on it.",
+      solves: [
+        "An agent's answer mixes what it read with what it concluded, and a person can't tell which is which. A list of links under the answer doesn't say which sentence each link supports, and a link alone doesn't show the passage.",
+        "Source Attribution puts a citation right after the claim it supports. The citation opens to the source and the exact passage, so the person can see whether it really says that. Every source used is also listed in one place, apart from results the agent found but didn't cite, and a source that can no longer be opened says so.",
+      ],
+      steps: [
+        { n: "01", title: "Cite each claim where it is made", text: "A citation follows the sentence or part of a sentence it supports, named by its source. Two sources on one claim read \"+1\"." },
+        { n: "02", title: "Open to the passage", text: "A citation opens to the source's name, where it is, and the exact passage the claim rests on, with a link to the source itself." },
+        { n: "03", title: "List every source in one place", text: "One control under the answer lists the sources cited, apart from other results the agent found but didn't use." },
+        { n: "04", title: "Say when a source can't be opened", text: "A removed page, a file that changed or a source the reader can't access is still listed, with the reason." },
+        { n: "05", title: "Pass it on with the claim", text: "Another agent receives each claim with its citations as data: the cited text and its location in the source, so it can check the claim before using it." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person opens a citation to see the passage behind a claim, and opens the full list to see everything the agent read." },
+        { label: "Many agents only", marker: "", applies: true, note: "A receiving agent gets each claim with its cited text and location, checks the quote against the source, and leaves out claims with no citation." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees which agent cited what, and checks the claims they rely on." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a claim rests on something the agent read, searched or ran", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to open the source and check that it supports the claim", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent answers from web search, documents, files or command output", "A person opens a citation or the list of sources", "An agent passes a claim to another agent", "A cited source can no longer be opened"]}, {"title": "What the agent does", "text": "It cites each claim right after it, with the passage it rests on, and lists every source it used apart from what it found but didn't use. It never cites a source for something the source doesn't say, leaves its own conclusions uncited, and says when a source can't be opened."}, {"title": "What the receiver can do", "text": "Open a citation to read the passage, follow it to the source, open the list of every source, or, as an agent, check the cited text against the source and drop claims with no citation."}]},
+      principles: [
+        { role: "Primary", name: "Traceability", slug: "traceability", why: "Every sourced claim leads to the exact passage it rests on." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "The citation sits on the claim it supports, so the reader knows which source backs which sentence." },
+      ],
+      related: [
+        { id: "inline-rationale", name: "Inline Rationale", summary: "Why the agent concluded something, where this pattern says what it read." },
+        { id: "structured-finding", name: "Structured Finding", summary: "Findings whose evidence is a set of citations." },
+        { id: "activity-record", name: "Activity Record", summary: "The record of everything the agent read and ran." },
+        { id: "certainty-boundary", name: "Certainty Boundary", summary: "Shows which workflow steps follow fixed rules and which rely on agent judgment or generated content." },
+      ],
+    },
+  },
+  // Collecting Feedback, a general pattern, in shadcn/ui (27 Nov): components/hax/v6/feedback. Only
+  // the preview changes: it shows in place of the draft's renderer, and the page keeps the catalog's
+  // sections and text.
+  "collecting-feedback": { kit: 0 },
+  // The remaining behavior patterns in shadcn/ui (27 Nov), each converted from its shadcn draft
+  // (public/hax/v6/patterns/authored/<id>/0-*): the draft's layout and copy, built from the repo's
+  // shadcn parts, with its states in the side panel. They keep the catalog's page text.
+  // Pre-Action Handshake and Stream of Thought were rebuilt on 30 Nov from the AI UX Pattern file
+  // the user picked; since the Presence Boundary split they also hold its permission ask and its
+  // live activity line, so their steps follow the merged specs on the HAX Components board.
+  "pre-action-handshake": {
+    kit: 0,
+    page: {
+      solves: [
+        "A person can control what happens next before the agent changes an external system. The context, available actions, and consequences stay visible together so they can make an informed choice and authorize only the action they intend.",
+        "When the ask is about an everyday action, such as running tests or editing a file, they can allow it once, for the task or from now on, so the same safe action isn't asked about again and again.",
+      ],
+      steps: [
+        { n: "01", title: "Present the actions", text: "Explain the context and show one proposal, a plan or the available actions, with their consequences. For one concrete action, show exactly what will run: the tool, the command or file, and a one-line description." },
+        { n: "02", title: "Choose and authorize", text: "Let the person review or select an action, then authorize it (once, for this task, or always for this exact kind of action), correct the plan, decline, or defer. Any answer can carry a short note to steer the agent." },
+        { n: "03", title: "Apply the decision", text: "Perform only the authorized action; keep declined or deferred work stopped and ask again if the proposal changes. Save a longer answer as a rule, with its scope, that the person can see and remove later." },
+      ],
+    },
+  },
+  "stream-of-thought": {
+    kit: 0,
+    page: {
+      solves: [
+        "A person can follow the agent's reasoning and actions as they happen (what it reads, changes, runs or searches, each with its result) and interrupt before the wrong conclusion lands or a wrong change is made. Stopping keeps the work done so far.",
+        "Useful when the task has several steps and the agent's path is not obvious.",
+      ],
+      steps: [
+        { n: "01", title: "Begin", text: "Open a stream marked as ongoing when the task starts, with one live line that says what the agent is doing now (\"Running npm test\"), how long it has run and how to stop it." },
+        { n: "02", title: "Reveal", text: "Add each step as it happens, keeping earlier steps visible: a thought, or an action with its result once the result is in (\"3 tests failed\"). Repeated steps fold together and open for details." },
+        { n: "03", title: "Yield", text: "Pause on interrupt or acknowledge a redirect, then continue from the new point. Stopping keeps the work done so far, and a long command can move to the background while the conversation goes on." },
+      ],
+    },
+  },
+  "follow-up": { kit: 0 },
+  "agent-memory": { kit: 0 },
+  "task-creation": { kit: 0 },
+  "task-assignment": { kit: 0 },
+  // Deferred Detail, rebuilt 1 Dec from how Claude, Codex and ChatGPT plan work and ask for decisions
+  // (research on the HAX Components board): components/hax/v6/deferred-detail. The page text follows
+  // the board's spec.
+  "deferred-detail": {
+    kit: 0,
+    page: {
+      summary: "Shows which decisions the agent made now, which it is leaving until evidence arrives, and which are the person's to make, with why each waits and what unlocks it, so work can start before everything is known.",
+      solves: [
+        "An agent given a real task meets decisions it can't make well yet: some need evidence the work hasn't produced, and some belong to the person. If it decides them all up front, it guesses. If it asks about all of them up front, the person answers questions they can't judge yet.",
+        "Deferred Detail splits them in the plan: decided now, with the reason; deferred, with what the agent assumes meanwhile and the step that will settle it; and the person's call, asked when it's needed. As the work produces evidence, deferred decisions are settled and shown with that evidence, and a question the person leaves unanswered becomes a stated assumption, asked again before it matters.",
+      ],
+      steps: [
+        { n: "01", title: "Split the decisions in the plan", text: "Each decision is decided now (with the reason), deferred (with the step that will settle it and what the agent assumes meanwhile) or the person's call (with when it's needed)." },
+        { n: "02", title: "Approve the plan", text: "The person approves the plan, or keeps planning, before the agent changes anything." },
+        { n: "03", title: "Settle deferred decisions with evidence", text: "When a step produces the evidence, the agent decides and shows the evidence beside the decision." },
+        { n: "04", title: "Ask when it's needed", text: "The person's call is asked as a multiple-choice question when the work reaches it, recommended option first, with room for their own answer." },
+        { n: "05", title: "Carry on without an answer", text: "If nobody answers, the agent goes on under a stated assumption and asks again before the decision matters." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees what the agent decided, what it is leaving until evidence arrives, and the one call that is theirs." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees each session's open decisions, grouped by what each waits on, and answers the ones that are theirs." },
+        { label: "Many agents + many people", marker: "", applies: true, note: "Each decision names who it waits on, so the right person answers it." },
+      ],
+      spec: [{"t": "When "}, {"t": "a plan is made, a step produces evidence, or the work reaches a decision that isn't the agent's", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "signals", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to approve the plan, answer their call, or let the agent go on under its assumption", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent writes a plan and splits its decisions", "A step produces the evidence a deferred decision was waiting for", "The work reaches a decision that is the person's", "A question goes unanswered and the agent goes on under an assumption"]}, {"title": "What the agent does", "text": "It decides what it can with the reason, defers what needs evidence and names the step that will settle it, and asks the person only for what is theirs, when it is needed. It never presents an assumption as a decision, shows the evidence when it settles a deferred decision, and asks again before an assumption would matter."}, {"title": "What the receiver can do", "text": "Approve the plan or keep planning, see why a decision waits and what unlocks it, answer a question or give their own answer, or leave it and let the agent go on under its stated assumption."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "The person's calls stay theirs, asked when they matter, and the agent never decides them by default." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each decision says whether it is made, waiting on evidence or waiting on the person, and why." },
+      ],
+      related: [
+        { id: "activity-record", name: "Activity Record", summary: "Keeps the lasting record of an agent's work, including who decided what." },
+        { id: "assumption-surface", name: "Assumption Surface", summary: "What the agent assumes while it waits." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "The approval before the agent acts." },
+        { id: "follow-up", name: "Follow Up", summary: "What still needs the person." },
+      ],
+    },
+  },
+  // Certainty Boundary, rebuilt 1 Dec from how Claude Code and Codex separate enforced rules from
+  // instructions (research on the HAX Components board): components/hax/v6/certainty-boundary. The
+  // page text follows the board's spec; Chat joins the draft's two places.
+  "certainty-boundary": {
+    kit: 0,
+    places: ["Chat", "Settings panel", "State signal"],
+    page: {
+      summary: "Shows which steps of an agent's work always run the same way because the tool enforces them, which the agent decides, and which it generates, so a person knows what is guaranteed, what to review, and how to make a step certain.",
+      solves: [
+        "People write instructions for agents (\"run the tests before you finish\") and assume they always happen. They don't: an instruction file is read by the model, which usually follows it but isn't forced to. Only what the tool itself runs (a hook, a permission rule, a sandbox rule) happens every time.",
+        "Certainty Boundary marks every step with how it runs: always runs, because the tool enforces it; the agent decides, from an instruction or its own judgment; or generated, so it varies from run to run and needs review. A step that must always happen can be moved across the line, from an instruction to a rule.",
+      ],
+      steps: [
+        { n: "01", title: "Mark each step by how it runs", text: "Always runs (a hook, permission rule or sandbox rule), the agent decides (from an instruction file or its judgment), or generated (output that varies and needs review)." },
+        { n: "02", title: "Show where each step is set", text: "A step opens to the file and line that sets it, what is guaranteed, and where a person reviews." },
+        { n: "03", title: "Split the run the same way", text: "In the run, each line says whether a rule, the agent or the model produced it, and the summary says what was guaranteed and what to review." },
+        { n: "04", title: "Move a step across the line", text: "A step that must always happen can be turned from an instruction into a rule, and the workflow shows the change." },
+        { n: "05", title: "Pass the boundary on", text: "Another agent or tool receives each step's kind, source and review point as data." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees which steps are guaranteed, which depend on the agent, and which to review, and turns a must-happen instruction into a rule." },
+        { label: "Many agents only", marker: "", applies: true, note: "A receiving agent gets each step's kind and review point, and doesn't treat generated output as checked." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees which agent's steps are enforced and which hand over generated work for review." },
+        { label: "Many agents + many people", marker: "", applies: true, note: "The team shares one set of rules, and sees who reviews each generated step." },
+      ],
+      spec: [{"t": "When "}, {"t": "a workflow is set up, a run reaches a step, or a step's kind changes", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the settings panel", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to review generated steps, or turn an instruction into a rule", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A workflow, hook, rule or instruction file is set up or changed", "A run reaches a step that a rule enforces, the agent decides or the model generates", "A run ends and its summary separates what was guaranteed from what to review", "A person turns an instruction into a rule"]}, {"title": "What the agent does", "text": "It declares how each step runs and where it is set, marks each line of a run the same way, and never presents an instruction it followed as a guarantee. Generated work is marked for review, and a step's kind changes only when its rule or instruction changes."}, {"title": "What the receiver can do", "text": "Open a step to see where it is set and what it guarantees, review generated work at its review point, turn an instruction into a rule, or read the same boundary as data."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each step says whether it is enforced, decided by the agent or generated." },
+        { role: "Also supports", name: "Control", slug: "control", why: "A person can make a must-happen step certain by turning it into a rule." },
+      ],
+      related: [
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows an agent's capabilities, limits, alerts, and connection status so people know what it can do before using it." },
+        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets a separate autonomy level for each workflow area, matching authority to risk." },
+        { id: "structured-finding", name: "Structured Finding", summary: "Generated work flagged for review." },
+        { id: "activity-record", name: "Activity Record", summary: "The run, line by line." },
+      ],
+    },
+  },
+  "details-dashboard": { kit: 0 },
+  "capability-manifest": { kit: 0 },
+  "credential-boundary": { kit: 0 },
+  "assumption-surface": { kit: 0 },
+  "convergence-point": { kit: 0 },
+  "review-as-dialogue": { kit: 0 },
+  "concurrent-workspace-awareness": { kit: 0 },
+  "shared-cognitive-state": { kit: 0 },
+  "priority-ranking": { kit: 0 },
+  "subtask-generation": { kit: 0 },
+  "disclosure-gradient": { kit: 0 },
+  "lineage-view": { kit: 0 },
+  "co-editing-surface": { kit: 0 },
+  "workshop-card": { kit: 0 },
+  "decision-record": { kit: 0 },
+  "authority-gradient": { kit: 0 },
+  "memory-commitment-review": { kit: 0 },
+};
