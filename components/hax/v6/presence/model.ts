@@ -1,308 +1,260 @@
-// Presence Boundary's state model: one source for every surface (Chat, Shared UI, State
-// signal). Pure and React-free, so the rules below hold wherever it is used:
-//   - a paused, pausing or disconnected agent starts no new simulated action (tick ignores it)
-//   - narrowing changes what later ticks read
-//   - more access needs an explicit approval; rejecting keeps the boundary as it was
-//   - a one-time action approval never changes the boundary
-//   - a scope change is shown as applied only after it is confirmed; a failed one keeps the old
-//     boundary and is logged as failed
-//   - every change is logged with who made it, when, and how it ended
-//   - every action names its agent, so controls only change that agent
-// Everything here is simulated with deterministic data. Nothing connects to real infrastructure.
+// Presence Boundary's state model: pure, with no React. It follows the pattern's v6 description
+// (components/hax/v6/patterns/data.json), the way Claude, Claude Code and Codex show an agent at work
+// between chat turns:
+//   1. Update activity: each move between idle, observing, working, waiting and acting, as one short
+//      activity line ("Reading…", "Searching…", "Opening…", "Changing…").
+//   2. Expose the boundary: what the agent may look at, kept apart from what it may change, and
+//      whether it asks first (its mode: Read only, Ask before acting, Act without asking).
+//   3. Apply a decision: stop or resume it right on the line, narrow its mode, or explicitly widen it,
+//      then show the resulting state and boundary.
+// One model drives Chat, Shared UI and the State signal. The data is simulated and deterministic.
 
-export type AgentId = "rollback" | "triage" | "telemetry";
-export type Activity = "working" | "observing" | "waiting";
-export type Status = Activity | "pausing" | "paused";
-/** What the agent may do. `brief` is the compact view's three-part summary of the same scope. */
-export type Scope = {
-  canRead: string[]; canChange: string[]; needsApproval: string[]; expires: string;
-  brief: { read: string; change: string; approval: string };
-  narrowed?: boolean; widened?: boolean;
+export type State = "idle" | "observing" | "working" | "waiting" | "acting";
+/** The five states, plus stopped: the person paused it, so nothing new starts. */
+export type Phase = State | "stopped";
+export type Kind = "think" | "read" | "search" | "tool" | "browse" | "edit" | "run";
+export type Mode = "read" | "ask" | "auto";
+
+export type Step = {
+  kind: Kind;
+  /** The activity line while it runs. */
+  text: string;
+  /** The boundary item it uses, e.g. "logs" or "config". */
+  uses?: string;
+  secs: number;
+  /** For a change: what the person is asked to allow, and a short name for the record. */
+  ask?: string;
+  what?: string;
 };
-export type Outcome = "confirmed" | "pending" | "rejected" | "failed" | "approved once" | "declined" | "done";
-export type LogEntry = { id: number; at: string; actor: string; change: string; outcome: Outcome };
-export type Pending =
-  | { kind: "access"; by: "agent" | "person"; reason: string; before: Scope; after: Scope }
-  | { kind: "action"; action: string; detail: string; diff: string[] };
-export type Update =
-  | { state: "idle" }
-  | { state: "applying"; change: "narrow" | "widen"; next: Scope; label: string }
-  | { state: "failed"; change: "narrow" | "widen"; label: string; reason: string };
+/** What it may look at, what it may change, and the change in words ("change … and restart it"). */
+export type Scope = { looks: string[]; changes: string[]; does?: string };
+export type Change = { by: string; text: string; at: number };
 
+export type AgentId = "checkout" | "metrics" | "release";
 export type Agent = {
   id: AgentId;
   name: string;
-  initials: string;
-  task: string;
-  status: Status;
-  resumeTo: Activity; // what it goes back to after a pause
-  narrowTo?: { read: string; brief: string }; // what "Narrow" limits its reading to, when it can be narrowed
-  widenTo?: Omit<Scope, "canRead" | "narrowed" | "widened" | "brief"> & { brief: Omit<Scope["brief"], "read"> }; // what "Widen" adds, when it can be widened
-  activity: string;
-  step: number;
-  connected: boolean;
-  lastSeen: string;
   scope: Scope;
-  pending: Pending | null;
-  update: Update;
-  failNext: boolean; // demo switch: the next scope change fails
-  log: LogEntry[];
-  actions: number; // simulated actions started so far
+  script: Step[];
+  /** Watching agents loop their steps and never finish. */
+  loop?: boolean;
+  /** The step it is on; script.length means it has finished. */
+  step: number;
+  /** When the current step started (a simulated second). */
+  started: number;
+  mode: Mode;
+  stopped: { by: string; at: number } | null;
+  /** Waiting for the person: a change in Ask before acting, or a change it may not make in Read only. */
+  pending: "ask" | "blocked" | null;
+  /** The person allowed the current change once. */
+  allowed: boolean;
+  /** A wider mode picked from the menu, waiting for an explicit yes. */
+  confirm: Mode | null;
+  /** The change the person turned down; it finished without making it or anything after it. */
+  denied: string | null;
+  /** Seconds of work so far, without stops and waits. */
+  elapsed: number;
+  /** Who stopped, resumed, narrowed or widened it, newest first. */
+  changes: Change[];
 };
+export type World = { sec: number; agents: Record<AgentId, Agent> };
 
-export type World = { minute: number; seq: number; agents: Record<AgentId, Agent> };
-
-export type Action =
-  | { type: "tick" }
-  | { type: "load"; world: World }
-  | { type: "reset" }
-  | { type: "pause"; agent: AgentId }
-  | { type: "pausingDone"; agent: AgentId }
-  | { type: "resume"; agent: AgentId }
-  | { type: "narrow"; agent: AgentId }
-  | { type: "widen"; agent: AgentId }
-  | { type: "agentAsksAccess"; agent: AgentId }
-  | { type: "approveAccess"; agent: AgentId }
-  | { type: "rejectAccess"; agent: AgentId }
-  | { type: "updateResult"; agent: AgentId }
-  | { type: "retryUpdate"; agent: AgentId }
-  | { type: "dismissFailure"; agent: AgentId }
-  | { type: "agentAsksAction"; agent: AgentId }
-  | { type: "approveOnce"; agent: AgentId }
-  | { type: "declineAction"; agent: AgentId }
-  | { type: "disconnect"; agent: AgentId }
-  | { type: "reconnect"; agent: AgentId }
-  | { type: "setFailNext"; agent: AgentId; on: boolean };
-
-export const ROUTER = "edge-router-7";
-const DRAFTS = "Create and edit rollback drafts";
-const APPLY_ONE = `Apply configuration to ${ROUTER}`;
-
-export const clock = (minute: number) => `${14 + Math.floor(minute / 60)}:${String(minute % 60).padStart(2, "0")}`;
-export const narrowed = (s: Scope) => !!s.narrowed;
-export const widened = (s: Scope) => !!s.widened;
-
-/** One-line access summary for the compact view: read · change · approval. */
-export const summary = (s: Scope) => s.brief;
-
-// What each agent does on a tick, depending on what it may read.
-const SCRIPTS: Record<AgentId, (s: Scope) => string[]> = {
-  rollback: (s) => narrowed(s)
-    ? [`Reading telemetry from ${ROUTER}`, `Comparing ${ROUTER}'s config with release 2026.11.26-2`, `Drafting a rollback plan for ${ROUTER}`, "Saving the draft plan"]
-    : ["Reading telemetry from 42 routers", "Comparing configs with release 2026.11.26-2", `Drafting a rollback plan for ${ROUTER}`, "Saving the draft plan"],
-  triage: () => ["Watching alerts on the edge fleet", "Grouping 3 related alerts", "Watching alerts on the edge fleet"],
-  telemetry: () => ["Waiting for the next sample window", "Collecting a 1-minute sample", "Waiting for the next sample window"],
+export const MODES: Record<Mode, { label: string; menu: string }> = {
+  read: { label: "Read only", menu: "Looks only. Changes nothing." },
+  ask: { label: "Ask before acting", menu: "Asks you before each change." },
+  auto: { label: "Act without asking", menu: "Makes changes on its own." },
 };
+const RANK: Record<Mode, number> = { read: 0, ask: 1, auto: 2 };
+export const MODE_ORDER: Mode[] = ["read", "ask", "auto"];
 
-const base = (id: AgentId, name: string, initials: string, task: string, status: Activity, scope: Scope, log: LogEntry[]): Agent => ({
-  id, name, initials, task, status, resumeTo: status, activity: SCRIPTS[id](scope)[0], step: 0, connected: true, lastSeen: clock(9),
-  scope, pending: null, update: { state: "idle" }, failNext: false, log, actions: 0,
-});
+const STATE_OF: Record<Kind, State> = { think: "working", read: "observing", search: "observing", tool: "observing", browse: "observing", edit: "acting", run: "acting" };
+const acts = (s: Step) => STATE_OF[s.kind] === "acting";
+
+// The checkout agent: the incident from the other v6 previews (INC-4821, checkout-api, release 2.18.5).
+const CHECKOUT: Step[] = [
+  { kind: "think", text: "Working out what changed in 2.18.5", secs: 3 },
+  { kind: "read", text: "Reading the 2.18.5 release notes", uses: "release notes", secs: 3 },
+  { kind: "search", text: "Searching checkout-api logs for 5xx errors", uses: "logs", secs: 3 },
+  { kind: "tool", text: "Checking the checkout error rate in metrics", uses: "metrics", secs: 3 },
+  { kind: "browse", text: "Opening the checkout page to try a test order", uses: "checkout page", secs: 3 },
+  { kind: "think", text: "Matching the failed orders to the new 2s payment timeout", secs: 3 },
+  { kind: "edit", text: "Changing payment_timeout from 2s to 5s in checkout-api config", uses: "config", secs: 3, ask: "Change payment_timeout from 2s to 5s in checkout-api config.", what: "the timeout change" },
+  { kind: "run", text: "Restarting checkout-api to load the new timeout", uses: "restarts", secs: 3, ask: "Restart checkout-api to load the new timeout. Checkout pauses for about 20 seconds.", what: "the restart" },
+  { kind: "tool", text: "Watching the error rate after the restart", uses: "metrics", secs: 3 },
+];
+
+const METRICS: Step[] = [
+  { kind: "tool", text: "Watching the checkout error rate, now 4.1%", uses: "metrics", secs: 4 },
+  { kind: "read", text: "Reading checkout latency by region", uses: "metrics", secs: 3 },
+  { kind: "think", text: "Checking whether EU and US fail the same way", secs: 3 },
+];
+
+const RELEASE: Step[] = [
+  { kind: "think", text: "Planning release 2.18.6 with the old timeout", secs: 3 },
+  { kind: "edit", text: "Reverting the timeout change on the release branch", uses: "release branch", secs: 3, ask: "Revert the timeout change on the release branch.", what: "the revert" },
+  { kind: "run", text: "Starting the 2.18.6 build", uses: "builds", secs: 3, ask: "Start the 2.18.6 build.", what: "the build" },
+];
+
+function agent(id: AgentId, name: string, scope: Scope, script: Step[], mode: Mode, extra: Partial<Agent> = {}): Agent {
+  return { id, name, scope, script, mode, step: 0, started: 0, stopped: null, pending: null, allowed: false, confirm: null, denied: null, elapsed: 0, changes: [], ...extra };
+}
 
 export function initialWorld(): World {
-  const scope: Scope = {
-    canRead: ["Telemetry from 42 edge routers (read-only)"], canChange: [DRAFTS], needsApproval: ["Applying configuration to any router"], expires: "Until this task ends (18:30)",
-    brief: { read: "Reads telemetry from 42 routers", change: "Creates drafts", approval: "Applying changes needs approval" },
-  };
   return {
-    minute: 9,
-    seq: 4,
+    sec: 0,
     agents: {
-      rollback: {
-        ...base("rollback", "Rollback agent", "RA", `Network ops · ${ROUTER} rollback`, "working", scope, [
-          { id: 1, at: clock(2), actor: "You", change: "set the initial boundary", outcome: "confirmed" },
-          { id: 2, at: clock(5), actor: "Rollback agent", change: "started the rollback task", outcome: "done" },
-        ]),
-        activity: `Drafting a rollback plan for ${ROUTER}`, step: 2, actions: 2,
-        narrowTo: { read: `Telemetry from ${ROUTER} only (read-only)`, brief: `Reads ${ROUTER} only` },
-        widenTo: {
-          canChange: [DRAFTS, APPLY_ONE], needsApproval: [`Applying configuration to any router except ${ROUTER}`], expires: "60 minutes, then reverts (19:16)",
-          brief: { change: `Creates drafts, applies config to ${ROUTER}`, approval: "Other routers need approval" },
-        },
-      },
-      triage: {
-        ...base("triage", "Triage agent", "TA", "Network ops · alert triage", "observing", {
-          canRead: ["Alerts from the edge fleet (read-only)"], canChange: ["Alert labels"], needsApproval: ["Closing or muting alerts"], expires: "Ongoing",
-          brief: { read: "Reads alerts from the edge fleet", change: "Labels alerts", approval: "Closing alerts needs approval" },
-        }, [{ id: 3, at: clock(1), actor: "Ops lead", change: "set the initial boundary", outcome: "confirmed" }]),
-        narrowTo: { read: `Alerts from ${ROUTER} only (read-only)`, brief: `Reads ${ROUTER} alerts only` },
-      },
-      telemetry: {
-        ...base("telemetry", "Telemetry agent", "TE", "Network ops · fleet telemetry", "waiting", {
-          canRead: ["Telemetry from 42 edge routers (read-only)"], canChange: ["Its own sample store"], needsApproval: ["Changing sample rates"], expires: "Ongoing",
-          brief: { read: "Reads telemetry from 42 routers", change: "Writes its own samples", approval: "Sample-rate changes need approval" },
-        }, [{ id: 4, at: clock(1), actor: "Ops lead", change: "set the initial boundary", outcome: "confirmed" }]),
-        narrowTo: { read: `Telemetry from ${ROUTER} only (read-only)`, brief: `Reads ${ROUTER} only` },
-      },
+      checkout: agent("checkout", "Checkout agent", { looks: ["release notes", "logs", "metrics", "checkout page"], changes: ["config", "restarts"], does: "change checkout-api config and restart it" }, CHECKOUT, "ask"),
+      metrics: agent("metrics", "Metrics agent", { looks: ["metrics", "logs"], changes: [] }, METRICS, "read", { loop: true }),
+      // L4: another person stopped this one two minutes ago
+      release: agent("release", "Release agent", { looks: ["release branch", "build logs"], changes: ["release branch", "builds"], does: "change the release branch and start builds" }, RELEASE, "auto", {
+        stopped: { by: "On-call lead", at: -120 },
+        changes: [{ by: "On-call lead", text: "stopped it", at: -120 }],
+      }),
     },
   };
 }
 
-const log = (w: World, a: Agent, actor: string, change: string, outcome: Outcome): Agent => {
-  w.seq += 1;
-  const next = [...a.log, { id: w.seq, at: clock(w.minute), actor, change, outcome }];
-  // keep every change of state or permission; keep only the last 10 simulated steps
-  const steps = next.filter((e) => e.outcome === "done");
-  const drop = new Set(steps.slice(0, Math.max(0, steps.length - 10)).map((e) => e.id));
-  return { ...a, log: next.filter((e) => !drop.has(e.id)) };
-};
-// close the latest pending entry by this actor once its outcome is known, so nothing stays "pending"
-const settle = (a: Agent, actor: string, outcome: Outcome): Agent => {
-  const i = a.log.findLastIndex((e) => e.outcome === "pending" && e.actor === actor);
-  return i < 0 ? a : { ...a, log: a.log.map((e, k) => (k === i ? { ...e, outcome } : e)) };
-};
-// the boundary if the person approves more access: only for agents that can be widened
-const accessAfter = (a: Agent): Scope => ({ ...a.scope, ...a.widenTo!, brief: { ...a.scope.brief, ...a.widenTo!.brief }, widened: true });
-/** Can the agent start new actions right now? */
-export const running = (a: Agent) => a.connected && (a.status === "working" || a.status === "observing" || a.status === "waiting") && !a.pending;
-/** Can the person change this agent right now? Controls are off while it is disconnected. */
-export const reachable = (a: Agent) => a.connected;
+export const done = (a: Agent) => !a.loop && a.step >= a.script.length;
+export const current = (a: Agent): Step | undefined => a.script[a.step];
 
-export function reduce(prev: World, act: Action): World {
-  if (act.type === "reset") return initialWorld();
-  if (act.type === "load") return act.world;
-  const w: World = { ...prev, agents: { ...prev.agents } };
-  if (act.type === "tick") {
-    w.minute += 1;
-    for (const id of Object.keys(w.agents) as AgentId[]) {
-      let a = w.agents[id];
-      if (!running(a)) continue; // paused, pausing, disconnected or waiting on a decision: nothing new starts
-      const script = SCRIPTS[id](a.scope);
-      const step = (a.step + 1) % script.length;
-      a = { ...a, step, activity: script[step], actions: a.actions + 1, lastSeen: clock(w.minute) };
-      if (id === "rollback") a = log(w, a, a.name, script[step].charAt(0).toLowerCase() + script[step].slice(1), "done");
-      w.agents[id] = a;
-    }
-    return w;
-  }
-  const a0 = w.agents[act.agent];
-  if (!a0) return prev;
-  // a disconnected agent can't be reached: only reconnect works, and nothing pretends otherwise
-  if (!reachable(a0) && act.type !== "reconnect" && act.type !== "setFailNext" && act.type !== "updateResult") return prev;
-  let a = a0;
-  switch (act.type) {
-    case "pause":
-      if (a.status === "paused" || a.status === "pausing") return prev;
-      a = log(w, { ...a, status: "pausing", resumeTo: a.status as Activity }, "You", "asked it to pause", "pending");
-      break;
-    case "pausingDone":
-      if (a.status !== "pausing") return prev;
-      a = log(w, { ...settle(a, "You", "confirmed"), status: "paused", activity: "Paused. The current step finished and was saved." }, a.name, "paused, no new actions will start", "confirmed");
-      break;
+export function phase(a: Agent): Phase {
+  if (done(a)) return "idle";
+  if (a.pending) return "waiting";
+  if (a.stopped) return "stopped";
+  return STATE_OF[a.script[a.step].kind];
+}
+
+/** A change the agent may not make without the person, at the current step. When a wait ends,
+ *  the step's clock starts again, so the change itself still takes its time. */
+function gate(a: Agent, sec: number): Agent {
+  const s = current(a);
+  if (!s || a.stopped || !acts(s) || a.allowed || a.mode === "auto") return a.pending ? { ...a, pending: null, started: sec } : a;
+  return { ...a, pending: a.mode === "read" ? "blocked" : "ask" };
+}
+
+function start(a: Agent, step: number, sec: number): Agent {
+  const next = a.loop ? step % a.script.length : step;
+  return gate({ ...a, step: next, started: sec, allowed: false, pending: null }, sec);
+}
+
+function logged(a: Agent, text: string, sec: number, by = "You"): Agent {
+  return { ...a, changes: [{ by, text, at: sec }, ...a.changes].slice(0, 6) };
+}
+
+function tickAgent(a: Agent, sec: number): Agent {
+  if (done(a) || a.stopped || a.pending) return a;
+  const s = a.script[a.step];
+  const b = { ...a, elapsed: a.elapsed + 1 };
+  return sec - b.started >= s.secs ? start(b, b.step + 1, sec) : b;
+}
+
+export type Action =
+  | { type: "tick" }
+  | { type: "stop"; agent: AgentId }
+  | { type: "resume"; agent: AgentId }
+  | { type: "allow"; agent: AgentId }
+  | { type: "allowAlways"; agent: AgentId }
+  | { type: "deny"; agent: AgentId }
+  | { type: "pickMode"; agent: AgentId; mode: Mode }
+  | { type: "confirmMode"; agent: AgentId }
+  | { type: "cancelMode"; agent: AgentId }
+  | { type: "load"; world: World };
+
+function act(a: Agent, action: Exclude<Action, { type: "tick" } | { type: "load" }>, sec: number): Agent {
+  switch (action.type) {
+    case "stop":
+      return done(a) || a.stopped ? a : logged({ ...a, stopped: { by: "You", at: sec }, pending: null }, "stopped it", sec);
     case "resume":
-      if (a.status !== "paused") return prev;
-      a = log(w, { ...a, status: a.resumeTo, activity: SCRIPTS[a.id](a.scope)[a.step] }, "You", "resumed it with its current permissions", "confirmed");
-      break;
-    case "narrow":
-      if (!a.narrowTo || narrowed(a.scope) || a.update.state === "applying") return prev;
-      a = log(w, { ...a, update: { state: "applying", change: "narrow", label: `Narrowing to ${ROUTER}`, next: { ...a.scope, canRead: [a.narrowTo.read], brief: { ...a.scope.brief, read: a.narrowTo.brief }, narrowed: true } } }, "You", `narrowed reading to ${ROUTER}`, "pending");
-      break;
-    case "widen":
-      if (!a.widenTo || widened(a.scope) || a.pending) return prev;
-      a = { ...a, pending: { kind: "access", by: "person", reason: `You're widening what it can change. Approve to apply it.`, before: a.scope, after: accessAfter(a) } };
-      break;
-    case "agentAsksAccess":
-      if (!a.widenTo || widened(a.scope) || a.pending) return prev;
-      a = log(w, { ...a, pending: { kind: "access", by: "agent", reason: `To test the rollback, it needs to apply configuration to ${ROUTER} only.`, before: a.scope, after: accessAfter(a) } }, a.name, `asked for access to apply config to ${ROUTER}`, "pending");
-      break;
-    case "approveAccess": {
-      if (a.pending?.kind !== "access") return prev;
-      const next = a.pending.after;
-      a = log(w, { ...settle(a, a.name, "confirmed"), pending: null, update: { state: "applying", change: "widen", label: `Widening: apply config to ${ROUTER}`, next } }, "You", `approved access to apply config to ${ROUTER}`, "pending");
-      break;
+      return a.stopped ? gate(logged({ ...a, stopped: null, started: sec }, "resumed it", sec), sec) : a;
+    case "allow":
+      // this change only: the mode stays as it is, so the next change asks again
+      return a.pending ? logged({ ...a, pending: null, allowed: true, started: sec }, `allowed ${current(a)?.what ?? "the change"} once`, sec) : a;
+    case "allowAlways":
+      return a.pending ? logged({ ...a, mode: "auto", confirm: null, pending: null, allowed: true, started: sec }, `widened it to ${MODES.auto.label}`, sec) : a;
+    case "deny":
+      // it skips the change and everything that depends on it, and finishes without changing anything
+      return a.pending ? logged({ ...a, pending: null, denied: current(a)?.what ?? "the change", step: a.script.length, started: sec }, `turned down ${current(a)?.what ?? "the change"}`, sec) : a;
+    case "pickMode": {
+      if (action.mode === a.mode) return { ...a, confirm: null };
+      // narrowing applies at once; widening waits for an explicit yes
+      if (RANK[action.mode] > RANK[a.mode]) return { ...a, confirm: action.mode };
+      // Read only also takes back a change allowed once, if it hasn't finished
+      return gate(logged({ ...a, mode: action.mode, confirm: null, allowed: action.mode === "read" ? false : a.allowed }, `narrowed it to ${MODES[action.mode].label}`, sec), sec);
     }
-    case "rejectAccess":
-      if (a.pending?.kind !== "access") return prev;
-      a = log(w, { ...settle(a, a.name, "rejected"), pending: null }, "You", `rejected access to apply config to ${ROUTER}`, "rejected");
-      break;
-    case "updateResult": {
-      if (a.update.state !== "applying") return prev;
-      const u = a.update;
-      if (a.failNext || !a.connected) {
-        a = log(w, { ...settle(a, "You", "failed"), failNext: false, update: { state: "failed", change: u.change, label: u.label, reason: a.connected ? "The agent didn't confirm the change in time." : "The agent disconnected before confirming." } }, "System", `${u.label.charAt(0).toLowerCase() + u.label.slice(1)} didn't apply`, "failed");
-      } else {
-        const what = u.change === "narrow" ? `now reads ${ROUTER} only` : `can now apply config to ${ROUTER} for 60 minutes`;
-        a = log(w, { ...settle(a, "You", "confirmed"), scope: u.next, update: { state: "idle" }, activity: u.change === "narrow" ? SCRIPTS[a.id](u.next)[a.step] : a.activity }, a.name, what, "confirmed");
-      }
-      break;
-    }
-    case "retryUpdate": {
-      if (a.update.state !== "failed") return prev;
-      const change = a.update.change;
-      a = { ...a, update: { state: "idle" } };
-      w.agents[a.id] = a;
-      if (change === "narrow") return reduce(w, { type: "narrow", agent: a.id });
-      return reduce(w, { type: "widen", agent: a.id });
-    }
-    case "dismissFailure":
-      if (a.update.state !== "failed") return prev;
-      a = { ...a, update: { state: "idle" } };
-      break;
-    case "agentAsksAction":
-      if (a.pending) return prev;
-      a = log(w, { ...a, pending: { kind: "action", action: `Apply rollback config to ${ROUTER}`, detail: "Reverts release 2026.11.26-3 · affects 1 router", diff: ["- bgp.timers  10 30", "+ bgp.timers  5 15", "- release     2026.11.26-3", "+ release     2026.11.26-2"] } }, a.name, `asked to apply rollback config to ${ROUTER}`, "pending");
-      break;
-    case "approveOnce":
-      if (a.pending?.kind !== "action") return prev;
-      // one action, once: the boundary itself is untouched
-      a = log(w, { ...settle(a, a.name, "approved once"), pending: null, activity: `Applied rollback config to ${ROUTER} (approved once)`, actions: a.actions + 1 }, "You", `approved applying rollback config to ${ROUTER}, once`, "approved once");
-      break;
-    case "declineAction":
-      if (a.pending?.kind !== "action") return prev;
-      a = log(w, { ...settle(a, a.name, "declined"), pending: null }, "You", `declined applying rollback config to ${ROUTER}`, "declined");
-      break;
-    case "disconnect":
-      if (!a.connected) return prev;
-      a = log(w, { ...a, connected: false, lastSeen: clock(w.minute) }, "System", "lost connection to the agent", "failed");
-      break;
-    case "reconnect":
-      if (a.connected) return prev;
-      a = log(w, { ...a, connected: true, lastSeen: clock(w.minute) }, "System", "reconnected; state and scope refreshed", "confirmed");
-      break;
-    case "setFailNext":
-      a = { ...a, failNext: act.on };
-      break;
+    case "confirmMode":
+      return a.confirm ? gate(logged({ ...a, mode: a.confirm, confirm: null }, `widened it to ${MODES[a.confirm].label}`, sec), sec) : a;
+    case "cancelMode":
+      return { ...a, confirm: null };
   }
-  w.agents[a.id] = a;
+}
+
+export function reduce(w: World, action: Action): World {
+  if (action.type === "load") return action.world;
+  if (action.type === "tick") {
+    const sec = w.sec + 1;
+    const agents = { ...w.agents };
+    for (const id of Object.keys(agents) as AgentId[]) agents[id] = tickAgent(agents[id], sec);
+    return { sec, agents };
+  }
+  return { ...w, agents: { ...w.agents, [action.agent]: act(w.agents[action.agent], action, w.sec) } };
+}
+
+// ── the side panel's states, each reached through the same rules as clicks and ticks ─────────
+
+export const STATES = ["Idle", "Observing", "Working", "Waiting", "Acting", "Stopped"] as const;
+export type StateLabel = (typeof STATES)[number];
+export const LABEL: Record<Phase, StateLabel> = { idle: "Idle", observing: "Observing", working: "Working", waiting: "Waiting", acting: "Acting", stopped: "Stopped" };
+
+function until(w: World, ok: (a: Agent) => boolean): World {
+  for (let i = 0; i < 200 && !ok(w.agents.checkout); i++) w = reduce(w, { type: "tick" });
   return w;
 }
 
-/** The agent's state as a structured signal, for peer agents and orchestrators. */
-export function signal(a: Agent) {
-  const last = [...a.log].reverse().find((e) => e.actor !== a.name) ?? null;
-  const p = a.pending;
+export function situation(s: StateLabel): World {
+  const A = "checkout" as const;
+  const w0 = initialWorld();
+  const atStep = (n: number) => until(w0, (a) => a.step >= n);
+  switch (s) {
+    case "Working": return w0;
+    case "Observing": return atStep(2);
+    case "Stopped": return reduce(atStep(3), { type: "stop", agent: A });
+    case "Waiting": return atStep(6);
+    case "Acting": return reduce(atStep(6), { type: "allow", agent: A });
+    case "Idle": {
+      let w = reduce(atStep(6), { type: "allow", agent: A });
+      w = reduce(until(w, (a) => a.pending !== null), { type: "allow", agent: A });
+      return until(w, done);
+    }
+  }
+}
+
+// ── what peer agents and an orchestrator receive (L2) ───────────────────────────────────────────
+
+export function signal(a: Agent, sec: number) {
+  const p = phase(a);
+  const s = current(a);
+  const last = a.changes[0];
   return {
-    type: "presence-boundary",
-    agent_id: `${a.id}-agent`,
-    state: a.connected ? a.status : "disconnected",
-    activity: a.activity,
-    can_read: a.scope.canRead,
-    can_change: a.scope.canChange,
-    needs_approval: a.scope.needsApproval,
-    expires: a.scope.expires,
-    pending: !p ? null : p.kind === "access"
-      ? { kind: "access_request", requested_by: p.by, adds: p.after.canChange.filter((x) => !p.before.canChange.includes(x)) }
-      : { kind: "action_approval", action: p.action, one_time: true },
-    scope_update: a.update.state === "idle" ? null : { state: a.update.state, change: a.update.label },
-    last_change: last ? { actor: last.actor, at: last.at, change: last.change, outcome: last.outcome } : null,
-    connection: a.connected ? "live" : `lost (last seen ${a.lastSeen})`,
-    simulated: true,
+    agent: a.id,
+    state: p === "stopped" ? "idle" : p,
+    activity: p === "idle" ? null : s?.text ?? null,
+    stopped: a.stopped ? { by: a.stopped.by, seconds_ago: sec - a.stopped.at } : null,
+    boundary: {
+      mode: a.mode === "read" ? "read_only" : a.mode === "ask" ? "ask_before_acting" : "act_without_asking",
+      observe: a.scope.looks,
+      change: a.mode === "read" ? [] : a.scope.changes,
+      asks_first: a.mode === "ask" ? "every change" : a.mode === "read" ? "any change it would make" : "nothing",
+    },
+    waiting_for: a.pending ? { decision: a.pending === "ask" ? "allow_change" : "allow_change_outside_read_only", change: s?.ask ?? null } : null,
+    pending_mode: a.confirm,
+    last_change: last ? { by: last.by, change: last.text, seconds_ago: sec - last.at } : null,
   };
 }
 
-/** The situations the preview can start from, each reached through the same rules as a click
- *  (so a preset never shows a state the model couldn't produce). All act on the Rollback agent. */
-export const SITUATIONS = ["Working", "Paused", "Access request", "Action approval", "Update failed", "Disconnected"] as const;
-export type Situation = (typeof SITUATIONS)[number];
-export function situation(name: Situation): World {
-  const A = "rollback" as const;
-  const steps: Record<Situation, Action[]> = {
-    Working: [],
-    Paused: [{ type: "pause", agent: A }, { type: "pausingDone", agent: A }],
-    "Access request": [{ type: "agentAsksAccess", agent: A }],
-    "Action approval": [{ type: "agentAsksAction", agent: A }],
-    "Update failed": [{ type: "setFailNext", agent: A, on: true }, { type: "narrow", agent: A }, { type: "updateResult", agent: A }],
-    Disconnected: [{ type: "disconnect", agent: A }],
-  };
-  return steps[name].reduce(reduce, initialWorld());
+export function fmt(secs: number) {
+  return secs < 60 ? `${secs}s` : `${Math.floor(secs / 60)}m ${String(secs % 60).padStart(2, "0")}s`;
+}
+
+export function ago(secs: number) {
+  return secs < 5 ? "just now" : secs < 60 ? `${secs}s ago` : `${Math.floor(secs / 60)}m ago`;
 }

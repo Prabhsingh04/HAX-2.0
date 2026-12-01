@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useEffect, useId, useRef, useState, type PointerEvent, type ReactElement } from "react";
-import { ChevronDown, FileCode, FileDiff, LayoutDashboard, Link2, Lock, ScrollText, type LucideIcon } from "lucide-react";
+import { ChevronDown, FileCode, FileDiff, LayoutDashboard, Link2, Lock, ScrollText, type LucideIcon } from "@/components/hax/v6/ds/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 

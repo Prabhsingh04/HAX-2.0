@@ -1,6 +1,6 @@
 "use client";
 import { useId } from "react";
-import { Check } from "lucide-react";
+import { Check } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { ArrowDown, ArrowUp, Check } from "lucide-react";
+import { ArrowDown, ArrowUp, Check } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 

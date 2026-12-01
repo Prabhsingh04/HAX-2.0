@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useState } from "react";
-import { Flag, MoreHorizontal, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Flag, MoreHorizontal, ThumbsDown, ThumbsUp } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef } from "react";
-import { Brain, Check, Pencil, Trash2 } from "lucide-react";
+import { Brain, Check, Pencil, Trash2 } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";

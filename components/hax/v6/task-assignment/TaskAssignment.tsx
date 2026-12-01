@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight, Check, X } from "@/components/hax/v6/ds/icons";
 import { useId } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

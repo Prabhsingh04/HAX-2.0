@@ -1,14 +1,15 @@
 import type { Page } from "./data";
 
-// v6 patterns whose preview, in one kit, is a live React component instead of the draft's HTML
-// (the other kit keeps the draft's preview). `page` replaces the draft's page fields it names,
+// v6 patterns whose preview is a live React component instead of the draft's HTML. One component
+// serves both kits: the kit switch changes only the design system it draws in (shadcn/ui or
+// Material 3, see LiveStage and ../ds), never its layout. `page` replaces the draft's page fields it names,
 // the way v3specs.ts does, so the page, llms.txt and the .md page describe what is shown.
 // (No React here: PatternPreview, PatternPage and llms.ts read this on every page.)
 export type Live = { kit: number; page?: Partial<Page> };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
   // Activity Record in shadcn/ui, from the Figma kit's "Timeline (HAX)" and "Source Attribution
-  // (HAX)" pages (27 Nov): components/hax/v6/activity. Material keeps the draft's preview.
+  // (HAX)" pages (27 Nov): components/hax/v6/activity. 
   "activity-record": {
     kit: 0,
     page: {
@@ -30,33 +31,34 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  // Presence Boundary in shadcn/ui, from the Figma kit's "Presence Boundary (HAX)" page (27 Nov):
-  // components/hax/v6/presence. Material keeps the draft's preview.
+  // Presence Boundary shows Permission Mode (30 Nov): the user narrowed the pattern to the permission
+  // mode alone, as Claude Code and Codex show it, and renamed it Permission Mode on the HAX
+  // Components board. Its live activity line moved to Stream of Thought and its permission ask to
+  // Pre-Action Handshake. components/hax/v6/permission-mode; the page text follows the board spec.
   "presence-boundary": {
     kit: 0,
     page: {
-      summary: "Shows what an agent is doing now, what it can read and change, and lets a person pause it or change its scope.",
+      summary: "Shows which permission mode the agent is working in, meaning what it may do without asking, and lets a person switch modes at any time.",
       solves: [
-        "Between chat turns, a person supervising an agent can't tell what it is doing or whether it is staying inside the access they gave it. Presence Boundary keeps both in view: a current-state badge with one activity line, and a short summary of what it can read, what it can change, and what still needs approval.",
-        "From the same place, the person can pause it, narrow its reach, or widen it. Widening and one-off risky actions always wait for an explicit approval, and a change shows as applied only after the agent confirms it.",
+        "A person can decide how much the agent may do on its own before it starts, and change that mid-task. The current mode is always in view, so they know whether the agent will stop and ask or just act.",
       ],
       steps: [
-        { n: "01", title: "Show the current state", text: "A badge says what the agent is doing now (working, observing, waiting, pausing, paused, or disconnected), with one activity line and when it last updated. It is the current state, not a timeline." },
-        { n: "02", title: "Keep the boundary visible", text: "A compact summary separates what it can read, what it can change, and what needs approval. Details add how long the permissions last and a record of recent changes: who, when, and how each ended." },
-        { n: "03", title: "Apply a decision, then confirm it", text: "Pause (pausing, then paused), resume with the current permissions, or narrow the scope. Widening shows a before-and-after comparison and waits for approval; rejecting keeps the boundary. Approving one action doesn't widen the boundary, and a change that fails or goes unconfirmed is never shown as applied." },
+        { n: "01", title: "Show the mode", text: "Keep the current mode in view next to where the person types, named for what the agent may read and change without asking." },
+        { n: "02", title: "Switch", text: "Let the person change the mode with one control at any moment, even mid-task. The new mode applies from the agent's next action." },
+        { n: "03", title: "Guard the open end", text: "Keep the mode that skips every check out of the menu until it is turned on, and say plainly what it allows. Some actions still ask in every mode." },
       ],
       who: [
-        { label: "One agent", marker: "primary setting", applies: true, note: "The person operating one agent sees its current state and boundary beside its replies, and can pause it or change its scope there." },
-        { label: "Many agents only", marker: "", applies: true, note: "Peer agents and an orchestrator receive the same state as structured data: state, activity, what it can read and change, what needs approval, pending requests, and the last change." },
-        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees one entry per agent and opens one at a time. Pausing or changing scope applies only to the selected agent." },
-        { label: "Many agents + many people", marker: "", applies: true, note: "Everyone sees each agent's boundary, and every change records who made it, when, and whether it was confirmed, rejected, or failed." },
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sets one agent's mode and sees it while the agent works." },
+        { label: "Many agents only", marker: "", applies: true, note: "Peer agents or an orchestrator receive each agent's mode as data, so none acts beyond it." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees each agent's mode and can change one without changing the others." },
+        { label: "Many agents + many people", marker: "", applies: true, note: "The team sees each agent's mode and who last changed it." },
       ],
     },
   },
   // Inline Rationale, Structured Finding and Source Attribution in shadcn/ui, built in code from how
   // Claude, Claude Code, ElevenLabs and Lovable show them (27 Nov): components/hax/v6/{rationale,
   // finding,attribution}. Their states and variations switch from a side panel
-  // (patterns/LiveStage.tsx). They keep the catalog's page text. Material keeps the draft's preview.
+  // (patterns/LiveStage.tsx). They keep the catalog's page text. 
   "inline-rationale": { kit: 0 },
   "structured-finding": { kit: 0 },
   "source-attribution": { kit: 0 },
@@ -67,8 +69,37 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // The remaining behavior patterns in shadcn/ui (27 Nov), each converted from its shadcn draft
   // (public/hax/v6/patterns/authored/<id>/0-*): the draft's layout and copy, built from the repo's
   // shadcn parts, with its states in the side panel. They keep the catalog's page text.
-  "pre-action-handshake": { kit: 0 },
-  "stream-of-thought": { kit: 0 },
+  // Pre-Action Handshake and Stream of Thought were rebuilt on 30 Nov from the AI UX Pattern file
+  // the user picked; since the Presence Boundary split they also hold its permission ask and its
+  // live activity line, so their steps follow the merged specs on the HAX Components board.
+  "pre-action-handshake": {
+    kit: 0,
+    page: {
+      solves: [
+        "A person can control what happens next before the agent changes an external system. The context, available actions, and consequences stay visible together so they can make an informed choice and authorize only the action they intend.",
+        "When the ask is about an everyday action, such as running tests or editing a file, they can allow it once, for the task or from now on, so the same safe action isn't asked about again and again.",
+      ],
+      steps: [
+        { n: "01", title: "Present the actions", text: "Explain the context and show one proposal, a plan or the available actions, with their consequences. For one concrete action, show exactly what will run: the tool, the command or file, and a one-line description." },
+        { n: "02", title: "Choose and authorize", text: "Let the person review or select an action, then authorize it (once, for this task, or always for this exact kind of action), correct the plan, decline, or defer. Any answer can carry a short note to steer the agent." },
+        { n: "03", title: "Apply the decision", text: "Perform only the authorized action; keep declined or deferred work stopped and ask again if the proposal changes. Save a longer answer as a rule, with its scope, that the person can see and remove later." },
+      ],
+    },
+  },
+  "stream-of-thought": {
+    kit: 0,
+    page: {
+      solves: [
+        "A person can follow the agent's reasoning and actions as they happen (what it reads, changes, runs or searches, each with its result) and interrupt before the wrong conclusion lands or a wrong change is made. Stopping keeps the work done so far.",
+        "Useful when the task has several steps and the agent's path is not obvious.",
+      ],
+      steps: [
+        { n: "01", title: "Begin", text: "Open a stream marked as ongoing when the task starts, with one live line that says what the agent is doing now (\"Running npm test\"), how long it has run and how to stop it." },
+        { n: "02", title: "Reveal", text: "Add each step as it happens, keeping earlier steps visible: a thought, or an action with its result once the result is in (\"3 tests failed\"). Repeated steps fold together and open for details." },
+        { n: "03", title: "Yield", text: "Pause on interrupt or acknowledge a redirect, then continue from the new point. Stopping keeps the work done so far, and a long command can move to the background while the conversation goes on." },
+      ],
+    },
+  },
   "follow-up": { kit: 0 },
   "agent-memory": { kit: 0 },
   "task-creation": { kit: 0 },

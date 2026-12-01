@@ -1,6 +1,6 @@
 "use client";
 import { useId, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 

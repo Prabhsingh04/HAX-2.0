@@ -1,255 +1,203 @@
 "use client";
-import { useId, useState, type ReactNode } from "react";
-import { Bot, Check, CircleAlert, CircleCheck, CircleDashed, CircleX, Clock, Eye, KeyRound, LoaderCircle, Pause, Pencil, Play, RotateCcw, Router, ShieldCheck, Shrink, WifiOff, ChevronDown, ChevronUp } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { useRef, type ReactNode } from "react";
+import { Activity, Check, ChevronDown, CircleCheck, Eye, FileText, Globe, Hand, Pause, Pencil, Play, Search, Sparkle, Square, Terminal, Zap, type LucideIcon } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { narrowed, ROUTER, summary, widened, type Action, type Agent, type LogEntry, type Scope } from "./model";
+import { ago, current, fmt, MODE_ORDER, MODES, phase, type Action, type Agent, type Kind, type Mode } from "./model";
 
-// Presence Boundary in shadcn/ui, from the Figma kit (shadcn ui kit, page "Presence Boundary (HAX)"):
-//   Card - Nova → ui/card · Badge → ui/badge (the current-state badge, not a timeline) ·
-//   Button - Nova → ui/button (size sm) · Avatar → ui/avatar · Alert - Nova → ui/alert ·
-//   Item - Nova → ScopeRow · Timeline Item → ChangeRow.
-// Colours, radii and type come from the shadcn stage's tokens (ds-shadcn.css).
+// Presence Boundary (shadcn/ui): what an agent is doing right now, and what it may do, in one strip.
+//  · The live line says what it is doing ("Searching checkout-api logs…"), with Stop right on it,
+//    the way Claude, Claude Code and Codex show work between chat turns. Stopped, it offers Resume.
+//  · When its next step is a change it may not make on its own, the line turns into the ask:
+//    Allow, Allow and don't ask again (an explicit widening), or Deny.
+//  · Under it, the boundary: what it looks at, kept apart from what it changes and whether it asks
+//    first. The item the current step uses is the one in full colour, so the person can see the work
+//    stay inside the boundary. The mode menu narrows at once; a wider mode needs an explicit yes.
 
-const Spin = () => <LoaderCircle aria-hidden className="motion-safe:animate-spin" />;
+const KIND_ICON: Record<Kind, LucideIcon> = { think: Sparkle, read: FileText, search: Search, tool: Activity, browse: Globe, edit: Pencil, run: Terminal };
+const MODE_ICON: Record<Mode, LucideIcon> = { read: Eye, ask: Hand, auto: Zap };
 
-function StateBadge({ a }: { a: Agent }) {
-  if (!a.connected) return <Badge variant="outline"><WifiOff aria-hidden />Disconnected</Badge>;
-  if (a.pending?.kind === "access") return <Badge variant="outline"><ShieldCheck aria-hidden />Waiting for you</Badge>;
-  if (a.pending?.kind === "action") return <Badge variant="outline"><ShieldCheck aria-hidden />Needs approval</Badge>;
-  switch (a.status) {
-    case "pausing": return <Badge variant="outline"><Spin />Pausing…</Badge>;
-    case "paused": return <Badge variant="outline"><Pause aria-hidden />Paused</Badge>;
-    case "observing": return <Badge variant="secondary"><Eye aria-hidden />Observing</Badge>;
-    case "waiting": return <Badge variant="secondary"><Clock aria-hidden />Waiting</Badge>;
-    default: return <Badge variant="secondary"><Spin />Working</Badge>;
-  }
-}
-
-function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return <li className="flex items-center gap-1 text-xs font-medium leading-4 text-muted-foreground [&>svg]:size-3.5 [&>svg]:shrink-0">{icon}{children}</li>;
-}
-
-/** The short access summary: read · change · approval, always as three separate facts. */
-export function AccessSummary({ scope }: { scope: Scope }) {
-  const s = summary(scope);
-  return (
-    <ul aria-label="Access summary" className="flex flex-wrap gap-x-3 gap-y-1">
-      <Fact icon={<Eye aria-hidden />}>{s.read}</Fact>
-      <Fact icon={<Pencil aria-hidden />}>{s.change}</Fact>
-      <Fact icon={<ShieldCheck aria-hidden />}>{s.approval}</Fact>
-    </ul>
-  );
-}
-
-/** One boundary row (the kit's Item - Nova, extra small): icon, label, values. */
-export function ScopeRow({ icon, label, values }: { icon: ReactNode; label: string; values: string[] }) {
-  return (
-    <div className="grid grid-cols-[16px_1fr] items-start gap-x-3 rounded-md px-2 py-2 [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:text-muted-foreground">
-      {icon}
-      <div className="min-w-0">
-        <dt className="text-sm leading-5">{label}</dt>
-        {values.map((v) => <dd key={v} className="text-xs leading-4 text-muted-foreground">{v}</dd>)}
-      </div>
-    </div>
-  );
-}
-
-const OUTCOME_ICON: Record<LogEntry["outcome"], ReactNode> = {
-  confirmed: <CircleCheck aria-hidden />, done: <CircleCheck aria-hidden />, "approved once": <Check aria-hidden />,
-  pending: <CircleDashed aria-hidden />, rejected: <CircleX aria-hidden />, declined: <CircleX aria-hidden />, failed: <CircleX aria-hidden className="text-destructive" />,
+export type PresenceBoundaryProps = {
+  agent: Agent;
+  /** The current simulated second, for "just now" and "2m ago". */
+  sec: number;
+  dispatch: (action: Action) => void;
+  /** Shared UI: the agent's name on top, one strip per agent. */
+  named?: boolean;
+  className?: string;
 };
 
-/** One change record (the HAX Timeline Item): who did what, when, and how it ended. */
-export function ChangeRow({ e }: { e: LogEntry }) {
-  return (
-    <li className="grid grid-cols-[16px_1fr] items-start gap-x-3 py-2 [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:text-muted-foreground">
-      {OUTCOME_ICON[e.outcome]}
-      <div className="min-w-0">
-        <p className="text-sm leading-5">{e.actor} {e.change}</p>
-        <p className={cn("text-xs leading-4 text-muted-foreground", e.outcome === "failed" && "text-destructive")}>{e.at} · {e.outcome}</p>
-      </div>
-    </li>
-  );
-}
+export function PresenceBoundary({ agent: a, sec, dispatch, named, className }: PresenceBoundaryProps) {
+  const root = useRef<HTMLElement>(null);
+  const control = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  const p = phase(a);
+  const s = current(a);
+  const running = p === "working" || p === "observing" || p === "acting";
+  const who = named ? ` ${a.name}` : "";
 
-function Compare({ title, s, other }: { title: string; s: Scope; other?: Scope }) {
-  const rows: [string, string[], string[] | undefined][] = [
-    ["Can read", s.canRead, other?.canRead], ["Can change", s.canChange, other?.canChange],
-    ["Needs approval", s.needsApproval, other?.needsApproval], ["Duration", [s.expires], other ? [other.expires] : undefined],
-  ];
+  // a click that removes its own button (Stop, Allow, Deny…) keeps focus in the strip
+  const send = (action: Action) => {
+    dispatch(action);
+    requestAnimationFrame(() => {
+      if (root.current && !root.current.contains(document.activeElement)) (control.current ?? menu.current)?.focus();
+    });
+  };
+  const id = a.id;
+
+  const Icon = p === "waiting" ? Hand : p === "stopped" ? Pause : p === "idle" ? CircleCheck : KIND_ICON[s!.kind];
+  const line =
+    p === "waiting" ? "Waiting for you"
+    : p === "stopped" ? "Stopped. Nothing new will start."
+    : p === "idle" ? (a.denied ? `Done, without ${a.denied}` : "Done")
+    : s!.text;
+  const meta =
+    p === "stopped" ? `${a.stopped!.by === "You" ? "You" : a.stopped!.by} stopped it ${ago(sec - a.stopped!.at)} · Next: ${s?.text ?? ""}`
+    : p === "idle" ? `Worked for ${fmt(a.elapsed)}`
+    : p === "acting" ? `${fmt(a.elapsed)} · ${a.allowed ? "You allowed this change" : "Changing on its own"}`
+    : p === "waiting" ? null
+    : fmt(a.elapsed);
+  // the latest stop, resume or change of mode, and who made it; a stop already says so on the line
+  const last = a.changes[0] && !(p === "stopped" && a.changes[0].text === "stopped it") ? a.changes[0] : undefined;
+
   return (
-    <div className="flex min-w-[200px] flex-1 flex-col gap-2 rounded-md bg-muted p-3">
-      <p className="text-xs font-semibold leading-4">{title}</p>
-      <dl className="flex flex-col gap-2">
-        {rows.map(([k, v, o]) => (
-          <div key={k}>
-            <dt className="text-xs leading-4 text-muted-foreground">{k}</dt>
-            {v.map((x) => {
-              const isNew = !!o && !o.includes(x); // only what approval would add or change
-              return <dd key={x} className={cn("text-sm leading-5", isNew && "font-semibold")}>{isNew && <span className="sr-only">New: </span>}{x}</dd>;
-            })}
+    <section
+      ref={root}
+      data-pattern="presence-boundary"
+      aria-label={`${a.name}: what it is doing and what it may do`}
+      className={cn("flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs", className)}
+    >
+      {/* 1 · the live line, with Stop right on it */}
+      <div className="flex flex-col gap-3 px-4 py-3">
+        {named && <p className="text-sm font-semibold leading-5">{a.name}</p>}
+        <div className="flex items-start gap-3">
+          <Icon
+            aria-hidden
+            className={cn(
+              "mt-0.5 size-4 shrink-0",
+              p === "waiting" ? "text-warning" : p === "idle" ? "text-success" : "text-muted-foreground",
+              running && "motion-safe:animate-pulse",
+            )}
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className={cn("text-sm leading-5", (p === "waiting" || p === "stopped") && "font-medium")}>{line}</p>
+            {meta && <p className="text-xs leading-4 text-muted-foreground">{meta}</p>}
           </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-export type PresenceBoundaryProps = { agent: Agent; dispatch: (a: Action) => void; expanded: boolean; onToggle: () => void; className?: string };
-
-export function PresenceBoundary({ agent: a, dispatch, expanded, onToggle, className }: PresenceBoundaryProps) {
-  const detailsId = useId();
-  const diffId = useId();
-  const [diff, setDiff] = useState(false);
-  const act = (type: Exclude<Action["type"], "tick" | "reset" | "setFailNext">) => () => dispatch({ type, agent: a.id } as Action);
-  const applying = a.update.state === "applying";
-  const failed = a.update.state === "failed" ? a.update : null;
-  // the latest step it took, plus its recent permission and state changes, newest first: simulated
-  // steps never push a permission change out of view
-  const lastStep = [...a.log].reverse().find((e) => e.outcome === "done");
-  const recent = [...a.log.filter((e) => e.outcome !== "done").slice(-4), ...(lastStep ? [lastStep] : [])].sort((x, y) => y.id - x.id);
-
-  const meta = !a.connected ? `Last update ${a.lastSeen}`
-    : a.status === "paused" ? "No new actions will start · resumes with its current permissions"
-    : a.status === "pausing" ? "Finishing the current step. No new steps will start."
-    : `Step ${a.step + 1} of 4 · updated ${a.lastSeen}`;
-
-  const detailsToggle = (
-    <Button variant="ghost" size="sm" aria-expanded={expanded} aria-controls={detailsId} onClick={onToggle}>
-      {expanded ? "Hide details" : "View details"}{expanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
-    </Button>
-  );
-  const pauseBtn = a.status === "paused"
-    ? <Button size="sm" onClick={act("resume")}><Play aria-hidden />Resume</Button>
-    : a.status === "pausing"
-      ? <Button variant="outline" size="sm" disabled><Spin />Pausing…</Button>
-      : <Button variant="outline" size="sm" onClick={act("pause")} disabled={!a.connected}><Pause aria-hidden />Pause</Button>;
-
-  let body: ReactNode;
-  let footer: ReactNode;
-  if (a.connected && a.pending?.kind === "access") {
-    const p = a.pending;
-    body = (
-      <>
-        <div className="flex flex-col gap-0.5">
-          <p className="text-sm font-semibold leading-5">{p.by === "agent" ? `${a.name} is asking for more access` : `Widen what ${a.name} can change`}</p>
-          <p className="text-xs leading-4 text-muted-foreground">{p.reason}</p>
+          {running && (
+            <Button ref={control} type="button" size="sm" variant="outline" aria-label={`Stop${who}`} onClick={() => send({ type: "stop", agent: id })}>
+              <Square aria-hidden className="fill-current" />Stop
+            </Button>
+          )}
+          {p === "stopped" && (
+            <Button ref={control} type="button" size="sm" aria-label={`Resume${who}`} onClick={() => send({ type: "resume", agent: id })}>
+              <Play aria-hidden />Resume
+            </Button>
+          )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Compare title="Now" s={p.before} />
-          <Compare title="If approved" s={p.after} other={p.before} />
-        </div>
-      </>
-    );
-    footer = (
-      <>
-        <Button size="sm" onClick={act("approveAccess")}><Check aria-hidden />Approve access</Button>
-        <Button variant="outline" size="sm" onClick={act("rejectAccess")}>Reject</Button>
-        <p className="text-xs leading-4 text-muted-foreground">Rejecting keeps the current boundary.</p>
-      </>
-    );
-  } else if (a.connected && a.pending?.kind === "action") {
-    const p = a.pending;
-    body = (
-      <>
-        <p className="text-sm font-semibold leading-5">Approve one action</p>
-        <div className="grid grid-cols-[16px_1fr] items-start gap-x-3 rounded-md bg-muted px-3 py-2 [&>svg]:mt-0.5 [&>svg]:size-4">
-          <Router aria-hidden />
-          <div><p className="text-sm leading-5">{p.action}</p><p className="text-xs leading-4 text-muted-foreground">{p.detail}</p></div>
-        </div>
-        {diff && <pre id={diffId} aria-label="Config diff" className="overflow-x-auto rounded-md border bg-background px-3 py-2 font-mono text-xs leading-5">{p.diff.join("\n")}</pre>}
-        <p className="text-xs leading-4 text-muted-foreground">One-time approval. Its boundary doesn&apos;t change: the next config change still needs approval.</p>
-      </>
-    );
-    footer = (
-      <>
-        <Button size="sm" onClick={act("approveOnce")}><Check aria-hidden />Approve once</Button>
-        <Button variant="outline" size="sm" onClick={act("declineAction")}>Decline</Button>
-        <Button variant="ghost" size="sm" aria-expanded={diff} aria-controls={diffId} onClick={() => setDiff((d) => !d)}>{diff ? "Hide diff" : "Review diff"}</Button>
-      </>
-    );
-  } else {
-    body = (
-      <>
-        {!a.connected && (
-          <Alert>
-            <WifiOff aria-hidden />
-            <AlertTitle>Lost connection to {a.name}</AlertTitle>
-            <AlertDescription>Last update at {a.lastSeen}. The activity and scope below may be out of date.</AlertDescription>
-          </Alert>
-        )}
-        {failed && (
-          <Alert variant="destructive">
-            <CircleAlert aria-hidden />
-            <AlertTitle>Scope change didn&apos;t apply</AlertTitle>
-            <AlertDescription>{failed.label} failed. {failed.reason} The boundary is unchanged.</AlertDescription>
-          </Alert>
-        )}
-        <div className="flex flex-col gap-0.5">
-          <p className="text-sm leading-5">{a.connected ? "" : "Last known: "}{a.activity}</p>
-          <p className="text-xs leading-4 text-muted-foreground">{meta}</p>
-        </div>
-        {applying && (
-          <p className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground [&>svg]:size-3.5"><Spin />{a.update.state === "applying" && a.update.label}… not confirmed yet</p>
-        )}
-        <AccessSummary scope={a.scope} />
-      </>
-    );
-    footer = !a.connected ? (
-      <>
-        <Button variant="outline" size="sm" onClick={act("reconnect")}><RotateCcw aria-hidden />Reconnect</Button>
-        <Button variant="outline" size="sm" disabled><Pause aria-hidden />Pause</Button>
-        <p className="text-xs leading-4 text-muted-foreground">Controls return when it reconnects.</p>
-      </>
-    ) : (
-      <>
-        {failed && <Button variant="outline" size="sm" onClick={act("retryUpdate")}><RotateCcw aria-hidden />Retry</Button>}
-        {failed && <Button variant="ghost" size="sm" onClick={act("dismissFailure")}>Dismiss</Button>}
-        {pauseBtn}
-        {expanded && a.narrowTo && (
-          <Button variant="outline" size="sm" onClick={act("narrow")} disabled={narrowed(a.scope) || applying}>
-            {applying && a.update.state === "applying" && a.update.change === "narrow" ? <Spin /> : <Shrink aria-hidden />}
-            {narrowed(a.scope) ? `Narrowed to ${ROUTER}` : `Narrow to ${ROUTER}`}
-          </Button>
-        )}
-        {expanded && a.widenTo && (
-          <Button variant="ghost" size="sm" onClick={act("widen")} disabled={widened(a.scope) || applying}><KeyRound aria-hidden />Widen scope</Button>
-        )}
-        {detailsToggle}
-      </>
-    );
-  }
 
-  return (
-    <Card className={cn("gap-0 overflow-hidden py-0", className)} aria-label={`${a.name}: presence and boundary`} role="group">
-      <div className="flex items-center gap-3 border-b px-4 py-4">
-        <Avatar className="size-6"><AvatarFallback className="[&>svg]:size-3.5"><Bot aria-hidden /></AvatarFallback></Avatar>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold leading-5">{a.name}</p>
-          <p className="text-xs leading-4 text-muted-foreground">{a.task}</p>
-        </div>
-        <StateBadge a={a} />
+        {/* the ask, in place of the line: a change outside what it may do on its own */}
+        {p === "waiting" && s && (
+          <div className="flex flex-col gap-3 pl-7">
+            <p className="text-sm leading-5">{s.ask}</p>
+            {a.pending === "blocked" && <p className="text-xs leading-4 text-muted-foreground">It&apos;s set to Read only, so it can&apos;t make this change without you.</p>}
+            <div role="group" aria-label={`Answer${who}`} className="flex flex-wrap gap-2">
+              {a.pending === "ask" ? (
+                <>
+                  <Button ref={control} type="button" size="sm" onClick={() => send({ type: "allow", agent: id })}>Allow</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => send({ type: "allowAlways", agent: id })}>Allow, don&apos;t ask again</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => send({ type: "deny", agent: id })}>Deny</Button>
+                </>
+              ) : (
+                <>
+                  <Button ref={control} type="button" size="sm" onClick={() => send({ type: "allow", agent: id })}>Allow this change</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => send({ type: "deny", agent: id })}>Keep read only</Button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
-      <div className="flex flex-col gap-3 px-4 py-4">{body}</div>
-      {expanded && !a.pending && (
-        <div id={detailsId} className="flex flex-col gap-2 border-t px-4 py-4">
-          <p className="text-xs font-medium leading-4 text-muted-foreground">Boundary{a.connected ? "" : " (last known)"}</p>
-          <dl className="flex flex-col">
-            <ScopeRow icon={<Eye aria-hidden />} label="Can read" values={a.scope.canRead} />
-            <ScopeRow icon={<Pencil aria-hidden />} label="Can change" values={a.scope.canChange} />
-            <ScopeRow icon={<ShieldCheck aria-hidden />} label="Needs approval" values={a.scope.needsApproval} />
-            <ScopeRow icon={<Clock aria-hidden />} label="Permission duration" values={[a.scope.expires]} />
+
+      {/* 2 · the boundary: what it looks at, apart from what it changes and whether it asks first */}
+      <div className="flex flex-col gap-3 border-t bg-muted/40 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-1">
+          <dl className="m-0 grid grid-cols-[72px_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs leading-4">
+            <dt className="text-muted-foreground">Looks at</dt>
+            <dd className="m-0"><Items items={a.scope.looks} using={p === "observing" ? s?.uses : undefined} /></dd>
+            <dt className="text-muted-foreground">Changes</dt>
+            <dd className="m-0">
+              {a.mode === "read" || a.scope.changes.length === 0 ? (
+                <span className="text-muted-foreground">Nothing</span>
+              ) : (
+                <>
+                  <Items items={a.scope.changes} using={p === "acting" || p === "waiting" ? s?.uses : undefined} />
+                  <span className="text-muted-foreground">{a.mode === "ask" ? ", asks you first" : ", without asking"}</span>
+                </>
+              )}
+            </dd>
           </dl>
-          <p className="pt-2 text-xs font-medium leading-4 text-muted-foreground">Recent activity and changes</p>
-          <ol aria-label="Recent activity and changes, newest first" className="flex flex-col">{recent.map((e) => <ChangeRow key={e.id} e={e} />)}</ol>
+          {last && <p className="text-xs leading-4 text-muted-foreground">{last.by} {last.text} · {ago(sec - last.at)}</p>}
+        </div>
+
+        {a.scope.changes.length > 0 ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button ref={menu} type="button" size="sm" variant="outline" className="self-start" aria-label={`What${who || " it"} may do: ${MODES[a.mode].label}`}>
+                <ModeIcon mode={a.mode} />{MODES[a.mode].label}<ChevronDown aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={8} className="w-64">
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">What it may do</DropdownMenuLabel>
+              {MODE_ORDER.map((m) => (
+                <DropdownMenuItem key={m} role="menuitemradio" aria-checked={a.mode === m} className="items-start" onSelect={() => send({ type: "pickMode", agent: id, mode: m })}>
+                  <ModeIcon mode={m} />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="font-medium">{MODES[m].label}</span>
+                    <span className="text-xs leading-4 text-muted-foreground">{MODES[m].menu}</span>
+                  </span>
+                  {a.mode === m && <Check aria-hidden />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <p className="flex items-center gap-1.5 self-start text-xs font-medium leading-4 text-muted-foreground [&>svg]:size-3.5"><ModeIcon mode="read" />Read only</p>
+        )}
+      </div>
+
+      {/* 3 · widening is never one click: it says what changes and waits for a yes */}
+      {a.confirm && (
+        <div role="group" aria-label={`Confirm wider access${who}`} className="flex flex-col gap-3 border-t px-4 py-3">
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-medium leading-5">{a.confirm === "auto" ? "Let it act without asking?" : "Let it make changes?"}</p>
+            <p className="text-xs leading-4 text-muted-foreground">
+              {a.confirm === "auto"
+                ? `It will ${a.scope.does ?? "make changes"} without checking with you first. You can stop it at any time.`
+                : `It may ${a.scope.does ?? "make changes"}, and asks you before each change.`}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={() => send({ type: "confirmMode", agent: id })}>{a.confirm === "auto" ? "Let it act" : "Allow changes"}</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => send({ type: "cancelMode", agent: id })}>Cancel</Button>
+          </div>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2 border-t bg-muted/50 px-4 py-3">{footer}</div>
-    </Card>
+    </section>
   );
+}
+
+function ModeIcon({ mode }: { mode: Mode }) {
+  const I = MODE_ICON[mode];
+  return <I aria-hidden />;
+}
+
+// the boundary's items; the one the current step uses is in full colour
+function Items({ items, using }: { items: string[]; using?: string }) {
+  const out: ReactNode[] = [];
+  items.forEach((it, i) => {
+    if (i) out.push(<span key={`s${i}`} className="text-muted-foreground"><span aria-hidden> · </span><span className="sr-only">, </span></span>);
+    out.push(<span key={it} className={it === using ? "font-medium text-foreground" : "text-muted-foreground"}>{it}{it === using && <span className="sr-only"> (in use now)</span>}</span>);
+  });
+  return <>{out}</>;
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useId } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";

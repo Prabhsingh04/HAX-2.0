@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Activity, ArrowRight, ChevronDown, CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleX, Clock, FileSearch, FileWarning, LoaderCircle, MessageSquareReply, PencilLine, ShieldCheck, WifiOff, X } from "lucide-react";
+import { Activity, ArrowRight, ChevronDown, CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleX, Clock, FileSearch, FileWarning, LoaderCircle, MessageSquareReply, PencilLine, ShieldCheck, WifiOff, X } from "@/components/hax/v6/ds/icons";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

@@ -1,65 +1,88 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
-import { StreamOfThought, type StreamPhase } from "./StreamOfThought";
+import { StreamOfThought } from "./StreamOfThought";
+import { initialWorld, label, reduce, REDIRECT_NOTE, signal, situation, STATES, type StateLabel, type World } from "./model";
 
-// Stream of Thought's live preview (shadcn/ui): the draft's one channel, chat. The steps are a
-// checkout investigation; the states switch from the side panel, which follows clicks inside the
-// pattern. Data is simulated and nothing runs.
+// Stream of Thought's live preview (shadcn/ui). One run plays in the chat: thoughts and actions in
+// one stream, the live line at the bottom with Stop, and the run folding into one line when it
+// ends. The side panel jumps to each state through the same rules as clicks; State signal shows
+// what a peer agent receives. The checkout investigation is the other v6 previews' incident. The
+// data is simulated and nothing runs.
 
-const PLACES = ["Chat"] as const;
-const STATES = ["Streaming", "Paused", "Redirecting", "Redirected"] as const;
-type State = (typeof STATES)[number];
+const PLACES = ["Chat", "State signal"] as const;
+type Place = (typeof PLACES)[number];
+const TICK_MS = 1000;
 
-const TO_STATE: Record<Exclude<StreamPhase, "complete">, State> = { streaming: "Streaming", paused: "Paused", redirecting: "Redirecting", redirected: "Redirected" };
-const TO_PHASE = Object.fromEntries(Object.entries(TO_STATE).map(([p, s]) => [s, p])) as Record<State, Exclude<StreamPhase, "complete">>;
+const ANSWER = "Found it: release 2.18.5 cut payment_timeout from 5s to 2s, so slow card checks failed. I set it back to 5s, and all 48 payment tests pass.";
+const EARLY = "Short answer for now: release 2.18.5 cut payment_timeout from 5s to 2s, which matches the failing card checks. I haven't changed anything yet.";
 
-const SAMPLE = "Skip the release check and start from the retry queue.";
-const SO_FAR = ["Read the checkout error rate: 5xx rose from 0.4% to 4.1%.", "Compared the rise with release 2.18.5: it started 3 minutes after deploy."];
+// announce stops, redirects and the end, not every step
+function useAnnouncement(w: World) {
+  const [msg, setMsg] = useState("");
+  const was = useRef("");
+  useEffect(() => {
+    const key = `${w.phase}|${w.notes.length}|${w.background.length}`;
+    if (key === was.current) return;
+    const first = !was.current;
+    was.current = key;
+    if (first) return;
+    setMsg(
+      w.phase === "stopped" ? "Stopped. The work so far is kept."
+      : w.phase === "done" ? (w.early ? "Answered early." : "Done.")
+      : w.phase === "running" && w.notes.length ? "Redirect received. Continuing from it."
+      : w.background.length ? "Command moved to the background."
+      : "",
+    );
+  }, [w]);
+  return msg;
+}
 
 export function StreamOfThoughtPreview({ name }: { name: string }) {
-  const [phase, setPhase] = useState<Exclude<StreamPhase, "complete">>("streaming");
+  const [w, dispatch] = useReducer(reduce, undefined, initialWorld);
+  const [place, setPlace] = useState<Place>("Chat");
   const [redirect, setRedirect] = useState("");
-  const [announce, setAnnounce] = useState("");
+  useEffect(() => {
+    const t = window.setInterval(() => dispatch({ type: "tick" }), TICK_MS);
+    return () => window.clearInterval(t);
+  }, []);
+  const announce = useAnnouncement(w);
 
-  const set = (p: StreamPhase) => {
-    if (p === "complete") return;
-    setPhase(p);
-    if (p === "streaming" || p === "paused") setRedirect("");
-    if (p === "redirecting") setRedirect((r) => r);
-    setAnnounce(p === "paused" ? "Paused." : p === "redirected" ? "Redirect sent." : "");
-  };
-  const setState = (s: State) => { const p = TO_PHASE[s]; setPhase(p); setRedirect(p === "redirected" ? SAMPLE : p === "redirecting" ? redirect : ""); };
-
-  const steps = phase === "redirected" ? [...SO_FAR, "Redirected: starting from the retry queue, not the release."] : SO_FAR;
-  const current = phase === "streaming" || phase === "paused" ? "Checking the retry queue in payments-svc" : undefined;
-  const status: Record<typeof phase, string> = {
-    streaming: "Working. You can interrupt or redirect at any point.",
-    paused: "Paused at your request. Nothing further has run.",
-    redirecting: "Paused while you redirect. Nothing runs until you send it.",
-    redirected: "Redirect received. Continuing from the retry queue.",
+  const setState = (s: StateLabel) => {
+    dispatch({ type: "load", world: situation(s) });
+    setRedirect(s === "Redirecting" ? REDIRECT_NOTE : "");
+    setPlace("Chat");
   };
 
   return (
     <LiveStage
       name={name}
       announce={announce}
-      places={{ label: "Appears in", options: PLACES, value: "Chat", onChange: () => {} }}
-      state={{ label: "State", options: STATES, value: TO_STATE[phase], onChange: (v) => setState(v as State) }}
+      places={{ label: "Appears in", options: PLACES, value: place, onChange: (v) => setPlace(v as Place) }}
+      state={{ label: "State", options: STATES, value: label(w), onChange: (v) => setState(v as StateLabel) }}
     >
-      <UserTurn>Find out why checkout errors rose after the last release.</UserTurn>
-      <AgentTurn>
-        <StreamOfThought
-          title="Here is what I'm doing"
-          steps={steps}
-          current={current}
-          phase={phase}
-          onPhaseChange={set}
-          redirect={redirect}
-          onRedirectChange={setRedirect}
-          status={status[phase]}
-        />
-      </AgentTurn>
+      {place === "Chat" ? (
+        <>
+          <UserTurn>Find out why checkout errors rose after the last release, and fix it.</UserTurn>
+          <AgentTurn>
+            <StreamOfThought
+              world={w}
+              onStop={() => dispatch({ type: "stop" })}
+              onResume={() => dispatch({ type: "resume" })}
+              onRedirect={() => dispatch({ type: "redirect" })}
+              onCancelRedirect={() => { dispatch({ type: "cancelRedirect" }); setRedirect(""); }}
+              onSendRedirect={(text) => { dispatch({ type: "sendRedirect", text }); setRedirect(""); }}
+              onBackground={() => dispatch({ type: "background" })}
+              onAnswerNow={() => dispatch({ type: "answerNow" })}
+              redirect={redirect}
+              onRedirectChange={setRedirect}
+            />
+            {w.phase === "done" && <p className="text-sm leading-6">{w.early ? EARLY : ANSWER}</p>}
+          </AgentTurn>
+        </>
+      ) : (
+        <pre aria-label="State signal for the checkout agent" className="overflow-x-auto rounded-xl border bg-background p-4 font-mono text-xs leading-5">{JSON.stringify(signal(w), null, 2)}</pre>
+      )}
     </LiveStage>
   );
 }

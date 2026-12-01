@@ -1,5 +1,5 @@
 "use client";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 

@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useId, type ReactNode } from "react";
-import { Check, ChevronDown, Lightbulb } from "lucide-react";
+import { Check, ChevronDown, Lightbulb } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 

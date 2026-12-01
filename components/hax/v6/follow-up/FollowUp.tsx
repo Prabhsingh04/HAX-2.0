@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef } from "react";
-import { Check, SendHorizontal } from "lucide-react";
+import { Check, SendHorizontal } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Suggestion } from "@/components/ui/suggestion";

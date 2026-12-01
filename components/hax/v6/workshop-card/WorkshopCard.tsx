@@ -1,6 +1,6 @@
 "use client";
 import { useId, type ReactNode } from "react";
-import { CalendarDays, Check, Clock, MapPin, Users } from "lucide-react";
+import { CalendarDays, Check, Clock, MapPin, Users } from "@/components/hax/v6/ds/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
