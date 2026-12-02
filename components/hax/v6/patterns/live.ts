@@ -326,7 +326,46 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "capability-manifest": { kit: 0 },
   "credential-boundary": { kit: 0 },
   "assumption-surface": { kit: 0 },
-  "convergence-point": { kit: 0 },
+  // Convergence Point, rebuilt 2 Dec from how Claude Code agent teams debate competing hypotheses
+  // and how Codex and ChatGPT leave the pick between differing answers to the person (research on
+  // the HAX Components board): components/hax/v6/convergence-point. The page text follows the
+  // board's spec; Chat and State signal join the draft's shared record.
+  "convergence-point": {
+    kit: 0,
+    places: ["Chat", "Shared record", "State signal"],
+    page: {
+      summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on, so a person can adopt a side or send another round.",
+      solves: [
+        "A single agent tends to find one plausible explanation and stop looking. Running several agents on the same question fixes that, but leaves the person with several answers. A merged summary hides the disagreement; a pile of transcripts hides the result.",
+        "Convergence Point shows the outcome of the debate in three parts: what every agent agreed on and why, what was ruled out and by whom, and what is still split, with each side's backers, evidence and risk, and the lead agent's recommendation. The person adopts a side, sends another round, or leaves it open, and the shared record keeps the choice.",
+      ],
+      steps: [
+        { n: "01", title: "Investigate apart", text: "Each agent works its own theory in its own context, and states it with evidence." },
+        { n: "02", title: "Challenge each other", text: "Agents try to disprove each other's theories. Each challenge records who made it, what it rests on, and whether the theory held up or was withdrawn." },
+        { n: "03", title: "Show where they landed", text: "Agreed points with how many agents back them, ruled-out theories with who ruled them out, and what is still split, each side with its backers, evidence and risk, and the lead's recommendation." },
+        { n: "04", title: "Decide", text: "The person adopts a side, sends the agents another round, or leaves it open. Any agent's theory and challenges open first." },
+        { n: "05", title: "Keep the record", text: "The findings doc records the consensus, what was ruled out, and the decision with who made it. A decision can be reopened." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "", applies: true, note: "Agents challenge each other's theories and write the consensus to the findings doc; anything still split is recorded as open." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sees what the agents agreed, ruled out and still disagree on, opens any agent's work, and adopts a side, sends another round or leaves it open." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "agents working on the same question reach different answers", "slot": "trigger"}, {"t": ", the lead agent"}, {"t": " "}, {"t": "resolves", "slot": "mode"}, {"t": " "}, {"t": "with"}, {"t": " "}, {"t": "its peer agents and the person operating them", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared record", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "the person to adopt a side, send another round, or leave it open", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Agents finish investigating and their theories differ", "One agent challenges another's theory, and it holds up, is disproved or is withdrawn", "The debate ends with points agreed and a question still split", "The person adopts a side, sends another round, leaves it open, or reopens a decision"]}, {"title": "What the agent does", "text": "The lead keeps agreed points, ruled-out theories and open questions apart, never merges a split into one answer, and names who backs each side and what it rests on. It recommends a side and says why, but waits for the person before acting on it."}, {"title": "What the receiver can do", "text": "Open an agent's theory, evidence and challenges, read the debate, adopt a side, send another round, leave the question open, or reopen a decision."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Agents test each other's answers, and the person settles what they couldn't." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every agreed point, ruled-out theory and decision shows who made it and what it rests on." },
+      ],
+      related: [
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Shows what each agent observed, assumed, and concluded so a person can understand why their answers differ." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Adopting a side is a choice the person makes before the agents act on it." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Each agreed point and each side cites what it rests on." },
+        { id: "activity-record", name: "Activity Record", summary: "The record of each agent's work." },
+      ],
+    },
+  },
   "review-as-dialogue": { kit: 0 },
   "concurrent-workspace-awareness": { kit: 0 },
   "shared-cognitive-state": { kit: 0 },

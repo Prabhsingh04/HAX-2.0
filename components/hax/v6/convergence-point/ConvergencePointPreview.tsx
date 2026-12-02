@@ -1,123 +1,155 @@
 "use client";
-import { useState } from "react";
-import { AgentTurn, LiveStage } from "../patterns/LiveStage";
-import { ConvergencePoint, type ConvergedDecision, type DivergedDecision, type Resolution } from "./ConvergencePoint";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, LoaderCircle } from "@/components/hax/v6/ds/icons";
+import { cn } from "@/lib/utils";
+import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
+import { ChallengeLog, Convergence, FindingsDoc, Teammates } from "./ConvergencePoint";
+import { AGENTS, AGREED, CHALLENGES, DEBATE_TIMES, PROMPT, ROUND_TWO, RULED_OUT, SPLIT, agent, backersAfter, type AgentId, type Decision, type Outcome, type SideId } from "./model";
 
-// Convergence Point's live preview (shadcn/ui), from the draft's three channels: a shared UI card, a
-// chat message from Themis carrying it, and the shared record (JSON). The four agents, the four
-// converged decisions and the two diverged ones (failover path, vendor scope) are the draft's; the
-// candidate answers and evidence for each are written from Themis's message. The states switch from
-// the side panel, which follows clicks inside the pattern. Data is simulated.
+// Convergence Point's live preview on v6 (shadcn/ui). Chat: the lead's reply to "spawn 3 teammates
+// to test different theories and try to disprove each other's" (Claude Code's agent-team example):
+// the teammates and their challenges arrive live, then where they landed: agreed, ruled out, and
+// still split, with Adopt, another round, or leave it open. Shared record: the findings doc the lead
+// keeps. State signal: the same as data. Every place follows the same state. Simulated; nothing runs.
 
-const PLACES = ["Shared UI", "Chat", "Shared record"] as const;
+const PLACES = ["Chat", "Shared record", "State signal"] as const;
 type Place = (typeof PLACES)[number];
-const STATES = ["Two open", "One adopted", "All adopted", "Impasse flagged"] as const;
-type State = (typeof STATES)[number];
-
-const AGENTS = ["Prometheus", "Themis", "Athena", "Hermes"];
-const CONVERGED: ConvergedDecision[] = [
-  { id: "topology", label: "Hybrid topology", answer: "agreed by all four" },
-  { id: "compliance", label: "Both compliant", answer: "agreed by all four" },
-  { id: "telemetry", label: "Telemetry format", answer: "agreed by all four" },
-  { id: "runbook", label: "Runbook owners", answer: "agreed by all four" },
-];
-const DIVERGED: DivergedDecision[] = [
-  {
-    id: "failover", label: "Failover path",
-    options: [
-      { value: "osaka", answer: "Fail over to Osaka", agents: ["Prometheus", "Hermes"], evidence: "lowest latency to the primary data centre" },
-      { value: "region", answer: "Keep redundancy in-region", agents: ["Themis", "Athena"], evidence: "keeps customer data inside the region" },
-    ],
-  },
-  {
-    id: "vendor", label: "Vendor scope",
-    options: [
-      { value: "narrow", answer: "Network and edge only", agents: ["Prometheus", "Athena"], evidence: "smaller contract, faster to sign" },
-      { value: "wide", answer: "Network, edge and monitoring", agents: ["Themis", "Hermes"], evidence: "one vendor owns the whole path" },
-    ],
-  },
-];
-
-const PRESET: Record<State, Record<string, Resolution>> = {
-  "Two open": {},
-  "One adopted": { failover: { kind: "adopted", value: "region" } },
-  "All adopted": { failover: { kind: "adopted", value: "region" }, vendor: { kind: "adopted", value: "narrow" } },
-  "Impasse flagged": { failover: { kind: "adopted", value: "region" }, vendor: { kind: "impasse" } },
+const STATES: Record<Place, readonly string[]> = {
+  Chat: ["Debating", "Split", "Another round", "Adopted", "Left open"],
+  "Shared record": ["Split", "Another round", "Adopted", "Left open"],
+  "State signal": ["Split", "Another round", "Adopted", "Left open"],
 };
+const TICK = 1300;
+const DECIDED_AT = "14:12";
 
 export function ConvergencePointPreview({ name }: { name: string }) {
-  const [place, setPlace] = useState<Place>("Shared UI");
-  const [resolutions, setResolutions] = useState<Record<string, Resolution>>({});
-  const [choices, setChoices] = useState<Record<string, string>>({});
+  const [place, setPlace] = useState<Place>("Chat");
+  const [shown, setShown] = useState(0); // challenges shown so far while debating
+  const [debating, setDebating] = useState(true);
+  const [round2, setRound2] = useState(false);
+  const [roundRunning, setRoundRunning] = useState(false);
+  const [decision, setDecision] = useState<Decision>(null);
+  const [openAgent, setOpenAgent] = useState<AgentId | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
   const [announce, setAnnounce] = useState("");
+  const splitRef = useRef<HTMLHeadingElement>(null);
+  const reopenRef = useRef<HTMLButtonElement>(null);
+  const roundTimer = useRef<number | null>(null);
 
-  const adopted = DIVERGED.filter((d) => resolutions[d.id]?.kind === "adopted").length;
-  const impasse = DIVERGED.some((d) => resolutions[d.id]?.kind === "impasse");
-  const state: State = impasse ? "Impasse flagged" : adopted === 2 ? "All adopted" : adopted === 1 ? "One adopted" : "Two open";
-  const setState = (s: State) => {
-    const next = PRESET[s];
-    setResolutions(next);
-    setChoices(Object.fromEntries(Object.entries(next).flatMap(([k, r]) => (r.kind === "adopted" ? [[k, r.value]] : []))));
-  };
-  const resolve = (id: string, r: Resolution | null, msg: string) => {
-    setResolutions((x) => { const n = { ...x }; if (r) n[id] = r; else delete n[id]; return n; });
-    setAnnounce(msg);
+  // the debate plays one challenge at a time, then the lead reports where they landed
+  useEffect(() => {
+    if (!debating) return;
+    if (shown < CHALLENGES.length) {
+      const t = window.setTimeout(() => setShown((n) => n + 1), TICK);
+      return () => window.clearTimeout(t);
+    }
+    const t = window.setTimeout(() => { setDebating(false); setAnnounce(`The debate ended. ${AGREED.length} points agreed, 1 theory ruled out, and ${SPLIT.question.toLowerCase()} is still split.`); }, TICK);
+    return () => window.clearTimeout(t);
+  }, [debating, shown]);
+  useEffect(() => () => { if (roundTimer.current) window.clearTimeout(roundTimer.current); }, []);
+
+  const challenges = debating ? CHALLENGES.slice(0, shown) : round2 ? [...CHALLENGES, ROUND_TWO] : CHALLENGES;
+  const outcomes = Object.fromEntries(AGENTS.map((a) => {
+    const met = challenges.filter((c) => c.to === a.id).at(-1);
+    return [a.id, debating ? (met ? met.result : "Investigating") : a.outcome];
+  })) as Record<AgentId, Outcome>;
+
+  const state = debating ? "Debating" : decision?.kind === "adopted" ? "Adopted" : decision?.kind === "open" ? "Left open" : round2 ? "Another round" : "Split";
+
+  const focus = (el: { current: HTMLElement | null }) => window.requestAnimationFrame(() => el.current?.focus());
+  const stopRound = () => { if (roundTimer.current) window.clearTimeout(roundTimer.current); roundTimer.current = null; setRoundRunning(false); };
+
+  const setState = (s: string) => {
+    stopRound();
+    setOpenAgent(null);
+    if (s === "Debating") { setShown(0); setDebating(true); setRound2(false); setDecision(null); setLogOpen(false); return; }
+    setDebating(false);
+    setRound2(s === "Another round");
+    setDecision(s === "Adopted" ? { kind: "adopted", side: SPLIT.recommend, at: DECIDED_AT } : s === "Left open" ? { kind: "open", at: DECIDED_AT } : null);
   };
 
-  const record = {
-    channel: "shared_record", pattern: "convergence-point", mode: "resolve", level: "L3",
-    from: "agent:themis", to: ["peer_agent", "operator"],
-    opens_with: "We disagree on failover path and vendor scope",
-    trigger: "Sub-agents disagree",
-    expects: ["adopt", "flag impasse"],
-    decisions: DIVERGED.map((d) => {
-      const r = resolutions[d.id];
-      return { id: d.id, status: r?.kind === "adopted" ? "adopted" : r?.kind === "impasse" ? "impasse" : "open", ...(r?.kind === "adopted" ? { answer: d.options.find((o) => o.value === r.value)?.answer } : {}) };
-    }),
+  const adopt = (side: SideId) => {
+    setDecision({ kind: "adopted", side, at: DECIDED_AT });
+    const sd = SPLIT.sides.find((x) => x.id === side)!;
+    setAnnounce(`Adopted: ${sd.title}. The lead gave the fix to ${agent(sd.owner).name}.`);
+    focus(reopenRef);
+  };
+  const leaveOpen = () => { setDecision({ kind: "open", at: DECIDED_AT }); setAnnounce("Left open. Both answers are recorded in the findings doc."); focus(reopenRef); };
+  const reopen = () => { setDecision(null); setAnnounce(`Reopened: ${SPLIT.question.toLowerCase()}.`); focus(splitRef); };
+  const another = () => {
+    setRoundRunning(true);
+    setAnnounce("Another round started. The lead asked gateway whether reusing the key is enough on its own.");
+    roundTimer.current = window.setTimeout(() => {
+      roundTimer.current = null;
+      setRoundRunning(false); setRound2(true);
+      setAnnounce("Round 2 ended. All 3 teammates now back reusing the key first. It's your call to go ahead.");
+      focus(splitRef);
+    }, 1600);
   };
 
-  const card = (
-    <ConvergencePoint
-      title="Agent convergence timeline"
-      room="Mission room · Mythos Corp routing"
-      agents={AGENTS}
-      converged={CONVERGED}
-      diverged={DIVERGED}
-      choices={choices}
-      onChoose={(id, v) => setChoices((c) => ({ ...c, [id]: v }))}
-      resolutions={resolutions}
-      onAdopt={(id, v) => resolve(id, { kind: "adopted", value: v }, "Answer adopted.")}
-      onImpasse={(id) => resolve(id, { kind: "impasse" }, "Impasse flagged.")}
-      onReopen={(id) => { resolve(id, null, "Reopened."); }}
-      footer="Four streams · live"
-      className={place === "Shared UI" ? "rounded-none border-0 bg-transparent shadow-none" : undefined}
-    />
-  );
+  const status = decision?.kind === "adopted" ? "adopted" : decision?.kind === "open" ? "left_open" : round2 ? "agreed_after_round_2" : "split";
+  const signal = {
+    type: "convergence-point",
+    question: "Why were 7 customers charged twice on 30 Nov?",
+    record: "findings.md",
+    teammates: AGENTS.map((a) => ({ name: a.name, theory: a.theory, outcome: outcomes[a.id].toLowerCase().replace(" ", "_") })),
+    challenges: challenges.map((c) => ({ at: c.at, round: c.round, from: c.from === "lead" ? "lead" : agent(c.from).name, to: agent(c.to).name, result: c.result.toLowerCase().replace(" ", "_") })),
+    agreed: AGREED.map((a) => ({ text: a.text, backers: a.backers.map((b) => agent(b).name), evidence: a.evidence.label })),
+    ruled_out: [{ theory: RULED_OUT.text, disproved_by: agent(RULED_OUT.by).name, withdrawn_by: agent(RULED_OUT.withdrawnBy).name }],
+    open_question: {
+      question: SPLIT.question,
+      status,
+      sides: SPLIT.sides.map((s) => ({ id: s.id, answer: s.title, backers: backersAfter(round2, s).map((b) => agent(b).name), risk: s.risk })),
+      lead_recommends: SPLIT.recommend,
+      ...(decision ? { decision: decision.kind === "adopted" ? { adopted: decision.side, by: "operator", at: decision.at } : { left_open: true, by: "operator", at: decision.at } } : {}),
+    },
+    expects: decision ? ["reopen"] : ["adopt", ...(round2 ? [] : ["another_round"]), "leave_open"],
+  };
 
   return (
     <LiveStage
       name={name}
       announce={announce}
-      places={{ label: "Appears in", options: PLACES, value: place, onChange: (v) => setPlace(v as Place) }}
-      state={{ label: "State", options: STATES, value: state, onChange: (v) => setState(v as State) }}
-      width={680}
+      places={{ label: "Appears in", options: PLACES, value: place, onChange: (v) => { const p = v as Place; setPlace(p); if (p !== "Chat" && debating) setState("Split"); } }}
+      state={{ label: "State", options: STATES[place], value: state, onChange: setState }}
     >
-      {place === "Shared UI" && (
-        <section aria-label="Convergence point" className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
-          <div className="flex flex-col gap-0.5 border-b px-4 py-3">
-            <p className="text-sm font-semibold leading-5">Routing decisions</p>
-            <p className="text-xs leading-4 text-muted-foreground">Mission room · four agents</p>
-          </div>
-          {card}
-        </section>
-      )}
       {place === "Chat" && (
-        <AgentTurn>
-          <p className="text-sm leading-5">Two decisions are still open. Prometheus and Hermes lean Osaka for failover; Themis and Athena want in-region redundancy. Vendor scope is split the other way. The view shows where agents converged and where they are still negotiating.</p>
-          {card}
-        </AgentTurn>
+        <>
+          <UserTurn>{PROMPT}</UserTurn>
+          <AgentTurn>
+            {debating ? (
+              <p className="flex items-center gap-2 text-sm leading-5">
+                <LoaderCircle aria-hidden className="size-4 shrink-0 text-muted-foreground motion-safe:animate-spin" />
+                Spawned {AGENTS.length} teammates at {DEBATE_TIMES.start}. They&apos;re testing their theories against each other.
+              </p>
+            ) : (
+              <p className="text-sm leading-5">{AGENTS.length} teammates debated from {DEBATE_TIMES.start} to {DEBATE_TIMES.end}{round2 ? ", plus one more round at 14:11" : ""}. Here&apos;s where they landed.</p>
+            )}
+            <Teammates outcomes={outcomes} challenges={challenges} openId={openAgent} onOpenChange={setOpenAgent} />
+            {debating ? (
+              challenges.length > 0 && <ChallengeLog challenges={challenges} />
+            ) : (
+              <div className="flex flex-col gap-2">
+                <button type="button" aria-expanded={logOpen} aria-controls="cp-log" onClick={() => setLogOpen(!logOpen)} className="flex items-center gap-1.5 self-start text-sm leading-5 text-muted-foreground hover:text-foreground">
+                  <ChevronDown aria-hidden className={cn("size-4 transition-transform motion-reduce:transition-none", !logOpen && "-rotate-90")} />
+                  {challenges.length} challenges between teammates
+                </button>
+                {logOpen && <div id="cp-log"><ChallengeLog challenges={challenges} /></div>}
+              </div>
+            )}
+            {!debating && (
+              <Convergence ref={splitRef} reopenRef={reopenRef} round2={round2} roundRunning={roundRunning} decision={decision}
+                onAdopt={adopt} onRound={another} onLeaveOpen={leaveOpen} onReopen={reopen} />
+            )}
+          </AgentTurn>
+        </>
       )}
-      {place === "Shared record" && <pre aria-label="Shared record" className="overflow-x-auto rounded-xl border bg-background p-4 font-mono text-xs leading-5">{JSON.stringify(record, null, 2)}</pre>}
+
+      {place === "Shared record" && <FindingsDoc round2={round2} decision={decision} challenges={challenges} />}
+
+      {place === "State signal" && (
+        <pre data-pattern="convergence-point" aria-label="State signal" tabIndex={0} className="max-h-[520px] overflow-auto rounded-xl border bg-muted/40 p-4 font-mono text-xs leading-5">{JSON.stringify(signal, null, 2)}</pre>
+      )}
     </LiveStage>
   );
 }
