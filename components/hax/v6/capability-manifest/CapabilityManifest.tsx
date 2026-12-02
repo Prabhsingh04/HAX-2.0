@@ -2,6 +2,7 @@
 import { useId } from "react";
 import { CircleAlert, CircleCheck, CircleX, Eye, LoaderCircle, Lock, PencilLine, TriangleAlert } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { AGENT, blocker, counts, PERM_LABEL, RATE_LIMIT, SERVERS, STATUS_LABEL, type Perm, type ServerStatus, type Tool, type World } from "./model";
@@ -98,14 +99,16 @@ export function Manifest({ w, a }: { w: World; a: ManifestActions }) {
                         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5">{t.label} <DoesBadge does={t.does} /></p>
                         <p className="text-xs leading-4 text-muted-foreground"><code className="font-mono">{t.name}</code>{b ? ` · Not available: ${b.why}` : ""}</p>
                       </div>
-                      <label className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground">
-                        {w.perms[t.id] === "block" && <Lock aria-hidden className="size-3.5" />}
-                        <span className="sr-only">Permission for {t.label}</span>
-                        <select value={w.perms[t.id]} onChange={(e) => a.onPerm(t.id, e.target.value as Perm)} data-action={`perm-${t.id}`}
-                          className="h-8 rounded-md border bg-background px-2 text-xs text-foreground">
-                          {(["allow", "ask", "block"] as Perm[]).map((p) => <option key={p} value={p}>{PERM_LABEL[p]}</option>)}
-                        </select>
-                      </label>
+                      <Select value={w.perms[t.id]} onValueChange={(v) => a.onPerm(t.id, v as Perm)}>
+                        <SelectTrigger size="sm" aria-label={`Permission for ${t.label}`} data-action={`perm-${t.id}`} className="w-[9.5rem]">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(["allow", "ask", "block"] as Perm[]).map((p) => (
+                            <SelectItem key={p} value={p}>{p === "block" && <Lock aria-hidden className="size-3.5 text-muted-foreground" />}{PERM_LABEL[p]}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </li>
                   );
                 })}
