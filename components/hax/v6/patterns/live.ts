@@ -322,7 +322,46 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "details-dashboard": { kit: 0 },
+  // Details Dashboard, rebuilt 2 Dec as a KPI dashboard for one agent's work, from the analytics
+  // dashboards Claude Code, Code Review, Codex and ChatGPT give the people who run their agents
+  // (research on the HAX Components board): components/hax/v6/details-dashboard. The page text
+  // follows the board's spec; Chat and State signal join the draft's shared UI.
+  "details-dashboard": {
+    kit: 0,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "A KPI dashboard for one agent's work: what each number counts, how fresh it is, what's behind it, and a warning before a limit stops the agent.",
+      solves: [
+        "An agent that runs on its own (reviewing every pull request, answering tickets, settling disputes) is judged by numbers: how much it did, what it found, how much of that people acted on, and what it cost. A bare number misleads. The person needs to know what it counts and leaves out, how fresh it is, what it's compared with, and which items are behind it.",
+        "Details Dashboard keeps all of that in one view while the agent keeps working, and warns before a limit stops the agent, with ways to step in.",
+      ],
+      steps: [
+        { n: "01", title: "Lead with the numbers", text: "A few headline KPIs for the chosen period, each with its comparison: the previous period, or the total it is a share of." },
+        { n: "02", title: "Say what each one counts", text: "Every KPI opens to its definition, what it leaves out, and whether it is an estimate." },
+        { n: "03", title: "Say how fresh it is", text: "When the numbers were last updated, how far they can lag, and what the agent is doing now. Stale numbers are marked, not shown as current." },
+        { n: "04", title: "Open what's behind a number", text: "Choosing a KPI shows the items behind it, such as each pull request with its findings and cost, sorted by that KPI." },
+        { n: "05", title: "Warn before a limit", text: "When a limit is close, say when the pace will reach it and what stops then. Offer ways to step in, show the new projection, and record who changed what." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person running the agent reads its KPIs, opens the items behind a number, and steps in before a limit stops it." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "The person compares several agents' KPIs in one view and opens one agent's items at a time." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone checks on an agent's work, or a KPI nears a limit", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "signals", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to monitor its numbers, open the items behind one, or step in", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone opens the dashboard or asks the agent how it's doing", "The agent finishes a piece of work, and the numbers update", "The data falls behind, and the numbers are marked stale", "A KPI's pace will reach a limit, or reaches it"]}, {"title": "What the agent does", "text": "It shows each KPI with its comparison, definition and freshness, never presents an estimate or a stale number as exact and current, keeps the items behind every number one step away, and warns with a date before a limit stops its work."}, {"title": "What the receiver can do", "text": "Change the period, open what a KPI counts, open the items behind it, raise a limit or change how often the agent runs, and undo that change."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Every number says what it counts, what it's compared with and how fresh it is." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person can step in before a limit stops the agent's work." },
+      ],
+      related: [
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows an agent's capabilities, limits, alerts, and connection status so people know what it can do before using it." },
+        { id: "activity-record", name: "Activity Record", summary: "The record of each piece of work behind a number." },
+        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets a separate autonomy level for each workflow area, matching authority to risk." },
+        { id: "structured-finding", name: "Structured Finding", summary: "Findings counted by severity." },
+      ],
+    },
+  },
   "capability-manifest": { kit: 0 },
   "credential-boundary": { kit: 0 },
   "assumption-surface": { kit: 0 },
