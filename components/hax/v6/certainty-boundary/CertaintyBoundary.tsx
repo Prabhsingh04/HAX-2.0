@@ -37,7 +37,7 @@ export function Legend() {
 const n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`;
 
 // the run, each line marked by what produced it, and what to review at the end
-export function RunLines({ lines }: { lines: RunLine[] }) {
+export function RunLines({ lines, reviewLabel = "Review before you merge" }: { lines: RunLine[]; reviewLabel?: string }) {
   const review = lines.filter((l) => l.kind === "generated");
   const count = (k: Kind) => lines.filter((l) => l.kind === k).length;
   return (
@@ -53,7 +53,7 @@ export function RunLines({ lines }: { lines: RunLine[] }) {
       <div className="flex flex-col gap-1.5 rounded-lg border p-3">
         <p className="text-xs font-medium leading-4 text-muted-foreground">In this run</p>
         <p className="text-sm leading-5">{n(count("rule"), "step was", "steps were")} enforced by rules, {count("agent")} {count("agent") === 1 ? "was" : "were"} the agent&apos;s choice, and {count("generated")} {count("generated") === 1 ? "was" : "were"} generated.</p>
-        <p className="text-sm leading-5"><span className="font-medium">Review before you merge:</span> {review.map((l) => l.text.replace(/^(Edited|Wrote) /, "")).join(" and ")}.</p>
+        <p className="text-sm leading-5"><span className="font-medium">{reviewLabel}:</span> {review.map((l) => l.text.replace(/^(Edited|Wrote) /, "")).join(" and ")}.</p>
       </div>
     </div>
   );
@@ -65,10 +65,12 @@ export type WorkflowProps = {
   onSelect: (id: string) => void;
   /** Turn an instruction into a rule, for the step that offers it. */
   onMakeRule?: (id: string) => void;
+  /** Its button: "Make it a hook", "Make it a workflow rule". */
+  makeRuleLabel?: string;
   canMakeRule: (s: WStep) => boolean;
 };
 
-export function Workflow({ steps, selected, onSelect, onMakeRule, canMakeRule }: WorkflowProps) {
+export function Workflow({ steps, selected, onSelect, onMakeRule, makeRuleLabel = "Make it a hook", canMakeRule }: WorkflowProps) {
   const s = steps.find((x) => x.id === selected) ?? steps[0];
   return (
     <div data-pattern="certainty-boundary" className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -103,7 +105,7 @@ export function Workflow({ steps, selected, onSelect, onMakeRule, canMakeRule }:
         {onMakeRule && canMakeRule(s) && (
           <div className="flex flex-col gap-2 border-t pt-3">
             <p className="text-xs leading-4 text-muted-foreground">This has to happen every time, but only an instruction asks for it.</p>
-            <Button type="button" size="sm" className="w-fit" onClick={() => onMakeRule(s.id)}>Make it a hook</Button>
+            <Button type="button" size="sm" className="w-fit" onClick={() => onMakeRule(s.id)}>{makeRuleLabel}</Button>
           </div>
         )}
       </section>
