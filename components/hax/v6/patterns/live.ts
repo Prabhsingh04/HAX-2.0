@@ -362,7 +362,45 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "capability-manifest": { kit: 0 },
+  // Capability Manifest, rebuilt 2 Dec from how Claude Code (/mcp, permission rules), claude.ai
+  // connectors, Codex (/mcp, /status, sandbox and approval policy) and ChatGPT apps show which tools
+  // an agent has and what it may do with them (research on the HAX Components board):
+  // components/hax/v6/capability-manifest. The page text follows the board's spec.
+  "capability-manifest": {
+    kit: 0,
+    places: ["Settings panel", "Chat", "State signal"],
+    page: {
+      summary: "Shows what an agent can do now: its tools, whether each is allowed, asks first or is blocked, and what's out of reach and why.",
+      solves: [
+        "An agent's abilities aren't fixed. They come from the tools and servers it's connected to, and each of those can be signed out, failing, switched off or limited, while each tool can be allowed, set to ask first, or blocked. A person who assumes the agent \"can export to Drive\" finds out mid-task that it can't.",
+        "Capability Manifest lists what the agent can do now, grouped by where each ability comes from: each server's status, each tool's permission and whether it only reads or changes things, how many tools are actually available, and for every one that isn't, why and how to fix it. When anything changes, the agent's answers change with it.",
+      ],
+      steps: [
+        { n: "01", title: "Group by source", text: "List the servers and built-in tools the agent has, each with its status: connected (with how many tools), needs sign-in, failed to connect, or turned off." },
+        { n: "02", title: "Mark each tool", text: "Say whether it only reads or changes things, and whether it is always allowed, asks first, or is blocked." },
+        { n: "03", title: "Count what's usable", text: "Say how many tools are available now, and for each one that isn't, why (signed out, failing, off, blocked) and the one action that fixes it." },
+        { n: "04", title: "Qualify", text: "Show limits that affect use now, such as a rate limit, with when it ends." },
+        { n: "05", title: "Change it, and say so", text: "Signing in, reconnecting, turning a server off or changing a permission updates the manifest at once and applies from the agent's next call. The agent's answers use the same manifest and note what changed." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "A person sees what one agent can do now, fixes what's out of reach, and sets each tool's permission." },
+        { label: "Many agents only", marker: "", applies: true, note: "A peer agent reads which tools are available and which ask first before it hands work over." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "A person compares what each agent can reach before assigning work." },
+        { label: "Many agents + many people", marker: "", applies: true, note: "A team shares one set of servers and rules, and sees who changed one." },
+      ],
+      spec: [{"t": "When "}, {"t": "an agent starts, a person asks what it can do, or one of its tools or servers changes", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the settings panel", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to rely on what's available, fix what's out of reach, or change a tool's permission", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent starts and connects to its servers", "A person asks what the agent can do", "A server connects, fails, needs sign-in or is turned off", "A tool's permission changes, or a limit such as a rate limit starts or ends"]}, {"title": "What the agent does", "text": "It declares each tool with its source, whether it reads or changes things, and its permission, counts what is available, and names the reason and fix for everything that isn't. It never claims a tool it can't reach, and it applies a change from its next call."}, {"title": "What a person can do", "text": "Sign in to a server, reconnect it, turn it off or on, set a tool to always allowed, ask first or blocked, and ask the agent what it can do."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "A person sets what each tool may do, and fixes what's out of reach." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "What the agent can and can't do now, and why, is visible before work starts." },
+      ],
+      related: [
+        { id: "certainty-boundary", name: "Certainty Boundary", summary: "Marks each step as enforced by the tool, decided by the agent or generated, so a person knows what's guaranteed and what to review." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "What happens when the agent reaches a tool that asks first." },
+        { id: "details-dashboard", name: "Details Dashboard", summary: "A server's live connection status, pinned beside the chat." },
+      ],
+    },
+  },
   "credential-boundary": { kit: 0 },
   "assumption-surface": { kit: 0 },
   // Convergence Point, rebuilt 2 Dec from how Claude Code agent teams debate competing hypotheses
