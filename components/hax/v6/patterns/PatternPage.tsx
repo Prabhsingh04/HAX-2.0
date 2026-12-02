@@ -32,7 +32,6 @@ export function PatternPage({ id }: { id: string }) {
   // and one with a live preview takes the page text written for it (live.ts)
   const v3 = V3_SPECS[pat.id];
   const live = LIVE_PREVIEWS[pat.id]?.page;
-  const plain = LIVE_PREVIEWS[pat.id]?.plain;
   const p = pat.page && (v3?.page || live) ? { ...pat.page, ...v3?.page, ...live } : pat.page;
   if (!p) return <p className="px-[24px] pt-[140px]">This pattern has no page yet.</p>;
   const toc = SECTIONS.filter(([, , ok]) => ok(p)).map(([k, l]) => [k, l] as [string, string]);
@@ -47,29 +46,11 @@ export function PatternPage({ id }: { id: string }) {
             <span aria-hidden>/</span>
             <a href={`/v6/patterns?category=${pat.categoryId}`} className="h6-link text-[color:var(--link)]">{pat.category}</a>
             <span aria-hidden>/</span>
-            <span className="text-[color:var(--text)]">{plain?.name ?? p.title}</span>
+            <span className="text-[color:var(--text)]">{p.title}</span>
           </nav>
           <p className={`h6-rise ${mono} !text-[color:var(--link)]`}>{p.eyebrow}</p>
-          <h1 className="h6-rise h6-rise--2 font-light text-[clamp(40px,5.4vw,72px)] leading-[1.04] tracking-[-0.03em] [text-wrap:balance]"><Grad className="font-semibold">{plain?.name ?? p.title}</Grad></h1>
-          {/* the plain name leads; the formal name stays, as the id people and agents search for */}
-          {plain && <p className="h6-rise h6-rise--2 -mt-[4px] text-[15px] leading-[22px] text-[color:var(--text-3)]">Pattern name: <span className="font-[family-name:var(--font-mono)] text-[color:var(--text-2)]">{p.title}</span></p>}
+          <h1 className="h6-rise h6-rise--2 font-light text-[clamp(40px,5.4vw,72px)] leading-[1.04] tracking-[-0.03em] [text-wrap:balance]"><Grad className="font-semibold">{p.title}</Grad></h1>
           <p className="h6-rise h6-rise--3 max-w-[760px] text-[18px] leading-[28px] text-[color:var(--text-2)] max-md:text-[16px] max-md:leading-[26px]">{p.summary}</p>
-          {plain && (
-            <div className="h6-rise h6-rise--3 mt-[8px] grid max-w-[1000px] gap-[12px] md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-              <section aria-labelledby="h6-failure" className="flex flex-col gap-[6px] rounded-[16px] border border-[var(--edge-2)] bg-white p-[20px]">
-                <h2 id="h6-failure" className={`${mono} !text-[color:var(--text-3)]`}>The problem it prevents</h2>
-                <p className="text-[16px] leading-[26px] text-[color:var(--text)]">{plain.failure}</p>
-              </section>
-              <section aria-labelledby="h6-seen" className="flex flex-col gap-[10px] rounded-[16px] border border-[var(--edge-2)] bg-white p-[20px]">
-                <h2 id="h6-seen" className={`${mono} !text-[color:var(--text-3)]`}>You&apos;ve seen this in</h2>
-                <ul className="flex flex-col gap-[8px]">
-                  {plain.seenIn.map((s) => (
-                    <li key={s.tool} className="text-[15px] leading-[22px] text-[color:var(--text-2)]"><span className="font-semibold text-[color:var(--text)]">{s.tool}</span>: {s.what}</li>
-                  ))}
-                </ul>
-              </section>
-            </div>
-          )}
         </div>
       </header>
 

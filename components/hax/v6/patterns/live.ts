@@ -7,11 +7,7 @@ import type { Page } from "./data";
 // (No React here: PatternPreview, PatternPage and llms.ts read this on every page.)
 // `places` replaces the draft's "Appears in" list (the .md page and the catalog card) when the live
 // preview shows places the draft didn't.
-// `plain` (2 Dec, review feedback: people can't tell what a pattern is from its name): a plain name
-// that leads the page, with the formal name under it, the failure the pattern prevents, and where
-// people have already seen it. A mock on Certainty Boundary for the team to react to.
-export type Plain = { name: string; failure: string; seenIn: { tool: string; what: string }[] };
-export type Live = { kit: number; page?: Partial<Page>; places?: string[]; plain?: Plain };
+export type Live = { kit: number; page?: Partial<Page>; places?: string[] };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
   // Activity Record rebuilt on 1 Dec from how Claude, Codex and ChatGPT keep the record of an agent's
@@ -281,14 +277,6 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "certainty-boundary": {
     kit: 0,
     places: ["Chat", "Settings panel", "State signal"],
-    plain: {
-      name: "Enforced vs. AI-decided steps",
-      failure: "Your agent's instructions say \"always run the tests\", so you assume it happens. One day the agent skips them and ships a broken build. Instructions are only followed; rules are enforced.",
-      seenIn: [
-        { tool: "Claude Code", what: "Hooks always run; CLAUDE.md is guidance it tries to follow" },
-        { tool: "Codex", what: "Rules allow, prompt or forbid commands; AGENTS.md is guidance" },
-      ],
-    },
     page: {
       summary: "Marks each step as enforced by the tool, decided by the agent or generated, so a person knows what's guaranteed and what to review.",
       solves: [
