@@ -1,122 +1,215 @@
 "use client";
-import { useEffect, useId, useRef } from "react";
-import { Check, Flag } from "@/components/hax/v6/ds/icons";
-import { Badge } from "@/components/ui/badge";
+import { forwardRef, useId, type ReactNode, type Ref } from "react";
+import { Check, ChevronDown, CircleCheck, CircleX, LoaderCircle, Users } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
+import { agent, AGENTS, AGREED, backersAfter, RULED_OUT, SPLIT, type AgentId, type Challenge, type Decision, type Evidence, type Outcome, type SideId } from "./model";
 
-// Convergence Point (shadcn/ui): how several agents reached an answer. Decisions they agree on are
-// listed with what they agreed; decisions they still disagree on show each candidate answer with the
-// agents behind it and its evidence. The operator adopts one answer or flags an impasse, and can
-// reopen either.
-// Layout and copy follow the draft (public/hax/v6/patterns/authored/convergence-point/0-*): the
-// "Agent convergence timeline" title and room, the four agents, Converged and Diverged decision
-// lists, and the footer. The draft's drawn timeline of merge and pinch points is shown as the agents
-// behind each answer, since a timeline graph is not a shadcn part.
+// Convergence Point (shadcn/ui): several agents tested competing theories against each other, as
+// Claude Code agent teams do ("try to disprove each other's theories, like a scientific debate").
+// The result keeps three things apart: what they agreed on, what they ruled out, and what is still
+// split, with each side's backers, evidence and risk and the lead's recommendation. The person
+// adopts a side, sends another round, or leaves it open (Codex and ChatGPT likewise leave the pick
+// between differing answers to the person). Each teammate opens to its theory and the challenges
+// it made and met. The findings doc is the shared record. Research on the HAX Components board.
 
-export type ConvergedDecision = { id: string; label: string; answer: string };
-export type DivergedOption = { value: string; answer: string; agents: string[]; evidence: string };
-export type DivergedDecision = { id: string; label: string; options: DivergedOption[] };
-export type Resolution = { kind: "adopted"; value: string } | { kind: "impasse" };
+const nameOf = (id: AgentId | "lead") => (id === "lead" ? "lead" : agent(id).name);
+const list = (ids: AgentId[]) => ids.map(nameOf).join(", ");
 
-export type ConvergencePointProps = {
-  title: string;
-  /** e.g. "Mission room · Mythos Corp routing". */
-  room: string;
-  agents: string[];
-  converged: ConvergedDecision[];
-  diverged: DivergedDecision[];
-  /** Pending choice per diverged decision, before adopting. */
-  choices: Record<string, string>;
-  onChoose: (decisionId: string, value: string) => void;
-  resolutions: Record<string, Resolution>;
-  onAdopt: (decisionId: string, value: string) => void;
-  onImpasse: (decisionId: string) => void;
-  onReopen: (decisionId: string) => void;
-  footer: string;
-  className?: string;
-};
+function Cite({ e }: { e: Evidence }) {
+  return (
+    <span className="text-xs leading-4 text-muted-foreground">
+      <code className="rounded bg-muted px-1 py-px font-mono text-[11px] text-foreground">{e.label}</code> {e.text}
+    </span>
+  );
+}
 
-export function ConvergencePoint({ title, room, agents, converged, diverged, choices, onChoose, resolutions, onAdopt, onImpasse, onReopen, footer, className }: ConvergencePointProps) {
+export function OutcomeBadge({ outcome }: { outcome: Outcome }) {
+  const I = outcome === "Held up" ? CircleCheck : outcome === "Withdrawn" ? CircleX : LoaderCircle;
+  return (
+    <span className={cn("inline-flex shrink-0 items-center gap-1 self-start rounded-md border px-1.5 py-px text-xs leading-4",
+      outcome === "Held up" ? "text-success" : "text-muted-foreground")}>
+      <I aria-hidden className={cn("size-3.5", outcome === "Investigating" && "motion-safe:animate-spin")} />{outcome}
+    </span>
+  );
+}
+
+// the debate's messages, oldest first
+export function ChallengeLog({ challenges }: { challenges: Challenge[] }) {
+  return (
+    <ol aria-label="Challenges between teammates" className="flex flex-col gap-2">
+      {challenges.map((c) => (
+        <li key={c.id} className="flex flex-col gap-1 rounded-lg border px-3 py-2 text-sm leading-5">
+          <p className="text-xs leading-4 text-muted-foreground"><span className="tabular-nums">{c.at}</span> · {c.round === 2 ? "Round 2 · " : ""}<span className="font-medium text-foreground">{nameOf(c.from)}</span> challenged <span className="font-medium text-foreground">{nameOf(c.to)}</span></p>
+          <p>{c.text}</p>
+          <p className="text-muted-foreground"><span className="font-medium text-foreground">{nameOf(c.to)}:</span> {c.reply}</p>
+          <OutcomeBadge outcome={c.result} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// one row per teammate; each opens to its theory, evidence and the challenges it made or met
+export function Teammates({ outcomes, challenges, openId, onOpenChange }: {
+  outcomes: Record<AgentId, Outcome>; challenges: Challenge[];
+  openId: AgentId | null; onOpenChange: (id: AgentId | null) => void;
+}) {
   const id = useId();
-  const reopen = useRef<Record<string, HTMLButtonElement | null>>({});
-  const focusAfter = useRef<string | null>(null);
-  useEffect(() => {
-    if (focusAfter.current) { reopen.current[focusAfter.current]?.focus(); focusAfter.current = null; }
-  }, [resolutions]);
-  const open = diverged.filter((d) => !resolutions[d.id]).length;
-  const settled = converged.length + (diverged.length - open);
+  return (
+    <ul aria-label="Teammates" className="flex flex-col divide-y rounded-lg border">
+      {AGENTS.map((a) => {
+        const open = openId === a.id;
+        const mine = challenges.filter((c) => c.from === a.id || c.to === a.id);
+        return (
+          <li key={a.id}>
+            <button type="button" aria-expanded={open} aria-controls={`${id}-${a.id}`} onClick={() => onOpenChange(open ? null : a.id)}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm leading-5 hover:bg-muted/50">
+              <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", !open && "-rotate-90")} />
+              <span className="shrink-0 font-medium">{a.name}</span>
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">{a.theory}</span>
+              <OutcomeBadge outcome={outcomes[a.id]} />
+            </button>
+            {open && (
+              <div id={`${id}-${a.id}`} className="flex flex-col gap-2 px-3 pb-3 pl-9 text-sm leading-5">
+                <p>{a.theory}</p>
+                <ul className="flex flex-col gap-1">{a.evidence.map((e) => <li key={e.label}><Cite e={e} /></li>)}</ul>
+                {mine.length > 0 ? (
+                  <ul className="flex flex-col gap-1 border-l pl-3 text-xs leading-4 text-muted-foreground">
+                    {mine.map((c) => <li key={c.id}>{c.from === a.id ? `Challenged ${nameOf(c.to)}: ${c.result === "Withdrawn" ? "they withdrew" : "it held up"}` : `Challenged by ${nameOf(c.from)}: ${c.result === "Withdrawn" ? "withdrew" : "held up"}`}</li>)}
+                  </ul>
+                ) : <p className="text-xs leading-4 text-muted-foreground">No challenges yet.</p>}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+const Heading = forwardRef<HTMLHeadingElement, { children: ReactNode }>(function Heading({ children }, ref) {
+  return <h4 ref={ref} tabIndex={-1} className="text-xs font-medium leading-4 text-muted-foreground outline-none">{children}</h4>;
+});
+
+// where the agents landed, and the person's decision on what is still split
+export const Convergence = forwardRef<HTMLHeadingElement, {
+  round2: boolean; roundRunning: boolean; decision: Decision;
+  onAdopt: (side: SideId) => void; onRound: () => void; onLeaveOpen: () => void; onReopen: () => void;
+  reopenRef?: Ref<HTMLButtonElement>;
+}>(function Convergence({ round2, roundRunning, decision, onAdopt, onRound, onLeaveOpen, onReopen, reopenRef }, splitRef) {
+  const all = AGENTS.length;
+  const rec = SPLIT.sides.find((s) => s.id === SPLIT.recommend)!;
+  const adopted = decision?.kind === "adopted" ? SPLIT.sides.find((s) => s.id === decision.side)! : null;
+  const where = adopted ? "Decided" : decision ? "Left open" : round2 ? "Agreed after another round" : "Still split";
 
   return (
-    <article data-pattern="convergence-point" aria-labelledby={`${id}-t`} className={cn("flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs", className)}>
-      <div className="flex flex-col gap-0.5">
-        <h3 id={`${id}-t`} className="text-base font-semibold leading-6">{title}</h3>
-        <p className="text-xs leading-4 text-muted-foreground">{room} · {agents.join(", ")}</p>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <h4 className="text-xs font-medium leading-4 text-muted-foreground">Converged · {settled}</h4>
-        <ul className="flex flex-col divide-y rounded-lg border">
-          {converged.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 px-3 py-2 text-sm leading-5"><Check aria-hidden className="size-4 shrink-0 text-success" /><span className="font-medium">{c.label}</span><span className="text-muted-foreground">{c.answer}</span></li>
+    <div data-pattern="convergence-point" className="flex flex-col gap-4">
+      <section aria-label="Agreed" className="flex flex-col gap-2">
+        <Heading>Agreed · {AGREED.length}</Heading>
+        <ul className="flex flex-col gap-2">
+          {AGREED.map((a) => (
+            <li key={a.id} className="flex items-start gap-2 text-sm leading-5">
+              <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+              <span className="flex min-w-0 flex-col gap-0.5"><span>{a.text} <span className="text-muted-foreground">{a.backers.length} of {all} agree</span></span><Cite e={a.evidence} /></span>
+            </li>
           ))}
-          {diverged.map((d) => {
-            const r = resolutions[d.id];
-            if (r?.kind !== "adopted") return null;
-            return <li key={d.id} className="flex items-center gap-2 px-3 py-2 text-sm leading-5"><Check aria-hidden className="size-4 shrink-0 text-success" /><span className="font-medium">{d.label}</span><span className="text-muted-foreground">{d.options.find((o) => o.value === r.value)?.answer}, adopted by you</span></li>;
-          })}
         </ul>
-      </div>
+      </section>
 
-      <div className="flex flex-col gap-3">
-        <h4 className="text-xs font-medium leading-4 text-muted-foreground">Diverged · {diverged.length - (diverged.filter((d) => resolutions[d.id]?.kind === "adopted").length)}</h4>
-        {diverged.map((d) => {
-          const r = resolutions[d.id];
-          if (r?.kind === "adopted") return null;
-          const legend = `${id}-${d.id}`;
-          return (
-            <div key={d.id} role="group" aria-labelledby={legend} className="flex flex-col gap-2 rounded-lg border p-3">
-              <div className="flex items-center justify-between gap-2">
-                <p id={legend} className="text-sm font-medium leading-5">{d.label}</p>
-                {r?.kind === "impasse" && <Badge variant="outline" className="border-transparent bg-warning-soft text-warning"><Flag aria-hidden />Impasse flagged</Badge>}
-              </div>
-              <RadioGroup value={choices[d.id] ?? ""} onValueChange={(v) => onChoose(d.id, v)} disabled={!!r} className="gap-2">
-                {d.options.map((o) => (
-                  <label key={o.value} className="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 has-[[data-state=checked]]:border-foreground has-[:disabled]:cursor-default">
-                    <RadioGroupItem value={o.value} className="mt-0.5" />
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-sm font-medium leading-5">{o.answer}</span>
-                      <span className="text-xs leading-4 text-muted-foreground">{o.agents.join(" and ")} · {o.evidence}</span>
-                    </span>
-                  </label>
-                ))}
-              </RadioGroup>
-              {r?.kind === "impasse" ? (
-                <div><Button ref={(el) => { reopen.current[d.id] = el; }} type="button" size="sm" variant="outline" onClick={() => onReopen(d.id)}>Reopen</Button></div>
-              ) : (
-                <div role="group" aria-label={`Resolve ${d.label}`} className="flex flex-wrap gap-2">
-                  <Button type="button" size="sm" disabled={!choices[d.id]} onClick={() => onAdopt(d.id, choices[d.id])}><Check aria-hidden />Adopt answer</Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => { focusAfter.current = d.id; onImpasse(d.id); }}>Flag impasse</Button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-        {diverged.every((d) => resolutions[d.id]?.kind === "adopted") && <p className="text-sm leading-5 text-muted-foreground">No open disagreements.</p>}
-      </div>
+      <section aria-label="Ruled out" className="flex flex-col gap-2">
+        <Heading>Ruled out · 1</Heading>
+        <p className="flex items-start gap-2 text-sm leading-5">
+          <CircleX aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <span className="flex min-w-0 flex-col gap-0.5"><span>{RULED_OUT.text} <span className="text-muted-foreground">disproved by {nameOf(RULED_OUT.by)}, withdrawn by {nameOf(RULED_OUT.withdrawnBy)}</span></span><Cite e={RULED_OUT.evidence} /></span>
+        </p>
+      </section>
 
-      <p role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 text-xs leading-4 text-muted-foreground">
-        <span>{open === 0 ? "Every decision is settled or flagged." : `${open} ${open === 1 ? "decision needs" : "decisions need"} your call.`}</span>
-        <span>{footer}</span>
-      </p>
-      {diverged.some((d) => resolutions[d.id]?.kind === "adopted") && (
-        <div className="flex flex-wrap gap-2">
-          {diverged.filter((d) => resolutions[d.id]?.kind === "adopted").map((d) => (
-            <Button key={d.id} ref={(el) => { reopen.current[d.id] = el; }} type="button" size="sm" variant="outline" onClick={() => onReopen(d.id)}>Reopen {d.label.toLowerCase()}</Button>
-          ))}
+      <section aria-label={`${where}: ${SPLIT.question}`} className="flex flex-col gap-3 rounded-lg border p-3">
+        <div className="flex flex-col gap-0.5">
+          <h4 ref={splitRef} tabIndex={-1} className="text-sm font-medium leading-5 outline-none"><span className="text-muted-foreground">{where} ·</span> {SPLIT.question}</h4>
+          {!decision && <p className="text-sm leading-5">{round2 ? `All ${all} now back reusing the key first. It's your call to go ahead.` : `${SPLIT.sides.length} answers. The agents couldn't settle this, so it's your call.`}</p>}
         </div>
-      )}
+
+        {decision ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
+            {adopted
+              ? <p className="min-w-0 flex-1 text-sm leading-5"><span className="font-medium">Adopted by you, {decision.at}:</span> {adopted.title}. The lead gave the fix to {nameOf(adopted.owner)}.</p>
+              : <p className="min-w-0 flex-1 text-sm leading-5"><span className="font-medium">Left open by you, {decision.at}.</span> Both answers are in the findings doc; nothing ships until someone decides.</p>}
+            <Button ref={reopenRef} type="button" size="sm" variant="ghost" onClick={onReopen}>Reopen</Button>
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {SPLIT.sides.map((s) => {
+                const backers = backersAfter(round2, s);
+                const recommended = s.id === SPLIT.recommend;
+                return (
+                  <section key={s.id} aria-label={s.title} className={cn("flex flex-col gap-2 rounded-lg border p-3", recommended && "border-foreground/40")}>
+                    {recommended && <span className="self-start rounded-md bg-muted px-1.5 py-px text-xs leading-4 text-muted-foreground">Lead recommends</span>}
+                    <p className="text-sm font-medium leading-5">{s.title}</p>
+                    <p className="flex items-start gap-1.5 text-xs leading-4 text-muted-foreground"><Users aria-hidden className="size-3.5 shrink-0" />{backers.length ? `Backed by ${list(backers)}` : "No one backs this now"}</p>
+                    <p className="text-sm leading-5">{s.why}</p>
+                    <p className="text-sm leading-5 text-muted-foreground"><span className="font-medium text-foreground">Risk:</span> {s.risk}</p>
+                    <Cite e={s.evidence} />
+                    <Button type="button" size="sm" variant={recommended ? "default" : "outline"} onClick={() => onAdopt(s.id)} disabled={roundRunning} className="mt-auto self-start" aria-label={`Adopt: ${s.title}`}>Adopt</Button>
+                  </section>
+                );
+              })}
+            </div>
+            <p className="text-sm leading-5 text-muted-foreground"><span className="font-medium text-foreground">Lead:</span> I recommend &ldquo;{rec.title.toLowerCase()}&rdquo; first, because {SPLIT.because}</p>
+            <div className="flex flex-wrap gap-2 border-t pt-3">
+              {!round2 && (
+                <Button type="button" size="sm" variant="outline" onClick={onRound} disabled={roundRunning} className="gap-1.5">
+                  {roundRunning && <LoaderCircle aria-hidden className="size-3.5 motion-safe:animate-spin" />}{roundRunning ? "Running another round…" : "Send them another round"}
+                </Button>
+              )}
+              <Button type="button" size="sm" variant="ghost" onClick={onLeaveOpen} disabled={roundRunning}>Leave it open</Button>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+});
+
+// the shared record: the findings doc the lead keeps, as Claude Code's example asks ("Update the
+// findings doc with whatever consensus emerges")
+export function FindingsDoc({ round2, decision, challenges }: { round2: boolean; decision: Decision; challenges: Challenge[] }) {
+  const adopted = decision?.kind === "adopted" ? SPLIT.sides.find((s) => s.id === decision.side)! : null;
+  const updated = decision?.at ?? (round2 ? "14:11" : "14:08");
+  return (
+    <article data-pattern="convergence-point" aria-labelledby="cp-doc" className="flex flex-col gap-4 rounded-xl border bg-card p-5 text-card-foreground shadow-xs">
+      <header className="flex flex-col gap-0.5 border-b pb-3">
+        <h3 id="cp-doc" className="text-base font-semibold leading-6">Findings: double charges on 30 Nov</h3>
+        <p className="text-xs leading-4 text-muted-foreground">findings.md · kept by the lead · updated {updated} · {AGENTS.length} teammates, {challenges.length} challenges</p>
+      </header>
+
+      <section aria-label="Consensus" className="flex flex-col gap-1.5 text-sm leading-5">
+        <h4 className="font-medium">Consensus</h4>
+        <ul className="flex list-disc flex-col gap-1 pl-5">
+          {AGREED.map((a) => <li key={a.id}>{a.text} <span className="text-muted-foreground">({a.backers.length} of {AGENTS.length}; {a.evidence.label})</span></li>)}
+        </ul>
+      </section>
+
+      <section aria-label="Ruled out" className="flex flex-col gap-1.5 text-sm leading-5">
+        <h4 className="font-medium">Ruled out</h4>
+        <p>{RULED_OUT.text}: {RULED_OUT.evidence.label} {RULED_OUT.evidence.text}. <span className="text-muted-foreground">Disproved by {nameOf(RULED_OUT.by)}, withdrawn by {nameOf(RULED_OUT.withdrawnBy)} at 14:04.</span></p>
+      </section>
+
+      <section aria-label={SPLIT.question} className="flex flex-col gap-1.5 text-sm leading-5">
+        <h4 className="font-medium">{SPLIT.question}</h4>
+        {adopted ? (
+          <p><span className="font-medium">Decided:</span> {adopted.title}. <span className="text-muted-foreground">Adopted by you at {decision!.at}; fix given to {nameOf(adopted.owner)}.</span></p>
+        ) : (
+          <>
+            <p><span className="font-medium">{decision?.kind === "open" ? `Open, left open by you at ${decision.at}.` : round2 ? "Agreed by all after round 2, waiting for you." : "Open, still split, waiting for you."}</span></p>
+            <ul className="flex list-disc flex-col gap-1 pl-5">
+              {SPLIT.sides.map((s) => { const b = backersAfter(round2, s); return <li key={s.id}>{s.title} <span className="text-muted-foreground">({b.length ? list(b) : "no backers after round 2"}). Risk: {s.risk}</span></li>; })}
+            </ul>
+          </>
+        )}
+      </section>
     </article>
   );
 }

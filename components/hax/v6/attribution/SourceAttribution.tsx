@@ -112,7 +112,7 @@ export function SourcesList({ sources, other = [], open, onOpenChange, preview, 
   return (
     <div className="flex flex-col gap-1">
       <button type="button" aria-expanded={open} aria-controls={list} onClick={() => onOpenChange(!open)} className="-mx-1.5 flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 text-muted-foreground hover:bg-muted hover:text-foreground">
-        {sources.length} sources
+        {sources.length} {sources.length === 1 ? "source" : "sources"}
         <ChevronDown aria-hidden className={cn("size-3.5 motion-safe:transition-transform", open && "rotate-180")} />
       </button>
       {/* the wrapper carries `hidden` and no display class, so nothing overrides it */}
