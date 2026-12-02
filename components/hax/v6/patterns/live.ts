@@ -7,7 +7,11 @@ import type { Page } from "./data";
 // (No React here: PatternPreview, PatternPage and llms.ts read this on every page.)
 // `places` replaces the draft's "Appears in" list (the .md page and the catalog card) when the live
 // preview shows places the draft didn't.
-export type Live = { kit: number; page?: Partial<Page>; places?: string[] };
+// `plain` (2 Dec, review feedback: people can't tell what a pattern is from its name): a plain name
+// that leads the page, with the formal name under it, the failure the pattern prevents, and where
+// people have already seen it. A mock on Certainty Boundary for the team to react to.
+export type Plain = { name: string; failure: string; seenIn: { tool: string; what: string }[] };
+export type Live = { kit: number; page?: Partial<Page>; places?: string[]; plain?: Plain };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
   // Activity Record rebuilt on 1 Dec from how Claude, Codex and ChatGPT keep the record of an agent's
@@ -17,7 +21,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "activity-record": {
     kit: 0,
     page: {
-      summary: "Keeps the lasting record of an agent's work on a task, so a person can come back later, see what it did and what each result rests on, and then follow up or undo it.",
+      summary: "Keeps a lasting record of an agent's work, so a person can come back to check it, follow up or undo it.",
       solves: [
         "Agents now work for minutes or hours, often while the person is elsewhere. Afterwards the answer alone isn't enough: the person needs to see what the agent read, ran and changed, what each claim rests on, what it didn't check, and what still needs them, without replaying every step.",
         "Activity Record keeps that record. In the chat it folds into one line under the answer and opens to the steps and their output. Across sessions, it waits in a list until someone reviews it.",
@@ -83,7 +87,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "inline-rationale": {
     kit: 0,
     page: {
-      summary: "Says why the agent produced a result, flagged something or blocked an action, folded right beside it, with how it checked, so a person can judge the reason on the spot and push back.",
+      summary: "Puts the reason for a result or a blocked action right beside it, with what the agent checked, so a person can judge it.",
       solves: [
         "An agent's result is only as good as the reason behind it, and a person decides whether to trust it at the moment they read it. A long reasoning trace is too much at that moment, and no reason at all leaves the person guessing.",
         "Inline Rationale gives one result its own reason: a folded line beside it that opens to a sentence or two and to what the agent checked. The person can say the reason helped or didn't, correct it, or, when the agent was stopped, allow the action once.",
@@ -122,7 +126,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
     kit: 0,
     places: ["Chat", "Shared UI"],
     page: {
-      summary: "Presents what an agent found as a ranked list of findings, each with its severity, where it is, whether it was verified, and the evidence behind it, so a person can fix it, dismiss it with a reason, or check it.",
+      summary: "Lists what an agent found, most severe first, each with its evidence and whether it was verified, ready to fix or dismiss.",
       solves: [
         "When an agent reviews code, scans for vulnerabilities or investigates a problem, its answer is a set of separate problems, not one conclusion. As a paragraph, the person has to dig out which problems matter, where each one is and whether the agent actually checked it.",
         "Structured Finding lists them most severe first. Each finding is one line: its severity, a one-sentence claim and its location. It opens to what happens, the evidence and how to fix it, and the person answers each one: fix it, dismiss it with a reason, or leave it open.",
@@ -159,7 +163,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "source-attribution": {
     kit: 0,
     page: {
-      summary: "Puts a citation right after each claim that rests on a source, opens it to the exact passage it rests on, and lists every source used, so a person or another agent can check the claim before relying on it.",
+      summary: "Cites each claim where it's made, down to the exact passage, so a person or another agent can check it before relying on it.",
       solves: [
         "An agent's answer mixes what it read with what it concluded, and a person can't tell which is which. A list of links under the answer doesn't say which sentence each link supports, and a link alone doesn't show the passage.",
         "Source Attribution puts a citation right after the claim it supports. The citation opens to the source and the exact passage, so the person can see whether it really says that. Every source used is also listed in one place, apart from results the agent found but didn't cite, and a source that can no longer be opened says so.",
@@ -239,7 +243,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "deferred-detail": {
     kit: 0,
     page: {
-      summary: "Shows which decisions the agent made now, which it is leaving until evidence arrives, and which are the person's to make, with why each waits and what unlocks it, so work can start before everything is known.",
+      summary: "Separates what the agent decided now, what waits on evidence and what's the person's call, so work can start before everything is known.",
       solves: [
         "An agent given a real task meets decisions it can't make well yet: some need evidence the work hasn't produced, and some belong to the person. If it decides them all up front, it guesses. If it asks about all of them up front, the person answers questions they can't judge yet.",
         "Deferred Detail splits them in the plan: decided now, with the reason; deferred, with what the agent assumes meanwhile and the step that will settle it; and the person's call, asked when it's needed. As the work produces evidence, deferred decisions are settled and shown with that evidence, and a question the person leaves unanswered becomes a stated assumption, asked again before it matters.",
@@ -277,8 +281,16 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "certainty-boundary": {
     kit: 0,
     places: ["Chat", "Settings panel", "State signal"],
+    plain: {
+      name: "Enforced vs. AI-decided steps",
+      failure: "Your agent's instructions say \"always run the tests\", so you assume it happens. One day the agent skips them and ships a broken build. Instructions are only followed; rules are enforced.",
+      seenIn: [
+        { tool: "Claude Code", what: "Hooks always run; CLAUDE.md is guidance it tries to follow" },
+        { tool: "Codex", what: "Rules allow, prompt or forbid commands; AGENTS.md is guidance" },
+      ],
+    },
     page: {
-      summary: "Shows which steps of an agent's work always run the same way because the tool enforces them, which the agent decides, and which it generates, so a person knows what is guaranteed, what to review, and how to make a step certain.",
+      summary: "Marks each step as enforced by the tool, decided by the agent or generated, so a person knows what's guaranteed and what to review.",
       solves: [
         "People write instructions for agents (\"run the tests before you finish\") and assume they always happen. They don't: an instruction file is read by the model, which usually follows it but isn't forced to. Only what the tool itself runs (a hook, a permission rule, a sandbox rule) happens every time.",
         "Certainty Boundary marks every step with how it runs: always runs, because the tool enforces it; the agent decides, from an instruction or its own judgment; or generated, so it varies from run to run and needs review. A step that must always happen can be moved across the line, from an instruction to a rule.",
@@ -310,11 +322,203 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "details-dashboard": { kit: 0 },
-  "capability-manifest": { kit: 0 },
-  "credential-boundary": { kit: 0 },
-  "assumption-surface": { kit: 0 },
-  "convergence-point": { kit: 0 },
+  // Details Dashboard, rebuilt 2 Dec from how the Claude Code desktop app keeps a session's PR and CI
+  // checks in cards beside the chat, how its status line refreshes, and how Codex keeps a goal's
+  // progress above the composer (research on the HAX Components board). Replaces a KPI-dashboard
+  // version (61b709e, reverted). components/hax/v6/details-dashboard; page text follows the board spec.
+  "details-dashboard": {
+    kit: 0,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "Pins the one thing the work is about beside the chat and keeps its state current, so nobody has to ask \"is it fixed yet?\".",
+      solves: [
+        "When an agent works on something that keeps changing (a service in an incident, a pull request waiting on CI, a long task), the conversation scrolls past its state. The person asks \"is it fixed yet?\", the agent re-reads it, and the answer is stale a minute later.",
+        "Details Dashboard pins that one thing beside the chat: its status, the few measures that matter with what they were before, what is running now and what changed. It updates on every change, says how fresh it is, and never shows stale data as current. The actions on it sit in the panel too, and do the same as in the chat.",
+      ],
+      steps: [
+        { n: "01", title: "Pin the subject", text: "When the work centres on one thing, the agent pins it beside the chat and says where its data comes from." },
+        { n: "02", title: "Show the few measures that matter", text: "Status first, then two or three measures, each against its limit and against what it was before the work started." },
+        { n: "03", title: "Keep it current", text: "It updates whenever the thing changes and says how fresh it is. If data stops arriving, it shows the last values as of a time and the status as unknown." },
+        { n: "04", title: "Show what's running and what changed", text: "What is running now, with progress, and each change with who made or approved it." },
+        { n: "05", title: "Act from it", text: "Approve, stop or keep watching from the panel or the chat; both do the same. On a narrow screen the panel folds into one line above the composer." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person follows the pinned thing while chatting with the agent, and approves or stops its actions from either place." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "Several agents act on the same thing; the panel shows each change with the agent that made it." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "the work centres on one thing whose state keeps changing", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "signals", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI beside the chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to follow its state, act on it, or step in", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent starts working on one service, pull request or task", "The thing changes: a measure moves, a check finishes, a step of the work completes", "An action on it waits for approval, runs, or is stopped", "Data stops arriving, and the panel marks it stale", "The work ends, and the agent keeps watching or unpins it"]}, {"title": "What the agent does", "text": "It pins the subject, keeps its status and measures current with how fresh they are, shows what it changed and what is running, and never shows stale data as current or claims a state it can't see."}, {"title": "What the receiver can do", "text": "Read the state at a glance, open the panel from the line above the composer, approve or stop an action from the panel or the chat, retry a stalled data source, or keep watching."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The current state of the thing being worked on is one glance away, with how fresh it is." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person can act on it, or stop the agent's action on it, from where they are looking." },
+      ],
+      related: [
+        { id: "stream-of-thought", name: "Stream of Thought", summary: "What the agent is doing now." },
+        { id: "activity-record", name: "Activity Record", summary: "What the agent changed, with times." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Approving an action on the pinned thing before it runs." },
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows an agent's capabilities, limits, alerts, and connection status so people know what it can do before using it." },
+      ],
+    },
+  },
+  // Capability Manifest, rebuilt 2 Dec from how Claude Code (/mcp, permission rules), claude.ai
+  // connectors, Codex (/mcp, /status, sandbox and approval policy) and ChatGPT apps show which tools
+  // an agent has and what it may do with them (research on the HAX Components board):
+  // components/hax/v6/capability-manifest. The page text follows the board's spec.
+  "capability-manifest": {
+    kit: 0,
+    places: ["Settings panel", "Chat", "State signal"],
+    page: {
+      summary: "Shows what an agent can do now: its tools, whether each is allowed, asks first or is blocked, and what's out of reach and why.",
+      solves: [
+        "An agent's abilities aren't fixed. They come from the tools and servers it's connected to, and each of those can be signed out, failing, switched off or limited, while each tool can be allowed, set to ask first, or blocked. A person who assumes the agent \"can export to Drive\" finds out mid-task that it can't.",
+        "Capability Manifest lists what the agent can do now, grouped by where each ability comes from: each server's status, each tool's permission and whether it only reads or changes things, how many tools are actually available, and for every one that isn't, why and how to fix it. When anything changes, the agent's answers change with it.",
+      ],
+      steps: [
+        { n: "01", title: "Group by source", text: "List the servers and built-in tools the agent has, each with its status: connected (with how many tools), needs sign-in, failed to connect, or turned off." },
+        { n: "02", title: "Mark each tool", text: "Say whether it only reads or changes things, and whether it is always allowed, asks first, or is blocked." },
+        { n: "03", title: "Count what's usable", text: "Say how many tools are available now, and for each one that isn't, why (signed out, failing, off, blocked) and the one action that fixes it." },
+        { n: "04", title: "Qualify", text: "Show limits that affect use now, such as a rate limit, with when it ends." },
+        { n: "05", title: "Change it, and say so", text: "Signing in, reconnecting, turning a server off or changing a permission updates the manifest at once and applies from the agent's next call. The agent's answers use the same manifest and note what changed." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "A person sees what one agent can do now, fixes what's out of reach, and sets each tool's permission." },
+        { label: "Many agents only", marker: "", applies: true, note: "A peer agent reads which tools are available and which ask first before it hands work over." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "A person compares what each agent can reach before assigning work." },
+        { label: "Many agents + many people", marker: "", applies: true, note: "A team shares one set of servers and rules, and sees who changed one." },
+      ],
+      spec: [{"t": "When "}, {"t": "an agent starts, a person asks what it can do, or one of its tools or servers changes", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the settings panel", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to rely on what's available, fix what's out of reach, or change a tool's permission", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent starts and connects to its servers", "A person asks what the agent can do", "A server connects, fails, needs sign-in or is turned off", "A tool's permission changes, or a limit such as a rate limit starts or ends"]}, {"title": "What the agent does", "text": "It declares each tool with its source, whether it reads or changes things, and its permission, counts what is available, and names the reason and fix for everything that isn't. It never claims a tool it can't reach, and it applies a change from its next call."}, {"title": "What a person can do", "text": "Sign in to a server, reconnect it, turn it off or on, set a tool to always allowed, ask first or blocked, and ask the agent what it can do."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "A person sets what each tool may do, and fixes what's out of reach." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "What the agent can and can't do now, and why, is visible before work starts." },
+      ],
+      related: [
+        { id: "certainty-boundary", name: "Certainty Boundary", summary: "Marks each step as enforced by the tool, decided by the agent or generated, so a person knows what's guaranteed and what to review." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "What happens when the agent reaches a tool that asks first." },
+        { id: "details-dashboard", name: "Details Dashboard", summary: "A server's live connection status, pinned beside the chat." },
+      ],
+    },
+  },
+  // Credential Boundary, rebuilt 2 Dec from how Claude Code scopes tools and servers per subagent and
+  // keeps credentials from sandboxed commands, how Codex removes secrets before the agent runs, and
+  // how the OpenAI Agents SDK filters what a handoff passes on (research on the HAX Components board):
+  // components/hax/v6/credential-boundary. The page text follows the board's spec.
+  "credential-boundary": {
+    kit: 0,
+    places: ["Shared UI", "Chat", "Shared record"],
+    page: {
+      summary: "Keeps each agent inside its own scope when no single agent should hold everything, lets only conclusions cross, and settles conflicts without pooling access.",
+      solves: [
+        "Some work needs data no one agent should hold: a loan review needs both crime signals and credit records, but one agent with both is a single point of leakage, and pooling them breaks the separation the rules require. Splitting the work keeps each agent inside its scope, but then their answers can conflict and neither can see why.",
+        "Credential Boundary shows each agent's scope (what it reads, what it never sees, and that its credentials stay with the broker), lets only conclusions cross, and records what crossed, what was withheld and every blocked reach. When the agents disagree, the person settles it without pooling: ask a question each agent answers in its own scope, grant one narrow, approved piece of access that expires, or send the case to a person who may see both.",
+      ],
+      steps: [
+        { n: "01", title: "Scope each agent", text: "Each agent lists what it reads and what it never sees, and which agent holds that. Its credentials stay with the broker; the agent never holds them." },
+        { n: "02", title: "Let only conclusions cross", text: "An agent shares a finding and its reason through the broker. The record shows what crossed and names what was withheld." },
+        { n: "03", title: "Block reaches outside a scope", text: "If an agent tries to read something outside its scope, the call is blocked, logged, and turned into a question for the agent that holds it." },
+        { n: "04", title: "Show the conflict", text: "When conclusions disagree, say so, and that neither agent can resolve it alone." },
+        { n: "05", title: "Settle it without pooling", text: "Ask a question each agent answers in its own scope; request one read-only, time-limited piece of access that compliance approves and that expires; or send the case to a person allowed to see both." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "", applies: true, note: "Agents reason inside separate scopes and exchange conclusions through the broker; anything they can't settle goes to a person." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sees each agent's scope and what crossed, and settles a conflict by asking across the boundary, granting one approved piece of access, or sending the case to manual review." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a task needs data or credentials no single agent may hold", "slot": "trigger"}, {"t": ", the agents"}, {"t": " "}, {"t": "coordinate", "slot": "mode"}, {"t": " "}, {"t": "with"}, {"t": " "}, {"t": "each other and the person operating them", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared record", "slot": "channel"}, {"t": ", and expect"}, {"t": " "}, {"t": "the person to settle conflicts without pooling access", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A task is split across agents with separate scopes", "An agent shares a conclusion through the broker", "An agent reaches outside its scope and is blocked", "The agents' conclusions conflict", "Access is requested, approved, used and expires"]}, {"title": "What the agent does", "text": "It works only inside its scope, shares conclusions and never raw records or credentials, names what it withheld, and turns a blocked reach into a question for the agent that holds the data. It never asks to merge scopes."}, {"title": "What the receiver can do", "text": "Read each agent's scope and the audit trail, ask a question across the boundary, request one narrow piece of access for a set time (approved by compliance) and revoke it, or send the case to manual review."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Access stays split; any extra access is narrow, approved and time-limited." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every crossing, withheld field, blocked reach and grant is recorded with who did it." },
+      ],
+      related: [
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows what an agent can do now: its tools, whether each is allowed, asks first or is blocked, and what's out of reach and why." },
+        { id: "convergence-point", name: "Convergence Point", summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on." },
+        { id: "shared-cognitive-state", name: "Shared Cognitive State", summary: "Keeps goals, assumptions, conflicts, and open questions visible to people and agents working together." },
+      ],
+    },
+  },
+  // Assumption Surface, rebuilt 2 Dec from how Claude Code's plan mode, ChatGPT deep research's
+  // clarifying questions and editable plan, Claude's visible thinking and Codex's /plan let a person
+  // see and change what an agent assumes (research on the HAX Components board):
+  // components/hax/v6/assumption-surface. The page text follows the board's spec.
+  "assumption-surface": {
+    kit: 0,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "When agents reach different answers, lines up what each assumed and where it came from, and points to the one assumption that splits them.",
+      solves: [
+        "Two agents read the same case and give opposite answers. Reading both answers doesn't show why: the difference usually comes from one assumption, often one the agent guessed rather than read.",
+        "Assumption Surface lines up what each agent assumed against the same questions, says where each came from (a named source, or inferred with no source), and marks the question where they differ as the reason their answers split. The person answers it, or asks the customer, and the conclusion built on the wrong assumption is marked stale, not silently rewritten, until the agent runs again.",
+      ],
+      steps: [
+        { n: "01", title: "Line up the assumptions", text: "For each question the answers depend on, show what each agent assumed, side by side, and what context each could see." },
+        { n: "02", title: "Say where each came from", text: "A named source, or \"inferred, no source\". An agent that couldn't see the context for a question says so." },
+        { n: "03", title: "Point to the split", text: "Mark the question where the agents differ as the reason their answers differ, and link each conclusion to the assumptions it rests on." },
+        { n: "04", title: "Settle it", text: "The person picks the right assumption, or asks the customer; a clarifying question waits for the reply." },
+        { n: "05", title: "Mark stale, then re-run", text: "The conclusion built on the wrong assumption is marked stale with the reason. Re-running gives a new conclusion, and the old one stays visible." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sees which assumption splits the agents, settles it or asks, and re-runs the agent whose conclusion went stale." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "agents reach different answers, before anyone adopts one", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to settle the assumption that splits them, or ask, and re-run what went stale", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Two agents reach different answers on the same case", "An assumption is corrected, by the person or by a reply", "A conclusion becomes stale, and is re-run"]}, {"title": "What the agent does", "text": "It states each assumption against a shared question with its source, or says it guessed, or that it couldn't see the context. It names the assumption its conclusion rests on, marks its conclusion stale when that assumption changes, and runs again only when asked."}, {"title": "What the receiver can do", "text": "Compare the assumptions, settle the one that splits the agents, ask the customer, re-run a stale conclusion, and see the old one in the record."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The one assumption behind a disagreement is visible, with where it came from." },
+        { role: "Also supports", name: "Collaboration", slug: "collaboration", why: "The person supplies what the agents couldn't know, and the agents redo only what it changes." },
+      ],
+      related: [
+        { id: "convergence-point", name: "Convergence Point", summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
+        { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
+      ],
+    },
+  },
+  // Convergence Point, rebuilt 2 Dec from how Claude Code agent teams debate competing hypotheses
+  // and how Codex and ChatGPT leave the pick between differing answers to the person (research on
+  // the HAX Components board): components/hax/v6/convergence-point. The page text follows the
+  // board's spec; Chat and State signal join the draft's shared record.
+  "convergence-point": {
+    kit: 0,
+    places: ["Chat", "Shared record", "State signal"],
+    page: {
+      summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on, so a person can adopt a side or send another round.",
+      solves: [
+        "A single agent tends to find one plausible explanation and stop looking. Running several agents on the same question fixes that, but leaves the person with several answers. A merged summary hides the disagreement; a pile of transcripts hides the result.",
+        "Convergence Point shows the outcome of the debate in three parts: what every agent agreed on and why, what was ruled out and by whom, and what is still split, with each side's backers, evidence and risk, and the lead agent's recommendation. The person adopts a side, sends another round, or leaves it open, and the shared record keeps the choice.",
+      ],
+      steps: [
+        { n: "01", title: "Investigate apart", text: "Each agent works its own theory in its own context, and states it with evidence." },
+        { n: "02", title: "Challenge each other", text: "Agents try to disprove each other's theories. Each challenge records who made it, what it rests on, and whether the theory held up or was withdrawn." },
+        { n: "03", title: "Show where they landed", text: "Agreed points with how many agents back them, ruled-out theories with who ruled them out, and what is still split, each side with its backers, evidence and risk, and the lead's recommendation." },
+        { n: "04", title: "Decide", text: "The person adopts a side, sends the agents another round, or leaves it open. Any agent's theory and challenges open first." },
+        { n: "05", title: "Keep the record", text: "The findings doc records the consensus, what was ruled out, and the decision with who made it. A decision can be reopened." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "", applies: true, note: "Agents challenge each other's theories and write the consensus to the findings doc; anything still split is recorded as open." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sees what the agents agreed, ruled out and still disagree on, opens any agent's work, and adopts a side, sends another round or leaves it open." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "agents working on the same question reach different answers", "slot": "trigger"}, {"t": ", the lead agent"}, {"t": " "}, {"t": "resolves", "slot": "mode"}, {"t": " "}, {"t": "with"}, {"t": " "}, {"t": "its peer agents and the person operating them", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared record", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "the person to adopt a side, send another round, or leave it open", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Agents finish investigating and their theories differ", "One agent challenges another's theory, and it holds up, is disproved or is withdrawn", "The debate ends with points agreed and a question still split", "The person adopts a side, sends another round, leaves it open, or reopens a decision"]}, {"title": "What the agent does", "text": "The lead keeps agreed points, ruled-out theories and open questions apart, never merges a split into one answer, and names who backs each side and what it rests on. It recommends a side and says why, but waits for the person before acting on it."}, {"title": "What the receiver can do", "text": "Open an agent's theory, evidence and challenges, read the debate, adopt a side, send another round, leave the question open, or reopen a decision."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Agents test each other's answers, and the person settles what they couldn't." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every agreed point, ruled-out theory and decision shows who made it and what it rests on." },
+      ],
+      related: [
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Shows what each agent observed, assumed, and concluded so a person can understand why their answers differ." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Adopting a side is a choice the person makes before the agents act on it." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Each agreed point and each side cites what it rests on." },
+        { id: "activity-record", name: "Activity Record", summary: "The record of each agent's work." },
+      ],
+    },
+  },
   "review-as-dialogue": { kit: 0 },
   "concurrent-workspace-awareness": { kit: 0 },
   "shared-cognitive-state": { kit: 0 },

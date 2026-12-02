@@ -77,4 +77,5 @@ export const patternHref = (id: string) => `/v6/interaction-patterns/${id}`;
 // What the list needs (the pages' words stay on the server)
 export type ListItem = Pick<Pattern, "id" | "category" | "categoryId" | "name" | "summary" | "meta" | "link" | "dims">;
 // a live preview that shows more places than the draft names them on its card
-export const LIST_ITEMS: ListItem[] = DATA.patterns.map(({ id, category, categoryId, name, summary, meta, link, dims }) => ({ id, category, categoryId, name, summary, meta: LIVE_PREVIEWS[id]?.places?.join(" · ") ?? meta, link, dims }));
+// and a rebuilt pattern's own summary (live.ts), so the card and the search say what its page says
+export const LIST_ITEMS: ListItem[] = DATA.patterns.map(({ id, category, categoryId, name, summary, meta, link, dims }) => ({ id, category, categoryId, name, summary: LIVE_PREVIEWS[id]?.page?.summary ?? summary, meta: LIVE_PREVIEWS[id]?.places?.join(" · ") ?? meta, link, dims }));
