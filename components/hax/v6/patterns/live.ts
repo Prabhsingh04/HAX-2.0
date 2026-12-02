@@ -440,7 +440,45 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "assumption-surface": { kit: 0 },
+  // Assumption Surface, rebuilt 2 Dec from how Claude Code's plan mode, ChatGPT deep research's
+  // clarifying questions and editable plan, Claude's visible thinking and Codex's /plan let a person
+  // see and change what an agent assumes (research on the HAX Components board):
+  // components/hax/v6/assumption-surface. The page text follows the board's spec.
+  "assumption-surface": {
+    kit: 0,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "When agents reach different answers, lines up what each assumed and where it came from, and points to the one assumption that splits them.",
+      solves: [
+        "Two agents read the same case and give opposite answers. Reading both answers doesn't show why: the difference usually comes from one assumption, often one the agent guessed rather than read.",
+        "Assumption Surface lines up what each agent assumed against the same questions, says where each came from (a named source, or inferred with no source), and marks the question where they differ as the reason their answers split. The person answers it, or asks the customer, and the conclusion built on the wrong assumption is marked stale, not silently rewritten, until the agent runs again.",
+      ],
+      steps: [
+        { n: "01", title: "Line up the assumptions", text: "For each question the answers depend on, show what each agent assumed, side by side, and what context each could see." },
+        { n: "02", title: "Say where each came from", text: "A named source, or \"inferred, no source\". An agent that couldn't see the context for a question says so." },
+        { n: "03", title: "Point to the split", text: "Mark the question where the agents differ as the reason their answers differ, and link each conclusion to the assumptions it rests on." },
+        { n: "04", title: "Settle it", text: "The person picks the right assumption, or asks the customer; a clarifying question waits for the reply." },
+        { n: "05", title: "Mark stale, then re-run", text: "The conclusion built on the wrong assumption is marked stale with the reason. Re-running gives a new conclusion, and the old one stays visible." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sees which assumption splits the agents, settles it or asks, and re-runs the agent whose conclusion went stale." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "agents reach different answers, before anyone adopts one", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to settle the assumption that splits them, or ask, and re-run what went stale", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Two agents reach different answers on the same case", "An assumption is corrected, by the person or by a reply", "A conclusion becomes stale, and is re-run"]}, {"title": "What the agent does", "text": "It states each assumption against a shared question with its source, or says it guessed, or that it couldn't see the context. It names the assumption its conclusion rests on, marks its conclusion stale when that assumption changes, and runs again only when asked."}, {"title": "What the receiver can do", "text": "Compare the assumptions, settle the one that splits the agents, ask the customer, re-run a stale conclusion, and see the old one in the record."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The one assumption behind a disagreement is visible, with where it came from." },
+        { role: "Also supports", name: "Collaboration", slug: "collaboration", why: "The person supplies what the agents couldn't know, and the agents redo only what it changes." },
+      ],
+      related: [
+        { id: "convergence-point", name: "Convergence Point", summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
+        { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
+      ],
+    },
+  },
   // Convergence Point, rebuilt 2 Dec from how Claude Code agent teams debate competing hypotheses
   // and how Codex and ChatGPT leave the pick between differing answers to the person (research on
   // the HAX Components board): components/hax/v6/convergence-point. The page text follows the
