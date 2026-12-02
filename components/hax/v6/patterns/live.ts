@@ -322,7 +322,46 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "details-dashboard": { kit: 0 },
+  // Details Dashboard, rebuilt 2 Dec from how the Claude Code desktop app keeps a session's PR and CI
+  // checks in cards beside the chat, how its status line refreshes, and how Codex keeps a goal's
+  // progress above the composer (research on the HAX Components board). Replaces a KPI-dashboard
+  // version (61b709e, reverted). components/hax/v6/details-dashboard; page text follows the board spec.
+  "details-dashboard": {
+    kit: 0,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "Pins the one thing the work is about beside the chat and keeps its state current, so nobody has to ask \"is it fixed yet?\".",
+      solves: [
+        "When an agent works on something that keeps changing (a service in an incident, a pull request waiting on CI, a long task), the conversation scrolls past its state. The person asks \"is it fixed yet?\", the agent re-reads it, and the answer is stale a minute later.",
+        "Details Dashboard pins that one thing beside the chat: its status, the few measures that matter with what they were before, what is running now and what changed. It updates on every change, says how fresh it is, and never shows stale data as current. The actions on it sit in the panel too, and do the same as in the chat.",
+      ],
+      steps: [
+        { n: "01", title: "Pin the subject", text: "When the work centres on one thing, the agent pins it beside the chat and says where its data comes from." },
+        { n: "02", title: "Show the few measures that matter", text: "Status first, then two or three measures, each against its limit and against what it was before the work started." },
+        { n: "03", title: "Keep it current", text: "It updates whenever the thing changes and says how fresh it is. If data stops arriving, it shows the last values as of a time and the status as unknown." },
+        { n: "04", title: "Show what's running and what changed", text: "What is running now, with progress, and each change with who made or approved it." },
+        { n: "05", title: "Act from it", text: "Approve, stop or keep watching from the panel or the chat; both do the same. On a narrow screen the panel folds into one line above the composer." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person follows the pinned thing while chatting with the agent, and approves or stops its actions from either place." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: true, note: "Several agents act on the same thing; the panel shows each change with the agent that made it." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "the work centres on one thing whose state keeps changing", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "signals", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person operating it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI beside the chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to follow its state, act on it, or step in", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent starts working on one service, pull request or task", "The thing changes: a measure moves, a check finishes, a step of the work completes", "An action on it waits for approval, runs, or is stopped", "Data stops arriving, and the panel marks it stale", "The work ends, and the agent keeps watching or unpins it"]}, {"title": "What the agent does", "text": "It pins the subject, keeps its status and measures current with how fresh they are, shows what it changed and what is running, and never shows stale data as current or claims a state it can't see."}, {"title": "What the receiver can do", "text": "Read the state at a glance, open the panel from the line above the composer, approve or stop an action from the panel or the chat, retry a stalled data source, or keep watching."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The current state of the thing being worked on is one glance away, with how fresh it is." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person can act on it, or stop the agent's action on it, from where they are looking." },
+      ],
+      related: [
+        { id: "stream-of-thought", name: "Stream of Thought", summary: "What the agent is doing now." },
+        { id: "activity-record", name: "Activity Record", summary: "What the agent changed, with times." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Approving an action on the pinned thing before it runs." },
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows an agent's capabilities, limits, alerts, and connection status so people know what it can do before using it." },
+      ],
+    },
+  },
   "capability-manifest": { kit: 0 },
   "credential-boundary": { kit: 0 },
   "assumption-surface": { kit: 0 },
