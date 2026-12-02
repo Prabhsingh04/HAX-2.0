@@ -13,7 +13,7 @@ import type { Reason } from "../../rationale/model";
 import type { Step as StreamStep } from "../../stream-of-thought/model";
 
 export const COMPANY = "Northwind Pay";
-export const LEAD = { name: "Priya Shah", role: "Disputes lead" };
+export const LEAD = { name: "Daniel Hayes", role: "Disputes lead" };
 export const TODAY = "Wed 2 Dec";
 
 // ── the disputes ─────────────────────────────────────────────────────────────────────────────────
