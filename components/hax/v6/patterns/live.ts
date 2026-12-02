@@ -401,7 +401,45 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "credential-boundary": { kit: 0 },
+  // Credential Boundary, rebuilt 2 Dec from how Claude Code scopes tools and servers per subagent and
+  // keeps credentials from sandboxed commands, how Codex removes secrets before the agent runs, and
+  // how the OpenAI Agents SDK filters what a handoff passes on (research on the HAX Components board):
+  // components/hax/v6/credential-boundary. The page text follows the board's spec.
+  "credential-boundary": {
+    kit: 0,
+    places: ["Shared UI", "Chat", "Shared record"],
+    page: {
+      summary: "Keeps each agent inside its own scope when no single agent should hold everything, lets only conclusions cross, and settles conflicts without pooling access.",
+      solves: [
+        "Some work needs data no one agent should hold: a loan review needs both crime signals and credit records, but one agent with both is a single point of leakage, and pooling them breaks the separation the rules require. Splitting the work keeps each agent inside its scope, but then their answers can conflict and neither can see why.",
+        "Credential Boundary shows each agent's scope (what it reads, what it never sees, and that its credentials stay with the broker), lets only conclusions cross, and records what crossed, what was withheld and every blocked reach. When the agents disagree, the person settles it without pooling: ask a question each agent answers in its own scope, grant one narrow, approved piece of access that expires, or send the case to a person who may see both.",
+      ],
+      steps: [
+        { n: "01", title: "Scope each agent", text: "Each agent lists what it reads and what it never sees, and which agent holds that. Its credentials stay with the broker; the agent never holds them." },
+        { n: "02", title: "Let only conclusions cross", text: "An agent shares a finding and its reason through the broker. The record shows what crossed and names what was withheld." },
+        { n: "03", title: "Block reaches outside a scope", text: "If an agent tries to read something outside its scope, the call is blocked, logged, and turned into a question for the agent that holds it." },
+        { n: "04", title: "Show the conflict", text: "When conclusions disagree, say so, and that neither agent can resolve it alone." },
+        { n: "05", title: "Settle it without pooling", text: "Ask a question each agent answers in its own scope; request one read-only, time-limited piece of access that compliance approves and that expires; or send the case to a person allowed to see both." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "", applies: true, note: "Agents reason inside separate scopes and exchange conclusions through the broker; anything they can't settle goes to a person." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sees each agent's scope and what crossed, and settles a conflict by asking across the boundary, granting one approved piece of access, or sending the case to manual review." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a task needs data or credentials no single agent may hold", "slot": "trigger"}, {"t": ", the agents"}, {"t": " "}, {"t": "coordinate", "slot": "mode"}, {"t": " "}, {"t": "with"}, {"t": " "}, {"t": "each other and the person operating them", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared record", "slot": "channel"}, {"t": ", and expect"}, {"t": " "}, {"t": "the person to settle conflicts without pooling access", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A task is split across agents with separate scopes", "An agent shares a conclusion through the broker", "An agent reaches outside its scope and is blocked", "The agents' conclusions conflict", "Access is requested, approved, used and expires"]}, {"title": "What the agent does", "text": "It works only inside its scope, shares conclusions and never raw records or credentials, names what it withheld, and turns a blocked reach into a question for the agent that holds the data. It never asks to merge scopes."}, {"title": "What the receiver can do", "text": "Read each agent's scope and the audit trail, ask a question across the boundary, request one narrow piece of access for a set time (approved by compliance) and revoke it, or send the case to manual review."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Access stays split; any extra access is narrow, approved and time-limited." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every crossing, withheld field, blocked reach and grant is recorded with who did it." },
+      ],
+      related: [
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows what an agent can do now: its tools, whether each is allowed, asks first or is blocked, and what's out of reach and why." },
+        { id: "convergence-point", name: "Convergence Point", summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on." },
+        { id: "shared-cognitive-state", name: "Shared Cognitive State", summary: "Keeps goals, assumptions, conflicts, and open questions visible to people and agents working together." },
+      ],
+    },
+  },
   "assumption-surface": { kit: 0 },
   // Convergence Point, rebuilt 2 Dec from how Claude Code agent teams debate competing hypotheses
   // and how Codex and ChatGPT leave the pick between differing answers to the person (research on

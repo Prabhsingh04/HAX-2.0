@@ -1,98 +1,110 @@
 "use client";
-import { useState } from "react";
-import { AgentTurn, LiveStage } from "../patterns/LiveStage";
-import { CredentialBoundary, type BoundaryAgent, type BoundaryPhase } from "./CredentialBoundary";
+import { useEffect, useRef, useState } from "react";
+import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
+import { Crossings, CredentialBoundary, Resolve } from "./CredentialBoundary";
+import { AGENTS, APPROVER, BROKER, CASE, converged, GRANT, record, START, type World } from "./model";
 
-// Credential Boundary's live preview (shadcn/ui), from the draft's three channels: a shared UI card,
-// a chat message from the Crime Agent carrying that card with the operator's actions, and the shared
-// record (JSON). The loan review is the draft's. The states switch from the side panel, which
-// follows clicks inside the pattern. Data is simulated.
+// Credential Boundary's live preview on v6 (shadcn/ui). Shared UI: the draft's loan review, split
+// between a financial-crime agent and a credit agent, each with what it reads and never sees, what
+// crossed the boundary and what was withheld, and the ways to settle their conflict without pooling
+// access. Chat: the same, as the answer to "why is it stuck?". Shared record: the audit trail the
+// broker keeps. The situations are page chips. Simulated; nothing is granted.
 
 const PLACES = ["Shared UI", "Chat", "Shared record"] as const;
 type Place = (typeof PLACES)[number];
-const STATES = ["Open", "Policy shown", "Adding context", "Context shared", "Access requested", "Deferred"] as const;
-type State = (typeof STATES)[number];
-
-const AGENTS: [BoundaryAgent, BoundaryAgent] = [
-  { name: "Crime Agent", finding: "Risk elevated to HIGH", reasoning: "Detected structuring pattern", blind: "Cannot see credit, income" },
-  { name: "Credit Agent", finding: "Verified income, employment", reasoning: "Approved on credit criteria", blind: "Cannot see crime flags" },
-];
-const POLICY = "Each agent sees only the data in its own scope. Conclusions pass through compliance's policy broker; restricted inputs are never shared between agents.";
+const STATES = ["Conflict", "Asked across", "Access requested", "Access granted", "Manual review"] as const;
 
 export function CredentialBoundaryPreview({ name }: { name: string }) {
   const [place, setPlace] = useState<Place>("Shared UI");
-  const [phase, setPhase] = useState<BoundaryPhase>("open");
-  const [policyOpen, setPolicyOpen] = useState(false);
-  const [context, setContext] = useState("");
+  const [w, setW] = useState<World>(START);
   const [announce, setAnnounce] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const timer = useRef<number | null>(null);
+  const focusAfter = useRef<string | null>(null);
+  useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
+  useEffect(() => {
+    const sel = focusAfter.current;
+    if (!sel) return;
+    focusAfter.current = null;
+    (sel === "heading" ? heading.current : (root.current?.querySelector(sel) as HTMLElement | null))?.focus();
+  }, [w]);
 
-  const status: Record<BoundaryPhase, string> = {
-    open: "Waiting for the operator. Neither agent's access has changed.",
-    adding: "Write context both agents may use. It carries no restricted data.",
-    context: "Context shared with both agents. Their access is unchanged; they will reason again.",
-    requested: "Temporary access requested from compliance. Nothing is shared until they approve.",
-    deferred: "Deferred. The case stays flagged for manual review.",
-  };
-  const state: State = policyOpen ? "Policy shown" : phase === "adding" ? "Adding context" : phase === "context" ? "Context shared" : phase === "requested" ? "Access requested" : phase === "deferred" ? "Deferred" : "Open";
-  const setState = (s: State) => {
-    setPolicyOpen(s === "Policy shown");
-    setPhase(s === "Adding context" ? "adding" : s === "Context shared" ? "context" : s === "Access requested" ? "requested" : s === "Deferred" ? "deferred" : "open");
-  };
-  const record = {
-    channel: "shared_record", pattern: "credential-boundary", mode: "coordinate", level: "L3",
-    from: "agent:crime", to: ["agent:credit", "operator"],
-    opens_with: "Let's work on the loan review together",
-    trigger: "A task needs data no single agent may hold",
-    expects: ["act jointly"],
-    boundary: { crime: { cannot_see: ["credit", "income"] }, credit: { cannot_see: ["crime flags"] } },
-    state: state === "Open" || state === "Policy shown" || state === "Adding context" ? "waiting_for_operator" : state === "Context shared" ? "context_shared" : state === "Access requested" ? "access_requested" : "deferred",
+  const stop = () => { if (timer.current) window.clearTimeout(timer.current); timer.current = null; };
+  const pending = w.access === "requested";
+
+  const a = {
+    onAsk: () => {
+      focusAfter.current = "heading";
+      setW((x) => ({ ...x, asked: true }));
+      setAnnounce("Asked both agents. The credit agent found no declared cash income and withdrew its approval. No records were shared.");
+    },
+    onRequest: () => {
+      setW((x) => ({ ...x, access: "requested" }));
+      setAnnounce(`Access requested from ${APPROVER}.`);
+      focusAfter.current = '[data-action="cancel-request"]';
+      timer.current = window.setTimeout(() => {
+        timer.current = null;
+        focusAfter.current = "heading";
+        setW((x) => (x.access === "requested" ? { ...x, access: "granted" } : x));
+        setAnnounce(`Approved by ${APPROVER} until ${GRANT.until}. The credit agent withdrew its approval.`);
+      }, 1600);
+    },
+    onCancelRequest: () => { stop(); focusAfter.current = '[data-action="request"]'; setW((x) => ({ ...x, access: "none" })); setAnnounce("Access request cancelled."); },
+    onRevoke: () => { focusAfter.current = "heading"; setW((x) => ({ ...x, access: "revoked" })); setAnnounce("Access revoked. The credit agent can no longer read the deposit totals."); },
+    onReview: (on: boolean) => {
+      stop();
+      focusAfter.current = on ? '[data-action="undo-review"]' : "heading";
+      setW((x) => ({ ...x, review: on, access: on && x.access === "requested" ? "none" : x.access }));
+      setAnnounce(on ? "Sent to manual review. Neither agent's access changed." : "Back with the agents.");
+    },
   };
 
-  const card = (
-    <CredentialBoundary
-      title="Credential Boundary"
-      caseLabel="Loan review"
-      agents={AGENTS}
-      outcome="Flagged for manual review. Neither agent could resolve the conflict alone, because neither could see the other's data."
-      setBy="Boundary set by compliance"
-      flagged="Flagged 2m ago"
-      policy={POLICY}
-      policyOpen={policyOpen}
-      onPolicyOpenChange={setPolicyOpen}
-      phase={phase}
-      onPhaseChange={(p) => { setPhase(p); if (p === "requested" || p === "deferred") setAnnounce(status[p]); }}
-      context={context}
-      onContextChange={setContext}
-      onAddContext={() => { setPhase("context"); setAnnounce(status.context); }}
-      status={status[phase]}
-      className={place === "Shared UI" ? "rounded-none border-0 bg-transparent shadow-none" : undefined}
-    />
-  );
+  const state = w.review ? "Manual review" : w.access === "requested" ? "Access requested" : w.access === "granted" || w.access === "revoked" ? "Access granted" : w.asked ? "Asked across" : "Conflict";
+  const setState = (s: string) => {
+    stop();
+    setW(s === "Asked across" ? { ...START, asked: true } : s === "Access requested" ? { ...START, access: "requested" } : s === "Access granted" ? { ...START, access: "granted" } : s === "Manual review" ? { ...START, review: true } : START);
+  };
+
+  const entries = record(w);
 
   return (
     <LiveStage
       name={name}
       announce={announce}
+      width={620}
       places={{ label: "Appears in", options: PLACES, value: place, onChange: (v) => setPlace(v as Place) }}
-      state={{ label: "State", options: STATES, value: state, onChange: (v) => setState(v as State) }}
-      width={680}
+      state={{ label: "State", options: STATES, value: state, onChange: setState }}
     >
-      {place === "Shared UI" && (
-        <section aria-label="Credential boundary" className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
-          <div className="flex flex-col gap-0.5 border-b px-4 py-3">
-            <p className="text-sm font-semibold leading-5">Loan review</p>
-            <p className="text-xs leading-4 text-muted-foreground">Crime Agent and Credit Agent · flagged 2m ago</p>
-          </div>
-          {card}
-        </section>
-      )}
-      {place === "Chat" && (
-        <AgentTurn>
-          <p className="text-sm leading-5">I've flagged a structuring pattern and elevated the risk score to HIGH. I can't see the applicant's credit or income data, that's outside my access boundary. The Credit Agent is reasoning from the lending side. We need both perspectives before this loan can close.</p>
-          {card}
-        </AgentTurn>
-      )}
-      {place === "Shared record" && <pre aria-label="Shared record" className="overflow-x-auto rounded-xl border bg-background p-4 font-mono text-xs leading-5">{JSON.stringify(record, null, 2)}</pre>}
+      <div ref={root} className="contents">
+        {place === "Shared UI" && <CredentialBoundary w={w} a={a} pending={pending} focusRef={heading} />}
+
+        {place === "Chat" && (
+          <>
+            <UserTurn>Why is loan {CASE.id} stuck?</UserTurn>
+            <AgentTurn>
+              <p className="text-sm leading-5">
+                The two agents reviewing it disagree, and by design neither can see the other&apos;s data. The {AGENTS.crime.name.toLowerCase()} reads transactions but not credit; the {AGENTS.credit.name.toLowerCase()} reads credit and income but not transactions. Here&apos;s what crossed between them through the {BROKER}:
+              </p>
+              <div data-pattern="credential-boundary" className="flex flex-col gap-3">
+                <div className="rounded-lg border p-3"><Crossings entries={entries.filter((e) => e.kind !== "review")} /></div>
+                <Resolve w={w} a={a} pending={pending} focusRef={heading} />
+              </div>
+              {converged(w) && !w.review && <p className="text-sm leading-5">I recommend sending it to manual review with both conclusions attached; the analyst can see both sides.</p>}
+            </AgentTurn>
+          </>
+        )}
+
+        {place === "Shared record" && (
+          <section data-pattern="credential-boundary" aria-labelledby="cb-rec" className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs">
+            <header className="flex flex-col gap-0.5 border-b pb-3">
+              <h3 id="cb-rec" className="text-base font-semibold leading-6">Audit record · {CASE.id}</h3>
+              <p className="text-xs leading-4 text-muted-foreground">Kept by the {BROKER}. Every crossing, withheld field, blocked reach and grant, with who did it.</p>
+            </header>
+            <Crossings entries={entries} label="Audit record" />
+          </section>
+        )}
+      </div>
     </LiveStage>
   );
 }
