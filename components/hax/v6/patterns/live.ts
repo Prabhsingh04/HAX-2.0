@@ -556,13 +556,54 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
         { role: "Also supports", name: "Control", slug: "control", why: "Nothing reaches the next version until the reviewer settles the thread it came from." },
       ],
       related: [
-        { id: "co-editing-surface", name: "Co-Editing Surface", summary: "A person and agents edit the same document; this pattern handles a review round on a draft." },
+        { id: "co-editing-surface", name: "Co-Editing Surface", summary: "One document a person and agents write together, each section held by one of them." },
         { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
         { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
       ],
     },
   },
-  "concurrent-workspace-awareness": { kit: 0 },
+  // Concurrent Workspace Awareness rebuilt on 3 Dec from how agent tools notice edits made while they
+  // work (Claude Code re-reads a file "modified since read" but can't tell a person from a formatter;
+  // Codex's worktree doesn't see them until merge; ChatGPT canvas rewrites unless text is selected):
+  // the agent stops before writing again, lists each change with who made it, says how it reads it
+  // (the person's call, feedback, or unrelated), lets the person change that, and asks when it can't
+  // tell. components/hax/v6/concurrent-workspace-awareness.
+  "concurrent-workspace-awareness": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "When people edit a document while an agent is writing it, the agent stops, lists each change with who made it, says how it reads it, and asks when it can't tell.",
+      solves: [
+        "People don't wait for an agent to finish: they edit the same document while it writes. Agent tools notice that a file changed, but not who changed it or why. A person's deliberate fix, a formatter's line breaks and a colleague's edit elsewhere look the same, so the agent may revert the fix, copy the formatting, or treat someone else's edit as an instruction.",
+        "Concurrent Workspace Awareness has the agent stop before writing again and list every change since it last read, with who made it. For each it says how it reads it: the person's call (kept, never reverted), feedback (applied elsewhere too), or unrelated (left alone). The person can change any reading, and a change the agent can't read, such as a removed step, is asked about before it carries on.",
+      ],
+      steps: [
+        { n: "01", title: "Notice before writing", text: "Before it writes again, the agent checks what changed since it last read the document, and stops if anything did." },
+        { n: "02", title: "Say who changed what", text: "Each change shows who made it (a person or a tool), where, and the text before and after." },
+        { n: "03", title: "Say how it reads each one", text: "The person's call (kept, never put back), feedback (applied to similar places too), or unrelated (left alone), with the reason." },
+        { n: "04", title: "Ask when it can't tell", text: "A change with more than one meaning, such as a removed step, is asked about before the agent goes on." },
+        { n: "05", title: "Carry on from the current version", text: "With the readings settled, the agent writes from the document as it is now, keeping every change it was told to keep." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "The agent and one person editing the same document at once." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person's edits are read as their call or as feedback; tools' and other agents' changes are kept apart from them." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Each person's change is attributed to them, and an edit by someone else isn't taken as the operator's instruction." },
+      ],
+      spec: [{"t": "When "}, {"t": "the document changed while the agent was writing it", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "coordinates", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person editing with it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI and chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to correct how it read a change, answer its question, and let it resume", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The document changed since the agent last read it", "A change could mean more than one thing", "The person changes how the agent reads a change"]}, {"title": "What the agent does", "text": "It stops before writing again, lists every change with who made it, says whether it treats each as the person's call, feedback or unrelated and why, asks about a change it can't read, and writes on from the current version. It never puts back a person's change."}, {"title": "What the receiver can do", "text": "See every change since the agent last read, change how the agent reads any of them, answer its question, and let it resume."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "A person can edit while the agent writes, and the agent works from their changes, not over them." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person sees how each change was read and can correct it before the agent goes on." },
+      ],
+      related: [
+        { id: "co-editing-surface", name: "Co-Editing Surface", summary: "One document a person and several agents write together, each section held by one of them." },
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
+        { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
+      ],
+    },
+  },
   "shared-cognitive-state": { kit: 0 },
   "priority-ranking": { kit: 0 },
   "subtask-generation": { kit: 0 },
@@ -608,7 +649,48 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
     },
   },
   "lineage-view": { kit: 0 },
-  "co-editing-surface": { kit: 0 },
+  // Co-Editing Surface rebuilt on 3 Dec from how agent tools handle several writers on one artifact
+  // (Claude Code agent teams lock task claims, not files, and advise one owner per file; Codex gives
+  // each task its own worktree; ChatGPT canvas rewrites the whole piece unless text is selected): each
+  // section has a holder who alone writes in it, the person can take a section over and hand it back
+  // with their text kept, and an agent suggests changes to sections it doesn't hold.
+  // components/hax/v6/co-editing-surface.
+  "co-editing-surface": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "One document a person and several agents write together: each section shows who holds it, the person can take a section over and hand it back with their text kept, and agents suggest changes to sections they don't hold.",
+      solves: [
+        "When several agents and a person write one document, agent tools either keep the writers apart (one owner per file, or each agent in its own copy until a merge) or let an agent rewrite the whole piece. Either way the person can't step into a section an agent is writing without their words being overwritten later, and nobody can see who wrote what.",
+        "Co-Editing Surface shares one document and gives each section a holder, shown on the section. Only the holder writes in it. The person can take over an agent's section, which stops the agent there, and hand it back: the agent finishes around the person's text, never over it. An agent that wants to change a section it doesn't hold suggests the change to the holder. Every paragraph keeps its author.",
+      ],
+      steps: [
+        { n: "01", title: "Show who holds each section", text: "Each section names its holder, a person or an agent, and whether it is being written now." },
+        { n: "02", title: "Write only where you hold", text: "Agents write only in the sections they hold; every paragraph keeps its author." },
+        { n: "03", title: "Take over, hand back", text: "The person can take over an agent's section; the agent stops there. Handed back, it finishes around the person's text, which it doesn't rewrite." },
+        { n: "04", title: "Suggest across sections", text: "An agent that wants to change a section it doesn't hold suggests it to the holder, with why; the holder accepts or dismisses it." },
+        { n: "05", title: "Mark it ready", text: "Once no one is writing and no suggestion waits, the person marks the document ready for review." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here: one agent and one person don't need section holders." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person and several agents write one document, each section held by one of them." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Several people hold sections too; suggestions go to whoever holds the section." },
+      ],
+      spec: [{"t": "When "}, {"t": "several agents and a person write one document", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "coordinates", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the operator", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI and chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to take over or hand back a section, and accept or dismiss suggestions", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Several agents and a person write one document", "The person takes over a section an agent is writing, or hands it back", "An agent wants to change a section it doesn't hold"]}, {"title": "What the agent does", "text": "It writes only in the sections it holds, stops when the person takes one over, finishes around the person's text when it's handed back, and suggests changes to other sections instead of making them. Every paragraph keeps its author."}, {"title": "What the receiver can do", "text": "See who holds each section and who wrote each paragraph, take over a section, add to it, hand it back, accept or dismiss a suggestion, and mark the document ready for review."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "A person and several agents write one document without overwriting each other." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person can step into any section, and their text stays theirs when they hand it back." },
+      ],
+      related: [
+        { id: "concurrent-workspace-awareness", name: "Concurrent Workspace Awareness", summary: "When people edit while an agent writes, the agent says how it read each change." },
+        { id: "review-as-dialogue", name: "Review as Dialogue", summary: "Each review comment gets an answer in its thread: a revision, a question or a reason." },
+        { id: "disclosure-gradient", name: "Disclosure Gradient", summary: "Leads with the result, then opens why, who did what and the full trace, one depth at a time." },
+      ],
+    },
+  },
   "workshop-card": { kit: 0 },
   // Decision Record rebuilt on 3 Dec from how agent tools keep a decision once it's made (Claude
   // Code's "don't ask again" rules and hook reasons, Codex auto-review's rationale and /approve,
