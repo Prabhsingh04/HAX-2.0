@@ -1,135 +1,128 @@
 "use client";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Check } from "@/components/hax/v6/ds/icons";
+import { useId, type ReactNode } from "react";
+import { Bot, CircleHelp, MessageSquare, PencilLine, ShieldCheck } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { Item, ItemActions, ItemContent } from "@/components/ui/item";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { DOC, KIND_LABEL, optionOf, THREADS, V1, type Answers, type Paragraph, type Thread, type ThreadId } from "./model";
 
-// Review as Dialogue (shadcn/ui): an agent's draft is reviewed as a short exchange. The card shows
-// the recommendation behind the draft, the draft itself and the judgement left to the operator,
-// with four answers: accept, correct the wording, decline with a reason (one focused question) or
-// defer. The revision comes back marked with what changed and needs its own decision.
-// Layout and copy follow the draft (public/hax/v6/patterns/authored/review-as-dialogue/0-*):
-// context line, proposal from one agent to another, the draft, the judgement note and the buttons.
+// Review as Dialogue (shadcn/ui): review comments on an agent's draft, each answered in its own
+// thread. Codex takes inline comments as "review guidance", ChatGPT canvas offers Apply on each
+// suggestion, and "@claude" or "@codex fix" in a pull request comment makes the change; in each the
+// comment is an instruction. Here the agent answers each comment one of three ways: it revises (the
+// change shown before and after), asks one question when the comment is ambiguous, or keeps a line
+// and says why (a rule it rests on). The reviewer settles each thread; the next version is built
+// from the settled threads and shows what changed, and is approved on its own.
+// Research and spec on the HAX Components board (3 Dec).
 
-export type ReviewPhase = "review" | "correcting" | "declining" | "accepted" | "deferred";
-export type ReviewQuestion = { text: string; options: string[] };
+const KIND_TONE = { revised: "success", asks: "warning", "pushes-back": "secondary" } as const;
+const KIND_ICON = { revised: PencilLine, asks: CircleHelp, "pushes-back": ShieldCheck };
+export const num = (id: ThreadId) => THREADS.findIndex((t) => t.id === id) + 1;
+const textOf = (pid: string) => V1.find((p) => p.id === pid)!.text;
 
-export type ReviewAsDialogueProps = {
-  /** What is under review and which version, e.g. "Launch email · Version 1". */
-  context: string;
-  proposal: { from: string; to: string; text: string };
-  draft: { title: string; body: string };
-  /** What changed since the last version; shown on a revision. */
-  changes?: string[];
-  /** The decision that belongs to the operator. */
-  judgement: ReactNode;
-  question: ReviewQuestion;
-  phase: ReviewPhase;
-  onPhaseChange: (phase: ReviewPhase) => void;
-  onCorrect: (note: string) => void;
-  onDecline: (reason: string, answer: string) => void;
-  status: ReactNode;
-  className?: string;
+export type ThreadProps = {
+  t: Thread;
+  sent: boolean;
+  working: boolean;
+  answers: Answers;
+  onAnswer: (id: ThreadId, option: string) => void;
+  onUndo: (id: ThreadId) => void;
 };
 
-export function ReviewAsDialogue({ context, proposal, draft, changes, judgement, question, phase, onPhaseChange, onCorrect, onDecline, status, className }: ReviewAsDialogueProps) {
-  const ids = { title: useId(), correct: useId(), q: useId(), reason: useId() };
-  const [note, setNote] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [reason, setReason] = useState("");
-  const correctBtn = useRef<HTMLButtonElement>(null);
-  const declineBtn = useRef<HTMLButtonElement>(null);
-  const closing = useRef<"correct" | "decline" | null>(null);
-
-  // every form opens empty; focus goes back to the button that opened it
-  useEffect(() => {
-    if (phase === "review") {
-      setNote(""); setAnswer(""); setReason("");
-      if (closing.current === "correct") correctBtn.current?.focus();
-      if (closing.current === "decline") declineBtn.current?.focus();
-      closing.current = null;
-    }
-  }, [phase]);
-
-  const cancel = (from: "correct" | "decline") => { closing.current = from; onPhaseChange("review"); };
-  const live = phase === "review" || phase === "correcting" || phase === "declining";
-
+// one comment, the agent's answer to it, and how the reviewer settled it
+export function ThreadCard({ t, sent, working, answers, onAnswer, onUndo }: ThreadProps) {
+  const id = useId();
+  const chosen = optionOf(t, answers);
+  const I = KIND_ICON[t.kind];
+  const before = textOf(t.on);
   return (
-    <article data-pattern="review-as-dialogue" aria-labelledby={ids.title} className={cn("flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs sm:p-5", className)}>
-      <p className="text-xs leading-4 text-muted-foreground">{context}</p>
-
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-1.5 text-xs leading-4 text-muted-foreground">
-          <Badge variant="outline">{proposal.from} · Proposal</Badge>
-          <ArrowRight aria-hidden className="size-3.5" />
-          <span>{proposal.to}</span>
+    <Card asChild size="sm" className={cn("gap-2.5 px-3", sent && !working && !chosen && "border-foreground/30")}>
+      <li data-thread={t.id} aria-labelledby={`${id}-h`}>
+        <p id={`${id}-h`} className="flex items-start gap-2 text-xs leading-4 text-muted-foreground">
+          <span aria-hidden className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted font-medium text-foreground">{num(t.id)}</span>
+          <span className="min-w-0">On &ldquo;{before}&rdquo;</span>
+        </p>
+        <div className="flex flex-col gap-0.5 text-sm leading-5">
+          <p className="text-xs leading-4 text-muted-foreground"><span className="font-medium text-foreground">You</span>{sent ? ` · ${DOC.sentAt}` : " · not sent"}</p>
+          <p>{t.comment}</p>
         </div>
-        <p className="text-sm leading-5">{proposal.text}</p>
-      </div>
 
-      <div className="flex flex-col gap-1.5 rounded-lg border p-3">
-        <span className="text-xs font-medium leading-4 text-muted-foreground">Draft for review</span>
-        <h3 id={ids.title} className="text-base font-semibold leading-6">{draft.title}</h3>
-        <p className="text-sm leading-5">{draft.body}</p>
-      </div>
+        {working && <p className="flex items-center gap-2 border-t pt-2.5 text-sm leading-5 text-muted-foreground"><Spinner aria-hidden role="presentation" className="size-4" />{DOC.agent} is answering…</p>}
 
-      {changes && changes.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium leading-4 text-muted-foreground">What changed</span>
-          <ul className="flex list-disc flex-col gap-1.5 pl-4 text-sm leading-5">{changes.map((c) => <li key={c}>{c}</li>)}</ul>
-        </div>
-      )}
-
-      <p className="text-sm leading-5 text-muted-foreground">{judgement}</p>
-
-      <p role="status" aria-live="polite" className={cn("flex items-center gap-1.5 text-xs leading-4", phase === "accepted" ? "text-success" : "text-muted-foreground")}>
-        {phase === "accepted" && <Check aria-hidden className="size-3.5" />}
-        {status}
-      </p>
-
-      {live && (
-        <div role="group" aria-label="Operator response" className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={() => onPhaseChange("accepted")}><Check aria-hidden />Accept draft</Button>
-          <Button ref={correctBtn} type="button" size="sm" variant="outline" aria-expanded={phase === "correcting"} onClick={() => (phase === "correcting" ? cancel("correct") : onPhaseChange("correcting"))}>Correct wording</Button>
-          <Button ref={declineBtn} type="button" size="sm" variant="outline" aria-expanded={phase === "declining"} onClick={() => (phase === "declining" ? cancel("decline") : onPhaseChange("declining"))}>Decline with reason</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => onPhaseChange("deferred")}>Defer</Button>
-        </div>
-      )}
-
-      {phase === "correcting" && (
-        <div className="flex flex-col gap-2">
-          <label htmlFor={ids.correct} className="text-xs font-medium leading-4 text-muted-foreground">What should the wording say?</label>
-          <Textarea id={ids.correct} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Lead with the setup time, and drop the team-wide claim." />
-          <div className="flex justify-end gap-2">
-            <Button type="button" size="sm" variant="ghost" onClick={() => cancel("correct")}>Cancel</Button>
-            <Button type="button" size="sm" variant="outline" disabled={!note.trim()} onClick={() => onCorrect(note.trim())}>Send correction</Button>
+        {sent && !working && (
+          <div className="flex flex-col gap-2 border-t pt-2.5">
+            <p className="flex flex-wrap items-center gap-2 text-xs leading-4 text-muted-foreground">
+              <Bot aria-hidden className="size-3.5" /><span className="font-medium text-foreground">{DOC.agent}</span> · {DOC.repliedAt}
+              <Badge variant={KIND_TONE[t.kind]}><I aria-hidden />{KIND_LABEL[t.kind]}</Badge>
+            </p>
+            <p data-reply tabIndex={-1} className="text-sm leading-5 outline-none">{t.reply}</p>
+            {t.after !== undefined && (
+              <div className="flex flex-col gap-1 rounded-md bg-muted px-2.5 py-2 text-sm leading-5">
+                <p><span className="sr-only">Was: </span><del className="text-muted-foreground">{before}</del></p>
+                <p><span className="sr-only">Now: </span><ins className="no-underline">{t.after}</ins></p>
+              </div>
+            )}
+            {t.rests && <p className="text-xs leading-4 text-muted-foreground">Rests on {t.rests}</p>}
+            {chosen ? (
+              <Item variant="muted" size="xs" className="px-2.5 py-1.5">
+                <ItemContent><p className="text-xs leading-4"><span className="font-medium">Settled:</span> {chosen.label === "Resolve" ? "resolved" : chosen.label}{chosen.note ? `. ${chosen.note}.` : ""}</p></ItemContent>
+                <ItemActions><Button type="button" size="xs" variant="ghost" data-undo={t.id} onClick={() => onUndo(t.id)}>Undo</Button></ItemActions>
+              </Item>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {t.options.map((o, i) => (
+                  <Button key={o.id} type="button" size="sm" variant={i === 0 ? "default" : "outline"} data-answer={`${t.id}-${o.id}`} onClick={() => onAnswer(t.id, o.id)}>{o.label}</Button>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </li>
+    </Card>
+  );
+}
 
-      {phase === "declining" && (
-        <div className="flex flex-col gap-3">
-          <div role="group" aria-labelledby={ids.q} className="flex flex-col gap-2">
-            <span id={ids.q} className="text-sm font-medium leading-5">{question.text}</span>
-            <RadioGroup value={answer} onValueChange={setAnswer} className="gap-2">
-              {question.options.map((o) => (
-                <label key={o} className="flex cursor-pointer items-center gap-3 text-sm leading-5"><RadioGroupItem value={o} />{o}</label>
-              ))}
-            </RadioGroup>
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor={ids.reason} className="text-xs font-medium leading-4 text-muted-foreground">Why are you declining?</label>
-            <Textarea id={ids.reason} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="New trial users have never seen the product." />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" size="sm" variant="ghost" onClick={() => cancel("decline")}>Cancel</Button>
-            <Button type="button" size="sm" variant="outline" disabled={!answer || !reason.trim()} onClick={() => onDecline(reason.trim(), answer)}>Send reason</Button>
-          </div>
-        </div>
-      )}
-    </article>
+export function Threads({ label = "Comments", ...p }: Omit<ThreadProps, "t"> & { label?: string }) {
+  return (
+    <ol aria-label={label} className="flex flex-col gap-2">
+      {THREADS.map((t) => <ThreadCard key={t.id} t={t} {...p} />)}
+    </ol>
+  );
+}
+
+// the draft: version 1 with its comment markers, or version 2 with what changed
+export function Draft({ version, paragraphs, showChanges, className }: { version: 1 | 2; paragraphs: Paragraph[]; showChanges: boolean; className?: string }) {
+  const rows = version === 1 || !showChanges
+    ? paragraphs.map((p) => ({ p, old: null as string | null, gone: false }))
+    : V1.map((old) => {
+        const now = paragraphs.find((x) => x.id === old.id);
+        return { p: now ?? old, old: now && now.text !== old.text ? old.text : null, gone: !now };
+      });
+  return (
+    <div data-pattern="review-as-dialogue" className={cn("flex flex-col gap-2.5 text-sm leading-6", className)}>
+      {rows.map(({ p, old, gone }, i) => (
+        <p key={p.id} className={cn(i === 0 && "font-medium")}>
+          {gone ? (
+            <><span className="sr-only">Removed: </span><del className="bg-destructive/10 text-destructive">{p.text}</del></>
+          ) : old ? (
+            <><span className="sr-only">Removed: </span><del className="bg-destructive/10 text-destructive">{old}</del>{" "}<span className="sr-only">Added: </span><ins className="bg-success/10 text-success no-underline">{p.text}</ins></>
+          ) : p.text}
+          {version === 1 && p.thread && <sup className="ml-1 inline-flex size-4 items-center justify-center rounded-full bg-warning/15 text-[10px] font-semibold not-italic text-warning" aria-label={`Comment ${num(p.thread)}`}>{num(p.thread)}</sup>}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+// the comments, before they go to the agent
+export function SendBar({ onSend, children }: { onSend: () => void; children?: ReactNode }) {
+  return (
+    <div className="flex w-full flex-wrap items-center justify-between gap-2">
+      <p className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground"><MessageSquare aria-hidden className="size-3.5" />{children ?? `${THREADS.length} comments, not sent yet`}</p>
+      <Button type="button" size="sm" data-action="send" onClick={onSend}>Send to the {DOC.agent.toLowerCase()}</Button>
+    </div>
   );
 }

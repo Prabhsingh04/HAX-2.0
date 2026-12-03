@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
 import { Crossings, CredentialBoundary, Resolve } from "./CredentialBoundary";
 import { AGENTS, APPROVER, BROKER, CASE, converged, GRANT, record, START, type World } from "./model";
@@ -87,7 +88,7 @@ export function CredentialBoundaryPreview({ name }: { name: string }) {
                 The two agents reviewing it disagree, and by design neither can see the other&apos;s data. The {AGENTS.crime.name.toLowerCase()} reads transactions but not credit; the {AGENTS.credit.name.toLowerCase()} reads credit and income but not transactions. Here&apos;s what crossed between them through the {BROKER}:
               </p>
               <div data-pattern="credential-boundary" className="flex flex-col gap-3">
-                <div className="rounded-lg border p-3"><Crossings entries={entries.filter((e) => e.kind !== "review")} /></div>
+                <Card size="sm"><CardContent><Crossings entries={entries.filter((e) => e.kind !== "review")} /></CardContent></Card>
                 <Resolve w={w} a={a} pending={pending} focusRef={heading} />
               </div>
               {converged(w) && !w.review && <p className="text-sm leading-5">I recommend sending it to manual review with both conclusions attached; the analyst can see both sides.</p>}
@@ -96,13 +97,13 @@ export function CredentialBoundaryPreview({ name }: { name: string }) {
         )}
 
         {place === "Shared record" && (
-          <section data-pattern="credential-boundary" aria-labelledby="cb-rec" className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs">
+          <Card asChild className="gap-3 px-4"><section data-pattern="credential-boundary" aria-labelledby="cb-rec">
             <header className="flex flex-col gap-0.5 border-b pb-3">
               <h3 id="cb-rec" className="text-base font-semibold leading-6">Audit record · {CASE.id}</h3>
               <p className="text-xs leading-4 text-muted-foreground">Kept by the {BROKER}. Every crossing, withheld field, blocked reach and grant, with who did it.</p>
             </header>
             <Crossings entries={entries} label="Audit record" />
-          </section>
+          </section></Card>
         )}
       </div>
     </LiveStage>

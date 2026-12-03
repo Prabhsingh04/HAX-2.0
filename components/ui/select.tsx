@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { Select as SelectPrimitive } from "radix-ui";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "@/components/hax/v6/ds/icons";
 import { cn } from "@/lib/utils";
 
 // shadcn/ui Select (new-york v4, Radix), drawn to the "Select & Combobox - Nova" example on the shadcn
@@ -51,7 +51,7 @@ function SelectContent({ className, children, position = "popper", align = "end"
       align={align}
       sideOffset={4}
       className={cn(
-        "relative z-50 max-h-[var(--radix-select-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-lg border bg-popover text-popover-foreground shadow-md",
+        "relative z-20 max-h-[var(--radix-select-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-lg border bg-popover text-popover-foreground shadow-md",
         position === "popper" && "min-w-[var(--radix-select-trigger-width)]",
         className,
       )}

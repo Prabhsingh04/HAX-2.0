@@ -2,6 +2,10 @@
 import { useId, type ReactNode } from "react";
 import { ChevronDown, CircleAlert, CircleCheck, Clock, Eye, LoaderCircle, RefreshCw, TriangleAlert } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Item } from "@/components/ui/item";
+import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { BEFORE, changes, fmtMs, fmtPct, LIMIT, metrics, RECOVERED_AT, REPLICAS, status, SUBJECT, WATCH_UNTIL, type Phase, type Status } from "./model";
 
@@ -34,20 +38,15 @@ export type PanelActions = {
   onWatch: (on: boolean) => void;
 };
 
-const TONE: Record<Status, string> = {
-  Degraded: "border-destructive/40 text-destructive",
-  Recovering: "border-warning/40 text-warning",
-  Healthy: "border-success/40 text-success",
-  Unknown: "text-muted-foreground",
-};
+const TONE: Record<Status, "destructive" | "warning" | "success" | "secondary"> = { Degraded: "destructive", Recovering: "warning", Healthy: "success", Unknown: "secondary" };
 const ICON: Record<Status, typeof CircleAlert> = { Degraded: CircleAlert, Recovering: LoaderCircle, Healthy: CircleCheck, Unknown: TriangleAlert };
 
 export function StatusBadge({ s }: { s: Status }) {
   const I = ICON[s];
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-px text-xs font-medium leading-4", TONE[s])}>
-      <I aria-hidden className={cn("size-3.5", s === "Recovering" && "motion-safe:animate-spin")} />{s}
-    </span>
+    <Badge variant={TONE[s]}>
+      <I aria-hidden className={cn(s === "Recovering" && "motion-safe:animate-spin")} />{s}
+    </Badge>
   );
 }
 
@@ -103,16 +102,14 @@ function Now({ p, a }: { p: PanelState; a: PanelActions }) {
       : <Button type="button" size="sm" variant="outline" data-action="watch" onClick={() => a.onWatch(true)} className="gap-1.5"><Eye aria-hidden className="size-3.5" />Keep watching</Button>;
   }
   return (
-    <div className={cn("flex flex-col gap-2 rounded-lg px-3 py-2.5", p.stale ? "border border-warning/40 bg-warning-soft" : "bg-muted")}>
+    <Item variant={p.stale ? "outline" : "muted"} size="sm" className={cn("flex-col items-stretch gap-2 px-3 py-2.5", p.stale && "border-warning/40 bg-warning-soft")}>
       <p className="text-xs font-medium leading-4 text-muted-foreground">Now</p>
       <p className="text-sm leading-5">{line}</p>
       {p.phase === "rolling" && !p.stale && (
-        <div role="progressbar" aria-label="Replicas rolled back" aria-valuemin={0} aria-valuemax={REPLICAS} aria-valuenow={m.onGood} className="h-1.5 overflow-hidden rounded-full bg-background">
-          <div className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${(m.onGood / REPLICAS) * 100}%` }} />
-        </div>
+        <Progress aria-label="Replicas rolled back" aria-valuetext={`${m.onGood} of ${REPLICAS}`} value={(m.onGood / REPLICAS) * 100} className="h-1.5 bg-background" />
       )}
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
+    </Item>
   );
 }
 
@@ -122,7 +119,7 @@ export function DetailsPanel({ p, a, className }: { p: PanelState; a: PanelActio
   const m = metrics(p.step);
   const s = status(p.phase, p.stale);
   return (
-    <aside data-pattern="details-dashboard" aria-labelledby={`${id}-t`} className={cn("flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs", className)}>
+    <Card asChild className={cn("gap-3 px-4", className)}><aside data-pattern="details-dashboard" aria-labelledby={`${id}-t`}>
       <header className="flex flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col">
@@ -158,7 +155,7 @@ export function DetailsPanel({ p, a, className }: { p: PanelState; a: PanelActio
           ))}
         </ol>
       </section>
-    </aside>
+    </aside></Card>
   );
 }
 
@@ -167,12 +164,11 @@ export function FoldedRow({ p, open, onOpenChange, controls }: { p: PanelState; 
   const m = metrics(p.step);
   const s = status(p.phase, p.stale);
   return (
-    <button type="button" aria-expanded={open} aria-controls={controls} onClick={() => onOpenChange(!open)}
-      className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-card px-3 py-2 text-left text-xs leading-4 hover:bg-muted/50">
+    <Item asChild variant="outline" size="sm" className="w-full gap-x-2 gap-y-1 bg-card px-3 py-2 text-left text-xs leading-4 hover:bg-muted/50"><button type="button" aria-expanded={open} aria-controls={controls} onClick={() => onOpenChange(!open)}>
       <span className="font-mono font-semibold">{SUBJECT.name}</span>
       <StatusBadge s={s} />
       <ChevronDown aria-hidden className={cn("ml-auto size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", !open && "rotate-180")} />
       <span className="basis-full text-muted-foreground">p99 {fmtMs(m.p99)} · 5xx {fmtPct(m.err)} · {p.stale ? `no data since ${p.staleAt}` : `${m.onGood} of ${REPLICAS} on ${SUBJECT.good}`}</span>
-    </button>
+    </button></Item>
   );
 }

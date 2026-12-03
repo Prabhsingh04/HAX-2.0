@@ -1,6 +1,9 @@
 "use client";
 import { Bot, Lock, Sparkle, type LucideIcon } from "@/components/hax/v6/ds/icons";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Item } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { KIND, type Kind, type RunLine, type WStep } from "./model";
 
@@ -17,10 +20,10 @@ const TONE: Record<Kind, string> = { rule: "text-foreground", agent: "text-muted
 export function KindMark({ kind, className }: { kind: Kind; className?: string }) {
   const I = ICON[kind];
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1 self-start rounded-md border px-1.5 py-px text-xs font-medium leading-4", kind === "generated" && "border-warning/40 bg-warning-soft", className)}>
-      <I aria-hidden className={cn("size-3.5", TONE[kind])} />
+    <Badge variant={kind === "generated" ? "warning" : "outline"} className={cn("self-start", className)}>
+      <I aria-hidden className={TONE[kind]} />
       {KIND[kind].label}
-    </span>
+    </Badge>
   );
 }
 
@@ -50,11 +53,11 @@ export function RunLines({ lines, reviewLabel = "Review before you merge" }: { l
           </li>
         ))}
       </ol>
-      <div className="flex flex-col gap-1.5 rounded-lg border p-3">
+      <Card size="sm"><CardContent className="flex flex-col gap-1.5">
         <p className="text-xs font-medium leading-4 text-muted-foreground">In this run</p>
         <p className="text-sm leading-5">{n(count("rule"), "step was", "steps were")} enforced by rules, {count("agent")} {count("agent") === 1 ? "was" : "were"} the agent&apos;s choice, and {count("generated")} {count("generated") === 1 ? "was" : "were"} generated.</p>
         <p className="text-sm leading-5"><span className="font-medium">{reviewLabel}:</span> {review.map((l) => l.text.replace(/^(Edited|Wrote) /, "")).join(" and ")}.</p>
-      </div>
+      </CardContent></Card>
     </div>
   );
 }
@@ -77,14 +80,14 @@ export function Workflow({ steps, selected, onSelect, onMakeRule, makeRuleLabel 
       <ol aria-label="Steps" className="flex flex-col gap-1">
         {steps.map((x, i) => (
           <li key={x.id}>
-            <button type="button" aria-pressed={x.id === s.id} onClick={() => onSelect(x.id)} className="flex w-full flex-col items-start gap-1 rounded-md border border-transparent px-2.5 py-2 text-left hover:bg-muted aria-[pressed=true]:border-border aria-[pressed=true]:bg-muted">
+            <Item asChild size="sm" variant={x.id === s.id ? "muted" : "default"}><button type="button" aria-pressed={x.id === s.id} onClick={() => onSelect(x.id)} className="w-full flex-col items-start gap-1 text-left hover:bg-muted">
               <span className="text-sm leading-5"><span className="mr-1.5 text-xs tabular-nums text-muted-foreground">{i + 1}</span>{x.name}</span>
               <KindMark kind={x.kind} />
-            </button>
+            </button></Item>
           </li>
         ))}
       </ol>
-      <section aria-label={`Step: ${s.name}`} tabIndex={-1} className="flex flex-col gap-3 rounded-lg border p-3">
+      <Card size="sm" role="region" aria-label={`Step: ${s.name}`} tabIndex={-1} className="gap-3 px-3">
         <p className="text-sm font-medium leading-5">{s.name}</p>
         <KindMark kind={s.kind} />
         <div className="flex flex-col gap-1">
@@ -108,7 +111,7 @@ export function Workflow({ steps, selected, onSelect, onMakeRule, makeRuleLabel 
             <Button type="button" size="sm" className="w-fit" onClick={() => onMakeRule(s.id)}>{makeRuleLabel}</Button>
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

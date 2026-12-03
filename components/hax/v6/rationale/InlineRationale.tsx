@@ -1,6 +1,7 @@
 "use client";
 import { useId, type ReactNode } from "react";
 import { ChevronRight, ThumbsDown, ThumbsUp } from "@/components/hax/v6/ds/icons";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Reason } from "./model";
@@ -39,10 +40,10 @@ export function InlineRationale({ reason, open, onOpenChange, noneText = "No rea
     <div className="flex flex-wrap items-center gap-1">
       {onFeedback && (
         <>
-          <Button type="button" size="icon" variant="ghost" aria-label="Useful" aria-pressed={feedback === "useful"} onClick={() => onFeedback(feedback === "useful" ? null : "useful")} className="size-8 aria-[pressed=true]:bg-muted aria-[pressed=true]:text-foreground text-muted-foreground">
+          <Button type="button" size="icon" variant="ghost" aria-label="Useful" aria-pressed={feedback === "useful"} onClick={() => onFeedback(feedback === "useful" ? null : "useful")} className="text-muted-foreground aria-[pressed=true]:bg-muted aria-[pressed=true]:text-foreground">
             <ThumbsUp aria-hidden className="size-4" />
           </Button>
-          <Button type="button" size="icon" variant="ghost" aria-label="Not useful" aria-pressed={feedback === "not-useful"} onClick={() => onFeedback(feedback === "not-useful" ? null : "not-useful")} className="size-8 aria-[pressed=true]:bg-muted aria-[pressed=true]:text-foreground text-muted-foreground">
+          <Button type="button" size="icon" variant="ghost" aria-label="Not useful" aria-pressed={feedback === "not-useful"} onClick={() => onFeedback(feedback === "not-useful" ? null : "not-useful")} className="text-muted-foreground aria-[pressed=true]:bg-muted aria-[pressed=true]:text-foreground">
             <ThumbsDown aria-hidden className="size-4" />
           </Button>
         </>
@@ -63,10 +64,10 @@ export function InlineRationale({ reason, open, onOpenChange, noneText = "No rea
 
   return (
     <div data-pattern="inline-rationale" className={cn("flex flex-col items-start", className)}>
-      <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => onOpenChange(!open)} className="-mx-1.5 flex max-w-full items-start gap-1 rounded-md px-1.5 py-0.5 text-left text-sm font-medium leading-5 text-muted-foreground hover:bg-muted hover:text-foreground">
+      <Button type="button" variant="ghost" size="sm" aria-expanded={open} aria-controls={panel} onClick={() => onOpenChange(!open)} className="-mx-2 h-auto min-h-7 max-w-full items-start justify-start whitespace-normal py-1 text-left text-muted-foreground">
         <ChevronRight aria-hidden className={cn("mt-0.5 size-4 shrink-0 motion-safe:transition-transform", open && "rotate-90")} />
         <span className="min-w-0">{reason.title}</span>
-      </button>
+      </Button>
       {/* the wrapper carries `hidden` and no display class, so nothing overrides it */}
       <div id={panel} hidden={!open} className="w-full">
         {open && (
@@ -79,7 +80,7 @@ export function InlineRationale({ reason, open, onOpenChange, noneText = "No rea
                 {reason.checks.map((c) => (
                   <li key={c.text} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm leading-5">
                     <span className="min-w-0">{c.text}</span>
-                    <code className="rounded bg-muted px-1.5 py-px font-mono text-xs leading-4 text-muted-foreground">{c.where}</code>
+                    <Badge variant="secondary" className="h-auto whitespace-normal font-mono font-normal text-muted-foreground">{c.where}</Badge>
                   </li>
                 ))}
               </ul>

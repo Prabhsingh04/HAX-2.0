@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
-import { Composer, ModeMenu } from "./PermissionMode";
+import { Composer } from "./PermissionMode";
 import { MODES, MODE_ORDER, next, signal, STATES, type ModeId, type StateLabel } from "./model";
 
-// Permission Mode's live preview, on the Presence Boundary page. A short chat, then the prompt box
-// with the mode in it; the menu opens above the box. The side panel jumps to each mode or the open
-// menu. Simulated.
+// Permission Mode's live preview, on the Presence Boundary page. A short chat, then the prompt box at
+// the bottom with the mode in it; the menu floats over the chat, above the mode button, as in Claude,
+// and moves nothing. The side panel jumps to each mode or the open menu. Simulated.
 
 const PLACES = ["Chat", "State signal"] as const;
 type Place = (typeof PLACES)[number];
@@ -34,11 +34,14 @@ export function PermissionModePreview({ name }: { name: string }) {
     >
       {place === "Chat" ? (
         <>
-          <UserTurn>The payment tests fail since 2.18.5. Fix the timeout and check they pass.</UserTurn>
-          <AgentTurn><p className="text-sm leading-6">The timeout dropped from 5s to 2s in 2.18.5. I'll put it back and run the payment tests.</p></AgentTurn>
-          <div className="mt-6 flex flex-col gap-2">
-            {open && <ModeMenu mode={mode} onPick={pick} />}
-            <Composer mode={mode} open={open} onToggle={() => setOpen((o) => !o)} onCycle={() => pick(next(mode))} />
+          {/* a chat window: the conversation, then the prompt box at the bottom, with room above it for
+              the menu to open over the conversation */}
+          <div className="flex min-h-[460px] flex-col gap-4">
+            <UserTurn>The payment tests fail since 2.18.5. Fix the timeout and check they pass.</UserTurn>
+            <AgentTurn><p className="text-sm leading-6">The timeout dropped from 5s to 2s in 2.18.5. I&apos;ll put it back and run the payment tests.</p></AgentTurn>
+            <div className="mt-auto pt-6">
+              <Composer mode={mode} open={open} onOpenChange={setOpen} onPick={pick} onCycle={() => pick(next(mode))} />
+            </div>
           </div>
         </>
       ) : (

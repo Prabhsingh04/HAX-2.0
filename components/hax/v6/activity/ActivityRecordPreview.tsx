@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { CircleCheck, FileDiff, RotateCcw } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
 import { Answer, NotChecked, RecordActions, RecordLine, RewindMenu, SessionList, TranscriptDialog, type RewindChoice } from "./ActivityRecord";
 import { ANSWER, FOLLOW_UP, FOLLOW_UP_ANSWER, FOLLOW_UP_PROMPT, NOT_CHECKED, PROMPT, SESSIONS, TURN } from "./model";
@@ -85,11 +87,11 @@ export function ActivityRecordPreview({ name }: { name: string }) {
   const gone = restored === "conversation" || restored === "both";
 
   const changed = (
-    <span className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs leading-4">
+    <Badge variant="outline" className="gap-1.5 font-medium">
       <FileDiff aria-hidden className="size-3.5 text-muted-foreground" />
       config/payment.yaml
       {restored === "code" ? <span className="text-muted-foreground">restored</span> : <><span className="text-success">+1</span><span className="text-destructive">−1</span></>}
-    </span>
+    </Badge>
   );
 
   return (
@@ -151,7 +153,7 @@ export function ActivityRecordPreview({ name }: { name: string }) {
         <div className="flex flex-col gap-4">
           <SessionList sessions={SESSIONS} selected={selected} onSelect={(id) => { setSelected(id); setPeekOpen(false); setPeekOutput(null); }} />
           {session && (
-            <section aria-label={`${session.title}: record`} className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs">
+            <Card asChild className="gap-3 px-4"><section aria-label={`${session.title}: record`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold leading-5">{session.title}</p>
@@ -166,7 +168,7 @@ export function ActivityRecordPreview({ name }: { name: string }) {
                   <Button type="button" size="sm" variant="outline" onClick={() => { reset(); setPlace("Chat"); setOpen(true); }}>Open conversation</Button>
                 </div>
               )}
-            </section>
+            </section></Card>
           )}
         </div>
       )}

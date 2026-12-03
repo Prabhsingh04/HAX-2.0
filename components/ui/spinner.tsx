@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Loader2Icon } from "lucide-react";
+import { LoaderCircle as Loader2Icon } from "@/components/hax/v6/ds/icons";
 import { cn } from "@/lib/utils";
 
 // shadcn/ui Spinner (new-york v4)
