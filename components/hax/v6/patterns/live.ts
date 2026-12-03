@@ -49,7 +49,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
         { id: "stream-of-thought", name: "Stream of Thought", summary: "The same steps while they happen; this record is what remains." },
         { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
         { id: "disclosure-gradient", name: "Disclosure Gradient", summary: "Leads with the result and reveals the full trace as a person asks for more." },
-        { id: "decision-record", name: "Decision Record", summary: "Records why the agent chose an action as it commits, so people can review the reason later." },
+        { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
         { id: "lineage-view", name: "Lineage View", summary: "Shows what claims, artifacts and decisions depend on a given agent output." },
       ],
     },
@@ -117,7 +117,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
         { id: "structured-finding", name: "Structured Finding", summary: "The finding, with its severity, that a reason is attached to." },
         { id: "activity-record", name: "Activity Record", summary: "The full record of the work; the rationale is one reason from it." },
         { id: "review-as-dialogue", name: "Review as Dialogue", summary: "A correction goes back to the agent, which answers in the same place." },
-        { id: "decision-record", name: "Decision Record", summary: "Records why the agent chose an action as it commits, so people can review the reason later." },
+        { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
       ],
     },
   },
@@ -530,7 +530,47 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "lineage-view": { kit: 0 },
   "co-editing-surface": { kit: 0 },
   "workshop-card": { kit: 0 },
-  "decision-record": { kit: 0 },
+  // Decision Record rebuilt on 3 Dec from how agent tools keep a decision once it's made (Claude
+  // Code's "don't ask again" rules and hook reasons, Codex auto-review's rationale and /approve,
+  // ChatGPT agent's confirmations): one sealed record per decision, with who decided (a person, a
+  // standing rule or a reviewer agent), both sides' reasons, and corrections added, never edited in.
+  // components/hax/v6/decision-record; the page text follows the board spec.
+  "decision-record": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "Keeps each decision with the action it allowed or stopped: who decided, why, and what it rested on, sealed so it can be trusted later.",
+      solves: [
+        "Agents ask before actions that matter, and the answer comes from a person, a standing rule or another agent. Afterwards the why is scattered: an approval in a chat, a rule in a settings file, a reviewer's rationale in a session log. When someone later asks why the refund went out, or why it didn't, nobody can show it in one place.",
+        "Decision Record keeps the decision with the action. It holds what was proposed and why it needed a decision, who decided and their reason, the agent's reason, what else it considered and what it rested on. Once made, the record is sealed: a correction is added under it with who and when, never edited in.",
+      ],
+      steps: [
+        { n: "01", title: "Ask with the case", text: "The agent asks with the action, why it needs a decision (over a limit, a flagged account), its reason, what else it considered and what that rests on." },
+        { n: "02", title: "Decide with a reason", text: "The person approves, with an optional note, or declines, with a reason the agent passes on. A standing rule or a reviewer agent decides the same way and is named as the decider." },
+        { n: "03", title: "Seal it", text: "The decision, both reasons and the result are sealed into one record, reached from the action in the chat and listed with the team's other decisions." },
+        { n: "04", title: "Correct by adding", text: "Anyone who learns more adds a correction under the record, with their name and the time. The original stays as it was." },
+        { n: "05", title: "Find and export", text: "The log filters by who decided and exports the sealed records with their corrections for an audit." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "applies", applies: true, note: "A reviewer agent decides for another agent; its rationale is kept the same way." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person approves or declines with a reason, and later reads or corrects the record." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "The team reads who decided each action and why, and an auditor exports the records." },
+      ],
+      spec: [{"t": "When "}, {"t": "an agent's action needs a decision before it runs", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "commits", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person who decides, and whoever reviews it later", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to approve or decline with a reason, and later read, correct or export the record", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["An action is over the agent's limit, or hits a rule or a reviewer", "A person, a standing rule or a reviewer agent approves or declines it", "Someone adds a correction, or exports the records for an audit"]}, {"title": "What the agent does", "text": "It asks with its reason, the options it considered and the evidence and policy it rests on, acts only on the decision, passes a decline's reason on, and seals the decision with the result. It never edits a sealed record."}, {"title": "What the receiver can do", "text": "Approve with an optional note, decline with a reason, open the sealed record from the chat or the log, filter by who decided, add a correction, and export the records."}]},
+      principles: [
+        { role: "Primary", name: "Traceability", slug: "traceability", why: "Every action that needed a decision can be traced to who decided, why, and what it rested on." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person's reason travels with the decision, and a correction is added without rewriting what happened." },
+      ],
+      related: [
+        { id: "activity-record", name: "Activity Record", summary: "Keeps the full record of the agent's work; a decision is one entry in it." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Agrees what the agent will do before it acts." },
+        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets which decisions an agent makes alone and which go to a person." },
+      ],
+    },
+  },
   "authority-gradient": { kit: 0 },
   "memory-commitment-review": { kit: 0 },
 };
