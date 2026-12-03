@@ -51,7 +51,7 @@ function SelectContent({ className, children, position = "popper", align = "end"
       align={align}
       sideOffset={4}
       className={cn(
-        "relative z-50 max-h-[var(--radix-select-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-lg border bg-popover text-popover-foreground shadow-md",
+        "relative z-20 max-h-[var(--radix-select-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-lg border bg-popover text-popover-foreground shadow-md",
         position === "popper" && "min-w-[var(--radix-select-trigger-width)]",
         className,
       )}

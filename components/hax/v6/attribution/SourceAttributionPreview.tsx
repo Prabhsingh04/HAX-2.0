@@ -1,6 +1,8 @@
 "use client";
 import { useId, useState } from "react";
 import { ArrowRight, Bot, ChevronDown, CircleCheck, CircleHelp, FileCode, Globe, GitPullRequest, Terminal } from "@/components/hax/v6/ds/icons";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
 import { CitedAnswer, SourcesList } from "./SourceAttribution";
@@ -104,7 +106,7 @@ export function SourceAttributionPreview({ name }: { name: string }) {
       )}
 
       {place === "Shared UI" && (
-        <section aria-labelledby="sa-task" className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
+        <Card asChild className="gap-0 py-0"><section aria-labelledby="sa-task">
           <div className="flex items-start justify-between gap-3 border-b px-4 py-3">
             <div className="min-w-0">
               <p id="sa-task" className="text-sm font-semibold leading-5">{TASK.title}</p>
@@ -128,11 +130,11 @@ export function SourceAttributionPreview({ name }: { name: string }) {
               </ul>
             </div>
           </div>
-        </section>
+        </section></Card>
       )}
 
       {place === "Agent message" && (
-        <section aria-labelledby="sa-msg" data-pattern="source-attribution" className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
+        <Card asChild className="gap-0 py-0"><section aria-labelledby="sa-msg" data-pattern="source-attribution">
           <div className="flex items-center gap-2 border-b px-4 py-3 text-sm leading-5">
             <Bot aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             <p id="sa-msg" className="flex min-w-0 flex-wrap items-center gap-1.5"><span className="font-mono text-xs">{FROM}</span><ArrowRight aria-hidden className="size-3.5 text-muted-foreground" /><span className="sr-only">to</span><span className="font-mono text-xs">{TO}</span></p>
@@ -162,15 +164,15 @@ export function SourceAttributionPreview({ name }: { name: string }) {
             })}
           </ol>
           <div className="border-t px-4 py-3">
-            <button type="button" aria-expanded={dataOpen} aria-controls={dataId} onClick={() => setDataOpen(!dataOpen)} className="-mx-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Button type="button" variant="ghost" size="xs" aria-expanded={dataOpen} aria-controls={dataId} onClick={() => setDataOpen(!dataOpen)} className="-mx-2 text-muted-foreground">
               Message data
               <ChevronDown aria-hidden className={cn("size-3.5 motion-safe:transition-transform", dataOpen && "rotate-180")} />
-            </button>
+            </Button>
             <div id={dataId} hidden={!dataOpen}>
               {dataOpen && <pre className="mt-2 max-h-72 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-[11px] leading-4">{JSON.stringify(msg, null, 2)}</pre>}
             </div>
           </div>
-        </section>
+        </section></Card>
       )}
     </LiveStage>
   );

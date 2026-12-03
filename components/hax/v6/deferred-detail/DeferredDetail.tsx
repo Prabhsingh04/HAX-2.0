@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Item } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import type { Decision, DecisionState, Step } from "./model";
 
@@ -15,11 +18,11 @@ import type { Decision, DecisionState, Step } from "./model";
 // AskUserQuestion). Unanswered, it becomes a stated assumption that the agent asks about again.
 // A settled decision shows the evidence that settled it.
 
-const STATE: Record<DecisionState, { label: string; icon: typeof Clock; tone: string }> = {
-  decided: { label: "Decided", icon: CircleCheck, tone: "text-success" },
-  deferred: { label: "Waiting on evidence", icon: Clock, tone: "text-muted-foreground" },
-  yours: { label: "Your call", icon: Hand, tone: "text-warning" },
-  assumed: { label: "Assumed for now", icon: CircleDashed, tone: "text-muted-foreground" },
+const STATE: Record<DecisionState, { label: string; icon: typeof Clock; tone: string; badge: "success" | "warning" | "secondary" }> = {
+  decided: { label: "Decided", icon: CircleCheck, tone: "text-success", badge: "success" },
+  deferred: { label: "Waiting on evidence", icon: Clock, tone: "text-muted-foreground", badge: "secondary" },
+  yours: { label: "Your call", icon: Hand, tone: "text-warning", badge: "warning" },
+  assumed: { label: "Assumed for now", icon: CircleDashed, tone: "text-muted-foreground", badge: "secondary" },
 };
 
 export function DecisionRow({ d, session, children }: { d: Decision; session?: string; children?: ReactNode }) {
@@ -31,14 +34,14 @@ export function DecisionRow({ d, session, children }: { d: Decision; session?: s
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           <span className="text-sm font-medium leading-5">{d.title}</span>
-          <span className={cn("text-xs font-medium leading-4", s.tone === "text-success" ? "text-success" : s.tone === "text-warning" ? "text-warning" : "text-muted-foreground")}>
+          <Badge variant={s.badge}>
             {s.label}{d.state === "decided" && d.by ? ` by ${d.by === "you" ? "you" : "the agent"}` : ""}
-          </span>
+          </Badge>
         </p>
         {session && <p className="text-xs leading-4 text-muted-foreground">{session}</p>}
         <p className={cn("text-sm leading-5", d.state !== "decided" && "text-muted-foreground")}>{d.value}</p>
         <p className="text-xs leading-4 text-muted-foreground">{d.why}</p>
-        {d.evidence && <p className="w-fit rounded bg-muted px-1.5 py-0.5 text-xs leading-4">{d.evidence}</p>}
+        {d.evidence && <Badge variant="secondary" className="h-auto whitespace-normal font-normal">{d.evidence}</Badge>}
         {d.unlock && <p className="text-xs leading-4"><span className="text-muted-foreground">Settled by: </span>{d.unlock}</p>}
         {children}
       </div>
@@ -92,27 +95,27 @@ export function Question({ text, options, onAnswer, onLater, autoFocus }: Questi
   useEffect(() => { if (autoFocus) (ref.current?.querySelector('[role="radio"][data-state="checked"]') as HTMLElement | null)?.focus(); }, [autoFocus]);
   const answer = choice === "other" ? other.trim() : choice;
   return (
-    <form ref={ref} aria-labelledby={titleId} onSubmit={(e) => { e.preventDefault(); if (answer) onAnswer(answer); }} className="flex flex-col gap-3 rounded-xl border p-4">
+    <Card asChild size="sm" className="gap-3 px-3"><form ref={ref} aria-labelledby={titleId} onSubmit={(e) => { e.preventDefault(); if (answer) onAnswer(answer); }}>
       <p id={titleId} className="text-sm font-medium leading-5">{text}</p>
       <RadioGroup value={choice} onValueChange={setChoice} aria-labelledby={titleId} className="gap-1">
         {options.map((o) => (
-          <label key={o.label} className="flex items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted has-[[data-state=checked]]:bg-muted">
+          <Item key={o.label} asChild size="xs" className="cursor-pointer flex-nowrap items-start gap-2.5 px-2 py-1.5 hover:bg-muted has-[[data-state=checked]]:bg-muted"><label>
             <RadioGroupItem value={o.label} className="mt-0.5 border-muted-foreground" />
             <span className="flex min-w-0 flex-col">
               <span className="text-sm leading-5">{o.label}{o.recommended && <span className="text-muted-foreground"> (Recommended)</span>}</span>
               <span className="text-xs leading-4 text-muted-foreground">{o.note}</span>
             </span>
-          </label>
+          </label></Item>
         ))}
-        <label className="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted has-[[data-state=checked]]:bg-muted">
+        <Item asChild size="xs" className="flex-nowrap gap-2.5 px-2 py-1.5 hover:bg-muted has-[[data-state=checked]]:bg-muted"><label>
           <RadioGroupItem value="other" aria-label="Something else" className="border-muted-foreground" />
           <Input id={otherId} aria-label="Your own answer" placeholder="Something else…" value={other} onFocus={() => setChoice("other")} onChange={(e) => { setOther(e.target.value); setChoice("other"); }} className="h-8 text-sm" />
-        </label>
+        </label></Item>
       </RadioGroup>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={onLater}>Decide later</Button>
         <Button type="submit" size="sm" disabled={!answer}>Answer</Button>
       </div>
-    </form>
+    </form></Card>
   );
 }

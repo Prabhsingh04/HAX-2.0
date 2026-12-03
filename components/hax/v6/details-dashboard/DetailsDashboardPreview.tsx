@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SendHorizontal } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
 import { DetailsPanel, FoldedRow, type PanelState } from "./DetailsDashboard";
 import { BEFORE, clock, fmtMs, fmtPct, LIMIT, metrics, PROMPT, RECOVERED_AT, REPLICAS, START, status, SUBJECT, WATCH_UNTIL, type Phase } from "./model";
@@ -102,11 +103,11 @@ export function DetailsDashboardPreview({ name }: { name: string }) {
     <AgentTurn>
       <p className="text-sm leading-5">p99 latency jumped from {fmtMs(BEFORE.p99)} to 2.4 s at {BEFORE.at}, right after deploy {SUBJECT.bad}, and 5xx is at 4.1%. Rolling back to {SUBJECT.good} should fix it. I&apos;ve pinned {SUBJECT.name} to this chat so you can watch it.</p>
       {p.phase === "waiting" ? (
-        <div className="flex flex-col gap-2 rounded-lg border p-3">
+        <Card size="sm" className="gap-2 px-3">
           <p className="text-sm font-medium leading-5">Roll back {SUBJECT.name} to {SUBJECT.good}?</p>
           <p className="text-xs leading-4 text-muted-foreground">One replica at a time, about 6 minutes. You can stop it from the panel.</p>
           <Button type="button" size="sm" onClick={actions.onRollBack} className="self-start">Roll back</Button>
-        </div>
+        </Card>
       ) : (
         <p className="text-sm leading-5 text-muted-foreground">Approved by you at {START} · rollback to {SUBJECT.good}</p>
       )}

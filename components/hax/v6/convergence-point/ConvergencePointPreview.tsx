@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, LoaderCircle } from "@/components/hax/v6/ds/icons";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
 import { ChallengeLog, Convergence, FindingsDoc, Teammates } from "./ConvergencePoint";
@@ -130,10 +131,10 @@ export function ConvergencePointPreview({ name }: { name: string }) {
               challenges.length > 0 && <ChallengeLog challenges={challenges} />
             ) : (
               <div className="flex flex-col gap-2">
-                <button type="button" aria-expanded={logOpen} aria-controls="cp-log" onClick={() => setLogOpen(!logOpen)} className="flex items-center gap-1.5 self-start text-sm leading-5 text-muted-foreground hover:text-foreground">
+                <Button type="button" variant="ghost" size="sm" aria-expanded={logOpen} aria-controls="cp-log" onClick={() => setLogOpen(!logOpen)} className="-mx-2 self-start font-normal text-muted-foreground">
                   <ChevronDown aria-hidden className={cn("size-4 transition-transform motion-reduce:transition-none", !logOpen && "-rotate-90")} />
                   {challenges.length} challenges between teammates
-                </button>
+                </Button>
                 {logOpen && <div id="cp-log"><ChallengeLog challenges={challenges} /></div>}
               </div>
             )}

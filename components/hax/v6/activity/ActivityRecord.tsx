@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type Ref 
 import { Brain, ChevronDown, ChevronRight, CircleCheck, CircleDashed, FileText, GitPullRequest, Hand, Pencil, RotateCcw, ScrollText, Search, Terminal, type LucideIcon } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { Card } from "@/components/ui/card";
+import { Item } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { citeNumber, GROUPS, type Claim, type Kind, type Output, type RunRecord, type Session } from "./model";
 
@@ -61,14 +63,14 @@ export function RecordLine({ record, open, onOpenChange, output, onOutputChange,
   const n = record.steps.length;
   return (
     <div data-pattern="activity-record" className={cn("flex flex-col gap-2", className)}>
-      <button type="button" aria-expanded={open} aria-controls={listId} onClick={() => onOpenChange(!open)} className="-mx-1.5 flex w-fit max-w-full items-start gap-2 rounded-md px-1.5 py-0.5 text-left text-sm leading-5 text-muted-foreground hover:bg-muted hover:text-foreground">
+      <Button type="button" variant="ghost" size="sm" aria-expanded={open} aria-controls={listId} onClick={() => onOpenChange(!open)} className="-mx-2 h-auto min-h-7 w-fit max-w-full items-start justify-start gap-2 whitespace-normal py-1 text-left font-normal text-muted-foreground">
         {live ? <Spinner aria-hidden role="presentation" className="mt-0.5 size-4 shrink-0" /> : <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />}
         <span className="min-w-0">
           <span className="text-foreground">{record.title}</span>
           <span> · {n} {n === 1 ? "step" : "steps"} · {record.took}</span>
         </span>
         <ChevronDown aria-hidden className={cn("mt-0.5 size-4 shrink-0 motion-safe:transition-transform", open && "rotate-180")} />
-      </button>
+      </Button>
       {/* the wrapper carries `hidden` and no display class, so nothing overrides it */}
       <div id={listId} hidden={!open}>
         {open && (
@@ -170,16 +172,16 @@ export function RewindMenu({ onPick, onCancel }: { onPick: (c: RewindChoice) => 
   useEffect(() => { first.current?.focus(); }, []);
   const keys = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); onCancel(); } };
   return (
-    <div role="group" aria-labelledby={titleId} onKeyDown={keys} className="flex flex-col gap-1 rounded-xl border bg-card p-2 text-card-foreground shadow-xs">
+    <Card asChild size="sm" className="gap-0.5 p-1 shadow-md"><div role="group" aria-labelledby={titleId} onKeyDown={keys}>
       <p id={titleId} className="px-2 pb-1 pt-1 text-xs font-medium leading-4 text-muted-foreground">Rewind to before this turn</p>
       {REWIND_OPTIONS.map((o, i) => (
-        <button key={o.id} ref={i === 0 ? first : undefined} type="button" onClick={() => onPick(o.id)} className="flex flex-col gap-0.5 rounded-lg px-2 py-1.5 text-left hover:bg-muted">
+        <Item key={o.id} asChild size="xs" className="flex-col items-start gap-0.5 px-2 py-1.5 text-left hover:bg-muted"><button ref={i === 0 ? first : undefined} type="button" onClick={() => onPick(o.id)}>
           <span className="text-sm font-medium leading-5">{o.label}</span>
           <span className="text-xs leading-4 text-muted-foreground">{o.text}</span>
-        </button>
+        </button></Item>
       ))}
       <div className="flex justify-end px-1 pt-1"><Button type="button" size="sm" variant="ghost" onClick={onCancel}>Never mind</Button></div>
-    </div>
+    </div></Card>
   );
 }
 
@@ -258,7 +260,7 @@ export function SessionList({ sessions, selected, onSelect }: { sessions: Sessio
             <ul className="flex flex-col">
               {rows.map((s) => (
                 <li key={s.id}>
-                  <button type="button" aria-pressed={selected === s.id} onClick={() => onSelect(selected === s.id ? null : s.id)} className="flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted aria-[pressed=true]:bg-muted">
+                  <Item asChild size="sm" variant={selected === s.id ? "muted" : "default"} className="w-full flex-nowrap items-start gap-3 px-2 text-left hover:bg-muted"><button type="button" aria-pressed={selected === s.id} onClick={() => onSelect(selected === s.id ? null : s.id)}>
                     <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center">{GROUP_ICON[s.group]}</span>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="flex items-baseline gap-2">
@@ -268,7 +270,7 @@ export function SessionList({ sessions, selected, onSelect }: { sessions: Sessio
                       <span className="text-sm leading-5 text-muted-foreground">{s.line}</span>
                       {s.pr && <span className="flex items-center gap-1 text-xs leading-4 text-muted-foreground"><GitPullRequest aria-hidden className="size-3.5 text-success" />{s.pr.n} · {s.pr.state}</span>}
                     </span>
-                  </button>
+                  </button></Item>
                 </li>
               ))}
             </ul>

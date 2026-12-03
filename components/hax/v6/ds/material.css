@@ -64,6 +64,10 @@
 .hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="outline"]:disabled { background: transparent; }
 .hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="outline"]:disabled { border-color: color-mix(in srgb, #1f1f1f 12%, transparent); }
 
+/* cards: M3 outlined cards, medium (12 px) corners; list items: small (8 px) corners */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="card"] { border-radius: 12px; border-color: var(--border); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="item"] { border-radius: 8px; }
+
 /* badges: M3 chips are 8 px, outlined */
 .hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="badge"] { border-radius: 8px; }
 
@@ -87,11 +91,11 @@
 .hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="select-content"], [data-slot="dropdown-menu-content"]) {
   border-radius: 4px; border: 0; background: var(--popover); box-shadow: var(--md-elev-2); padding-block: 8px;
 }
-.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="select-item"], [data-slot="dropdown-menu-item"]) {
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-radio-item"]) {
   height: auto; min-height: 40px; border-radius: 0; padding-left: 12px;
 }
-.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="select-item"], [data-slot="dropdown-menu-item"]):is(:focus, [data-highlighted]) { background: var(--md-state); color: var(--foreground); }
-.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="select-item"][data-state="checked"] { background: var(--secondary); color: var(--secondary-foreground); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) { background: var(--md-state); color: var(--foreground); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="select-item"], [data-slot="dropdown-menu-radio-item"])[data-state="checked"] { background: var(--secondary); color: var(--secondary-foreground); }
 .hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="popover-content"] { border-radius: 12px; border: 0; background: var(--popover); box-shadow: var(--md-elev-2); }
 
 /* fields: M3 outlined text field (extra-small corners, outline border, 2 px primary when focused) */

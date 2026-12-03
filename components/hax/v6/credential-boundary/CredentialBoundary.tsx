@@ -2,6 +2,9 @@
 import { useId, useState } from "react";
 import { ArrowRight, Ban, ChevronDown, Clock, Eye, KeyRound, LoaderCircle, Lock, MessageSquare, ShieldCheck, UserRound } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Item, ItemActions, ItemContent } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { AGENTS, APPROVER, BROKER, CASE, converged, GRANT, other, POLICY, QUESTION, record, type Agent, type Entry, type World } from "./model";
 
@@ -28,14 +31,14 @@ const finding = (a: Agent, w: World) =>
     : a.finding;
 
 function Verdict({ v, tone }: { v: string; tone: "risk" | "ok" }) {
-  return <span className={cn("inline-flex shrink-0 items-center rounded-md border px-1.5 py-px text-xs font-medium leading-4", tone === "risk" ? "border-destructive/40 text-destructive" : "border-success/40 text-success")}>{v}</span>;
+  return <Badge variant={tone === "risk" ? "destructive" : "success"}>{v}</Badge>;
 }
 
 export function AgentScope({ a, w }: { a: Agent; w: World }) {
   const f = finding(a, w);
   const granted = a.id === "credit" && w.access === "granted";
   return (
-    <section aria-label={a.name} className="flex flex-col gap-2.5 rounded-lg border p-3">
+    <Card asChild size="sm" className="gap-2.5 px-3"><section aria-label={a.name}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-semibold leading-5">{a.name}</h4>
         <Verdict v={f.verdict} tone={f.tone} />
@@ -51,7 +54,7 @@ export function AgentScope({ a, w }: { a: Agent; w: World }) {
         <ul className="flex flex-col gap-1">{a.never.map((r) => <li key={r} className="flex items-start gap-1.5 text-muted-foreground"><Lock aria-hidden className="mt-px size-3.5 shrink-0" /><span>{r} · held by the {AGENTS[other(a.id)].name.toLowerCase()}</span></li>)}</ul>
       </div>
       <p className="flex items-center gap-1.5 border-t pt-2 text-xs leading-4 text-muted-foreground"><KeyRound aria-hidden className="size-3.5 shrink-0" />Credentials held by the {BROKER}; the agent never sees them</p>
-    </section>
+    </section></Card>
   );
 }
 
@@ -88,15 +91,15 @@ export function Resolve({ w, a, pending, focusRef }: { w: World; a: BoundaryActi
 
   if (w.review) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2.5">
-        <p className="min-w-0 flex-1 text-sm leading-5"><span className="font-medium">Sent to manual review.</span> A compliance analyst, who may see both sides, decides. Neither agent&apos;s access changed.</p>
-        <Button type="button" size="sm" variant="ghost" data-action="undo-review" onClick={() => a.onReview(false)}>Undo</Button>
-      </div>
+      <Item variant="muted" size="sm" className="px-3 py-2.5">
+        <ItemContent><p className="text-sm leading-5"><span className="font-medium">Sent to manual review.</span> A compliance analyst, who may see both sides, decides. Neither agent&apos;s access changed.</p></ItemContent>
+        <ItemActions><Button type="button" size="sm" variant="ghost" data-action="undo-review" onClick={() => a.onReview(false)}>Undo</Button></ItemActions>
+      </Item>
     );
   }
 
   return (
-    <section aria-labelledby={`${id}-h`} className={cn("flex flex-col gap-3 rounded-lg border p-3", !agreed && "border-warning/50")}>
+    <Card asChild size="sm" className={cn("gap-3 px-3", !agreed && "border-warning/50")}><section aria-labelledby={`${id}-h`}>
       <h4 id={`${id}-h`} ref={focusRef} tabIndex={-1} className="text-sm font-semibold leading-5 outline-none">
         {agreed ? "They agree now: refer to manual review" : "The agents disagree, and neither can see why"}
       </h4>
@@ -109,10 +112,10 @@ export function Resolve({ w, a, pending, focusRef }: { w: World; a: BoundaryActi
       </p>
 
       {w.access === "granted" && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2">
-          <p className="min-w-0 flex-1 text-xs leading-4"><span className="font-medium">Temporary access:</span> credit agent reads {GRANT.what.toLowerCase()} until {GRANT.until}. Approved by {APPROVER}.</p>
-          <Button type="button" size="sm" variant="outline" data-action="revoke" onClick={a.onRevoke}>Revoke</Button>
-        </div>
+        <Item variant="outline" size="sm" className="border-warning/40 bg-warning-soft px-3">
+          <ItemContent><p className="text-xs leading-4"><span className="font-medium">Temporary access:</span> credit agent reads {GRANT.what.toLowerCase()} until {GRANT.until}. Approved by {APPROVER}.</p></ItemContent>
+          <ItemActions><Button type="button" size="sm" variant="outline" data-action="revoke" onClick={a.onRevoke}>Revoke</Button></ItemActions>
+        </Item>
       )}
 
       {pending && (
@@ -120,7 +123,7 @@ export function Resolve({ w, a, pending, focusRef }: { w: World; a: BoundaryActi
       )}
 
       {!agreed && !pending && requesting && (
-        <div className="flex flex-col gap-2 rounded-lg bg-muted px-3 py-2.5">
+        <Item variant="muted" size="sm" className="flex-col items-stretch gap-2 px-3 py-2.5">
           <p className="text-xs font-medium leading-4 text-muted-foreground">You&apos;re asking compliance for</p>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm leading-5">
             <dt className="text-muted-foreground">Who</dt><dd>Credit agent only</dd>
@@ -132,12 +135,12 @@ export function Resolve({ w, a, pending, focusRef }: { w: World; a: BoundaryActi
             <Button type="button" size="sm" data-action="send-request" autoFocus onClick={() => { setRequesting(false); a.onRequest(); }}>Send to compliance</Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setRequesting(false)}>Cancel</Button>
           </div>
-        </div>
+        </Item>
       )}
 
       <div className="flex flex-wrap gap-2 border-t pt-3">
         {!agreed && !pending && !w.asked && (
-          <Button type="button" size="sm" variant="outline" data-action="ask" onClick={a.onAsk} className="h-auto min-h-8 max-w-full shrink whitespace-normal py-1.5 text-left">Ask both: &ldquo;{QUESTION}&rdquo;</Button>
+          <Button type="button" size="sm" variant="outline" data-action="ask" onClick={a.onAsk} className="h-auto min-h-7 max-w-full shrink whitespace-normal py-1 text-left">Ask both: &ldquo;{QUESTION}&rdquo;</Button>
         )}
         {!agreed && !pending && !requesting && w.access === "none" && (
           <Button type="button" size="sm" variant="outline" data-action="request" onClick={() => setRequesting(true)}>Request one-time access</Button>
@@ -145,7 +148,7 @@ export function Resolve({ w, a, pending, focusRef }: { w: World; a: BoundaryActi
         {pending && <Button type="button" size="sm" variant="ghost" data-action="cancel-request" onClick={a.onCancelRequest}>Cancel request</Button>}
         <Button type="button" size="sm" variant={agreed ? "default" : "outline"} data-action="review" onClick={() => a.onReview(true)}>Send to manual review</Button>
       </div>
-    </section>
+    </section></Card>
   );
 }
 
@@ -154,7 +157,7 @@ export function CredentialBoundary({ w, a, pending, focusRef }: { w: World; a: B
   const id = useId();
   const [policy, setPolicy] = useState(false);
   return (
-    <article data-pattern="credential-boundary" aria-labelledby={`${id}-t`} className="flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs">
+    <Card asChild className="gap-4 px-4"><article data-pattern="credential-boundary" aria-labelledby={`${id}-t`}>
       <header className="flex flex-col gap-0.5">
         <h3 id={`${id}-t`} className="text-base font-semibold leading-6">Loan review {CASE.id}</h3>
         <p className="text-xs leading-4 text-muted-foreground">{CASE.product} · {CASE.amount} · {CASE.applicant} · split across two agents</p>
@@ -165,15 +168,15 @@ export function CredentialBoundary({ w, a, pending, focusRef }: { w: World; a: B
         <AgentScope a={AGENTS.credit} w={w} />
       </div>
 
-      <div className="flex flex-col gap-1.5 rounded-lg bg-muted px-3 py-2">
+      <Item variant="muted" size="sm" className="flex-col items-stretch gap-1.5 px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-sm leading-5"><ShieldCheck aria-hidden className="size-4 shrink-0 text-muted-foreground" />Only conclusions cross, through the {BROKER}</p>
-          <button type="button" aria-expanded={policy} aria-controls={`${id}-p`} onClick={() => setPolicy(!policy)} className="flex items-center gap-1 text-xs leading-4 text-muted-foreground hover:text-foreground">
+          <Button type="button" variant="ghost" size="xs" aria-expanded={policy} aria-controls={`${id}-p`} onClick={() => setPolicy(!policy)} className="-mr-2 text-muted-foreground">
             Boundary policy<ChevronDown aria-hidden className={cn("size-3.5 transition-transform motion-reduce:transition-none", policy && "rotate-180")} />
-          </button>
+          </Button>
         </div>
         {policy && <p id={`${id}-p`} className="text-xs leading-4 text-muted-foreground">{POLICY}</p>}
-      </div>
+      </Item>
 
       <section aria-labelledby={`${id}-c`} className="flex flex-col gap-2">
         <h4 id={`${id}-c`} className="text-xs font-medium leading-4 text-muted-foreground">What crossed the boundary</h4>
@@ -181,6 +184,6 @@ export function CredentialBoundary({ w, a, pending, focusRef }: { w: World; a: B
       </section>
 
       <Resolve w={w} a={a} pending={pending} focusRef={focusRef} />
-    </article>
+    </article></Card>
   );
 }

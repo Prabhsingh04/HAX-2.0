@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
 import { counts, FindingList } from "./StructuredFinding";
 import { DISMISS_REASONS, FIX_PR, REVIEW, REVIEW_OUTCOMES, REVIEW_PROMPT, REVIEW_SCOPE, SCAN, SECURITY, type DismissReason, type Status } from "./model";
@@ -31,7 +32,7 @@ function DismissForm({ reason, note, onReason, onNote, onCancel, onDismiss }: { 
   const noteId = useId();
   useEffect(() => { (ref.current?.querySelector('[role="radio"][data-state="checked"]') as HTMLElement | null)?.focus(); }, []);
   return (
-    <form ref={ref} aria-labelledby={legend} onSubmit={(e) => { e.preventDefault(); onDismiss(); }} onKeyDown={(e) => { if (e.key === "Escape") onCancel(); }} className="flex flex-col gap-3 rounded-lg border p-3">
+    <Card asChild size="sm" className="gap-3 px-3"><form ref={ref} aria-labelledby={legend} onSubmit={(e) => { e.preventDefault(); onDismiss(); }} onKeyDown={(e) => { if (e.key === "Escape") onCancel(); }}>
       <p id={legend} className="text-sm font-medium leading-5">Why dismiss it?</p>
       <RadioGroup value={reason} onValueChange={(v) => onReason(v as DismissReason)} aria-labelledby={legend} className="gap-2">
         {DISMISS_REASONS.map((r) => (
@@ -46,7 +47,7 @@ function DismissForm({ reason, note, onReason, onNote, onCancel, onDismiss }: { 
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
         <Button type="submit" size="sm">Dismiss finding</Button>
       </div>
-    </form>
+    </form></Card>
   );
 }
 
@@ -152,7 +153,7 @@ export function StructuredFindingPreview({ name }: { name: string }) {
           )}
         </>
       ) : (
-        <section aria-labelledby="sf-h" className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
+        <Card asChild className="gap-0 py-0"><section aria-labelledby="sf-h">
           <div className="flex items-start gap-2 border-b px-4 py-3">
             <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0">
@@ -198,7 +199,7 @@ export function StructuredFindingPreview({ name }: { name: string }) {
               </>
             )}
           </div>
-        </section>
+        </section></Card>
       )}
     </LiveStage>
   );

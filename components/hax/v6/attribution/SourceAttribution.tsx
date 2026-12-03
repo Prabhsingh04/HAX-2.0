@@ -2,6 +2,10 @@
 import { Fragment, useEffect, useId, useRef, type PointerEvent, type ReactElement } from "react";
 import { ChevronDown, Globe, Lock } from "@/components/hax/v6/ds/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Item } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import type { Part, Source } from "./model";
 
@@ -75,17 +79,19 @@ export function CitedAnswer({ parts, sources, open, onOpenChange, className }: C
             {part.text}
             {cited.length > 0 && (
               <SourcePopover sources={cited} open={open === i} onOpenChange={(o) => onOpenChange(o ? i : open === i ? null : open)}>
-                <button
-                  type="button"
-                  aria-label={`Source${cited.length > 1 ? "s" : ""}: ${cited.map((s) => s.title + (s.unavailable ? " (can't be opened)" : "")).join(", ")}`}
+                <Badge
+                  asChild
+                  variant="secondary"
                   className={cn(
-                    "ml-1 inline-flex h-5 max-w-[11rem] items-center gap-1 rounded-md border bg-muted px-1.5 align-[1px] text-[11px] font-medium leading-none text-muted-foreground hover:text-foreground data-[state=open]:border-foreground/40 data-[state=open]:text-foreground",
-                    cited.some((s) => s.unavailable) && "border-dashed",
+                    "ml-1 max-w-[11rem] cursor-pointer align-[1px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground data-[state=open]:border-foreground/30 data-[state=open]:text-foreground",
+                    cited.some((s) => s.unavailable) && "border-dashed border-border",
                   )}
                 >
-                  <span className="truncate">{cited[0].short}</span>
-                  {cited.length > 1 && <span className="shrink-0">+{cited.length - 1}</span>}
-                </button>
+                  <button type="button" aria-label={`Source${cited.length > 1 ? "s" : ""}: ${cited.map((s) => s.title + (s.unavailable ? " (can't be opened)" : "")).join(", ")}`}>
+                    <span className="truncate">{cited[0].short}</span>
+                    {cited.length > 1 && <span className="shrink-0">+{cited.length - 1}</span>}
+                  </button>
+                </Badge>
               </SourcePopover>
             )}
           </Fragment>
@@ -111,27 +117,27 @@ export function SourcesList({ sources, other = [], open, onOpenChange, preview, 
   const list = useId();
   return (
     <div className="flex flex-col gap-1">
-      <button type="button" aria-expanded={open} aria-controls={list} onClick={() => onOpenChange(!open)} className="-mx-1.5 flex w-fit items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 text-muted-foreground hover:bg-muted hover:text-foreground">
+      <Button type="button" variant="ghost" size="xs" aria-expanded={open} aria-controls={list} onClick={() => onOpenChange(!open)} className="-mx-2 w-fit text-muted-foreground">
         {sources.length} {sources.length === 1 ? "source" : "sources"}
         <ChevronDown aria-hidden className={cn("size-3.5 motion-safe:transition-transform", open && "rotate-180")} />
-      </button>
+      </Button>
       {/* the wrapper carries `hidden` and no display class, so nothing overrides it */}
       <div id={list} hidden={!open}>
         {open && (
-          <div className="flex flex-col gap-3 rounded-lg border p-2">
+          <Card asChild size="sm" className="gap-3 p-2"><div>
             <div className="flex flex-col">
               <p className="px-2 py-1 text-xs font-medium leading-4 text-muted-foreground">Cited</p>
               <ol className="flex flex-col">
                 {sources.map((s, i) => (
                   <li key={s.id}>
                     <SourcePopover sources={[s]} open={preview === s.id} onOpenChange={(o) => onPreviewChange(o ? s.id : preview === s.id ? null : preview)}>
-                      <button type="button" className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted data-[state=open]:bg-muted">
+                      <Item asChild size="xs" className="w-full flex-nowrap items-start gap-2 px-2 py-1.5 text-left hover:bg-muted data-[state=open]:bg-muted"><button type="button">
                         <span className="w-3 shrink-0 text-xs leading-5 tabular-nums text-muted-foreground">{i + 1}</span>
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className={cn("text-sm leading-5", s.unavailable && "text-muted-foreground")}>{s.title}</span>
                           <span className="truncate text-xs leading-4 text-muted-foreground">{s.unavailable ? "Can't be opened" : s.where}</span>
                         </span>
-                      </button>
+                      </button></Item>
                     </SourcePopover>
                   </li>
                 ))}
@@ -150,7 +156,7 @@ export function SourcesList({ sources, other = [], open, onOpenChange, preview, 
                 </ul>
               </div>
             )}
-          </div>
+          </div></Card>
         )}
       </div>
     </div>

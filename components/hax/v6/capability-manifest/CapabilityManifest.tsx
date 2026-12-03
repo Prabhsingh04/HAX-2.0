@@ -4,6 +4,10 @@ import { CircleAlert, CircleCheck, CircleX, Eye, LoaderCircle, Lock, PencilLine,
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Item } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { AGENT, blocker, counts, PERM_LABEL, RATE_LIMIT, SERVERS, STATUS_LABEL, type Perm, type ServerStatus, type Tool, type World } from "./model";
 
@@ -37,7 +41,7 @@ export function ServerStatusLine({ status, tools }: { status: ServerStatus; tool
 
 export function DoesBadge({ does }: { does: Tool["does"] }) {
   const I = does === "reads" ? Eye : PencilLine;
-  return <span className="inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-px text-xs leading-4 text-muted-foreground"><I aria-hidden className="size-3" />{does === "reads" ? "Reads" : "Changes"}</span>;
+  return <Badge variant="outline" className="font-normal text-muted-foreground"><I aria-hidden />{does === "reads" ? "Reads" : "Changes"}</Badge>;
 }
 
 export function Summary({ w }: { w: World }) {
@@ -52,10 +56,10 @@ export function Summary({ w }: { w: World }) {
 
 export function RateLimitNote() {
   return (
-    <p role="note" className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-sm leading-5">
-      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-      <span><span className="font-medium">Rate limited until {RATE_LIMIT.until}:</span> analytics-warehouse allows {RATE_LIMIT.text}. Queries wait their turn.</span>
-    </p>
+    <Alert variant="warning" role="note" className="border-warning/40">
+      <TriangleAlert aria-hidden />
+      <AlertDescription className="text-foreground"><span><span className="font-medium">Rate limited until {RATE_LIMIT.until}:</span> analytics-warehouse allows {RATE_LIMIT.text}. Queries wait their turn.</span></AlertDescription>
+    </Alert>
   );
 }
 
@@ -63,7 +67,7 @@ export function RateLimitNote() {
 export function Manifest({ w, a }: { w: World; a: ManifestActions }) {
   const id = useId();
   return (
-    <section data-pattern="capability-manifest" aria-labelledby={`${id}-t`} className="flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs">
+    <Card asChild className="gap-4 px-4"><section data-pattern="capability-manifest" aria-labelledby={`${id}-t`}>
       <header className="flex flex-col gap-1">
         <h3 id={`${id}-t`} className="text-base font-semibold leading-6">{AGENT.name} <span className="text-sm font-normal text-muted-foreground">{AGENT.version}</span></h3>
         <p className="text-xs leading-4 text-muted-foreground">What it can do in {AGENT.project}, from these servers and tools</p>
@@ -77,7 +81,7 @@ export function Manifest({ w, a }: { w: World; a: ManifestActions }) {
           const st = w.status[s.id];
           const on = st !== "off";
           return (
-            <li key={s.id} className="flex flex-col rounded-lg border" data-server={s.id}>
+            <Item key={s.id} asChild variant="outline" className="flex-col flex-nowrap items-stretch gap-0 p-0"><li data-server={s.id}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5">
                 <div className="flex min-w-[11rem] flex-1 flex-col gap-0.5">
                   <p className="text-sm font-medium leading-5">{s.name} <span className="font-normal text-muted-foreground">· {s.kind}</span></p>
@@ -113,13 +117,13 @@ export function Manifest({ w, a }: { w: World; a: ManifestActions }) {
                   );
                 })}
               </ul>
-            </li>
+            </li></Item>
           );
         })}
       </ul>
 
       <p className="text-xs leading-4 text-muted-foreground">Changes apply from the agent&apos;s next call. A blocked tool is taken out of what the agent sees; a tool that asks first waits for your OK each time.</p>
-    </section>
+    </section></Card>
   );
 }
 
@@ -144,7 +148,7 @@ export function ChatManifest({ w, a }: { w: World; a: Pick<ManifestActions, "onS
     ) : null;
 
   return (
-    <div data-pattern="capability-manifest" className="flex flex-col gap-3 rounded-lg border p-3">
+    <Card size="sm" data-pattern="capability-manifest" className="gap-3 px-3">
       <Summary w={w} />
       {w.rateLimited && <RateLimitNote />}
       <Group title="I can do now" items={now} />
@@ -153,11 +157,11 @@ export function ChatManifest({ w, a }: { w: World; a: Pick<ManifestActions, "onS
         {(x) => (
           <>
             <span className="text-xs text-muted-foreground">· {x.b!.why}</span>
-            {x.b!.fix === "Sign in" && x.t.id === x.s.tools[0].id && <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => a.onSignIn(x.s.id)} aria-label={`Sign in to ${x.s.name}`}>Sign in</Button>}
-            {x.b!.fix === "Reconnect" && x.t.id === x.s.tools[0].id && <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => a.onReconnect(x.s.id)} aria-label={`Reconnect ${x.s.name}`}>Reconnect</Button>}
+            {x.b!.fix === "Sign in" && x.t.id === x.s.tools[0].id && <Button type="button" size="xs" variant="outline" onClick={() => a.onSignIn(x.s.id)} aria-label={`Sign in to ${x.s.name}`}>Sign in</Button>}
+            {x.b!.fix === "Reconnect" && x.t.id === x.s.tools[0].id && <Button type="button" size="xs" variant="outline" onClick={() => a.onReconnect(x.s.id)} aria-label={`Reconnect ${x.s.name}`}>Reconnect</Button>}
           </>
         )}
       </Group>
-    </div>
+    </Card>
   );
 }

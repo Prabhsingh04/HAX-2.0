@@ -1,6 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Item, ItemActions, ItemContent } from "@/components/ui/item";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
 import { Legend, RunLines, Workflow } from "./CertaintyBoundary";
 import { INDUSTRIES, run, SCENARIOS, workflow, type Industry } from "./model";
@@ -46,12 +48,12 @@ export function CertaintyBoundaryPreview({ name }: { name: string }) {
   const makeRule = () => {
     setMade(true);
     setAnnounce(`${sc.convert.rule.name} is now a rule. It always runs.`);
-    window.requestAnimationFrame(() => (panel.current?.querySelector('section[aria-label^="Step"]') as HTMLElement | null)?.focus());
+    window.requestAnimationFrame(() => (panel.current?.querySelector('[role="region"][aria-label^="Step:"]') as HTMLElement | null)?.focus());
   };
   const revert = () => {
     setMade(false);
     setAnnounce(`${sc.convert.instruction.name} is back to an instruction.`);
-    window.requestAnimationFrame(() => (panel.current?.querySelector('section[aria-label^="Step"] button') as HTMLElement | null)?.focus());
+    window.requestAnimationFrame(() => (panel.current?.querySelector('[role="region"][aria-label^="Step:"] button') as HTMLElement | null)?.focus());
   };
 
   const signal = {
@@ -81,7 +83,7 @@ export function CertaintyBoundaryPreview({ name }: { name: string }) {
       )}
 
       {place === "Settings panel" && (
-        <section aria-labelledby="cb-h" className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
+        <Card role="region" aria-labelledby="cb-h" className="gap-0 py-0">
           <div className="flex flex-col gap-3 border-b px-4 py-3">
             <div>
               <p id="cb-h" className="text-sm font-semibold leading-5">{sc.heading}</p>
@@ -89,16 +91,16 @@ export function CertaintyBoundaryPreview({ name }: { name: string }) {
             </div>
             <Legend />
           </div>
-          <div ref={panel} className="flex flex-col gap-3 p-4 [&_section]:outline-none">
+          <div ref={panel} className="flex flex-col gap-3 p-4 [&_[role=region]]:outline-none">
             <Workflow steps={steps} selected={sel} onSelect={setSelected} onMakeRule={makeRule} makeRuleLabel={sc.convert.ruleName} canMakeRule={(s) => s.id === convertId && s.kind === "agent"} />
             {made && sel === convertId && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2">
-                <p className="text-xs leading-4 text-muted-foreground">{sc.convert.madeNote}</p>
-                <Button type="button" size="sm" variant="ghost" onClick={revert}>Undo</Button>
-              </div>
+              <Item variant="outline" size="sm" className="justify-between">
+                <ItemContent><p className="text-xs leading-4 text-muted-foreground">{sc.convert.madeNote}</p></ItemContent>
+                <ItemActions><Button type="button" size="sm" variant="ghost" onClick={revert}>Undo</Button></ItemActions>
+              </Item>
             )}
           </div>
-        </section>
+        </Card>
       )}
 
       {place === "State signal" && (
