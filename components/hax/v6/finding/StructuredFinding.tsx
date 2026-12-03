@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { ChevronRight, CircleCheck, CircleHelp } from "@/components/hax/v6/ds/icons";
+import { Badge } from "@/components/ui/badge";
+import { Item } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { byRank, SEVERITY, type Finding, type Outcome, type Severity } from "./model";
 
@@ -12,15 +14,10 @@ import { byRank, SEVERITY, type Finding, type Outcome, type Severity } from "./m
 // evidence by file and line, and how to fix it. After a fix, each finding shows its outcome: fixed,
 // skipped or no change needed. Actions on a finding are passed in, since they differ by surface.
 
-const TONE = { high: "bg-destructive", medium: "bg-warning", low: "bg-muted-foreground" } as const;
+const TONE = { high: "destructive", medium: "warning", low: "secondary" } as const;
 
 export function SeverityMark({ severity, className }: { severity: Severity; className?: string }) {
-  return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold leading-4", className)}>
-      <span aria-hidden className={cn("size-2 rounded-full", TONE[SEVERITY[severity].tone])} />
-      {severity}
-    </span>
-  );
+  return <Badge variant={TONE[SEVERITY[severity].tone]} className={className}>{severity}</Badge>;
 }
 
 export function Verified({ confirmed }: { confirmed: boolean }) {
@@ -64,7 +61,7 @@ export function FindingItem({ finding: f, open, onOpenChange, outcome, status, m
   useEffect(() => { if (focus) btn.current?.focus(); }, [focus]);
   return (
     <li className="flex flex-col">
-      <button ref={btn} type="button" aria-expanded={open} aria-controls={panel} onClick={() => onOpenChange(!open)} className="-mx-2 flex items-start gap-2 rounded-md px-2 py-2.5 text-left hover:bg-muted">
+      <Item asChild size="sm" className="-mx-2 flex-nowrap items-start gap-2 px-2 py-2.5 text-left hover:bg-muted"><button ref={btn} type="button" aria-expanded={open} aria-controls={panel} onClick={() => onOpenChange(!open)}>
         <ChevronRight aria-hidden className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground motion-safe:transition-transform", open && "rotate-90")} />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-sm leading-5">
@@ -76,13 +73,13 @@ export function FindingItem({ finding: f, open, onOpenChange, outcome, status, m
             {f.category && <span className="text-xs leading-4 text-muted-foreground">{f.category}</span>}
             <Verified confirmed={f.verified.confirmed} />
             {outcome && (
-              <span className={cn("rounded-full px-2 py-px text-xs font-medium leading-4", outcome.kind === "fixed" ? "bg-success-soft text-success" : "bg-muted text-muted-foreground")}>{OUTCOME[outcome.kind]}</span>
+              <Badge variant={outcome.kind === "fixed" ? "success" : "secondary"}>{OUTCOME[outcome.kind]}</Badge>
             )}
-            {status && <span className="rounded-full bg-muted px-2 py-px text-xs font-medium leading-4">{status}</span>}
+            {status && <Badge variant="secondary">{status}</Badge>}
           </span>
           {outcome && <span className="text-xs leading-4 text-muted-foreground">{outcome.note}</span>}
         </span>
-      </button>
+      </button></Item>
       {/* the wrapper carries `hidden` and no display class, so nothing overrides it */}
       <div id={panel} hidden={!open}>
         {open && (

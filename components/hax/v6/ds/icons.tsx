@@ -69,6 +69,10 @@ import {
   X as LX,
   Plus as LPlus,
   Settings as LSettings,
+  EyeOff as LEyeOff,
+  Split as LSplit,
+  Ban as LBan,
+  UserRound as LUserRound,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -171,3 +175,7 @@ export const Zap = icon("Zap", LZap);
 export const X = icon("X", LX);
 export const Plus = icon("Plus", LPlus);
 export const Settings = icon("Settings", LSettings);
+export const EyeOff = icon("EyeOff", LEyeOff);
+export const Split = icon("Split", LSplit);
+export const Ban = icon("Ban", LBan);
+export const UserRound = icon("UserRound", LUserRound);

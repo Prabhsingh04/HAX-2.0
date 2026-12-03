@@ -1,0 +1,123 @@
+/* The live pattern previews in Material 3 (the page's shadcn / Material switch, 3 Dec).
+   The pattern components are written once, against shadcn's tokens and parts; under
+   [data-kit="m3"] the stage swaps those tokens for Google's Material 3 roles as Gemini ships them
+   (the same values as the v1 kit's ds-m3.css: ink #1f1f1f, cool surfaces, blue #0b57d0 for
+   actions), sets Roboto and the M3 shape scale, and redraws the shared parts as their Material 3
+   counterparts: filled / outlined / text / tonal buttons as pills, the M3 switch, menus and
+   outlined fields. The layout of every pattern stays the same in both kits; only the system it is
+   drawn in changes. Icons become Material Symbols in ds/icons.tsx. Specificity: the root selector
+   (class + two attributes) outranks the kit's utilities ([data-ds="shadcn"] .x). */
+
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] {
+  /* M3 shape scale: extra-small 4, small 8, medium 12, large 16 (lg / md / sm / xl in the kit) */
+  --radius: 8px;
+  --background: #ffffff; --foreground: #1f1f1f;                 /* surface / on-surface */
+  --card: #ffffff; --card-foreground: #1f1f1f;
+  --popover: #f0f4f9; --popover-foreground: #1f1f1f;            /* menus: surface-container */
+  --primary: #0b57d0; --primary-foreground: #ffffff;
+  --secondary: #c2e7ff; --secondary-foreground: #001d35;        /* tonal: secondary-container */
+  --muted: #f0f4f9; --muted-foreground: #444746;                /* surface-container / on-surface-variant */
+  --accent: #e9eef6; --accent-foreground: #1f1f1f;              /* surface-container-high */
+  --destructive: #b3261e;
+  --border: #c4c7c5; --input: #747775; --ring: #0b57d0;         /* outline-variant / outline */
+  --success: #146c2e; --success-soft: #e6f4ea;
+  --warning: #8e4e00; --warning-soft: #fff0e3;
+  --orange: #8e4e00;
+  --md-state: color-mix(in srgb, #1f1f1f 8%, transparent);      /* hover state layer */
+  --md-state-primary: color-mix(in srgb, #0b57d0 8%, transparent);
+  --md-elev-2: 0 1px 2px 0 rgb(0 0 0 / .3), 0 2px 6px 2px rgb(0 0 0 / .15);
+  font-family: "Roboto", system-ui, sans-serif;
+  letter-spacing: .01em;
+}
+
+/* type: Roboto Mono for code */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is(.font-mono, code, kbd, pre, samp) { font-family: "Roboto Mono", ui-monospace, monospace; }
+
+/* focus: Material's focus ring (3 px, secondary) instead of the stage's ink outline */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :focus-visible { outline-color: #00639b; outline-width: 3px; }
+
+/* surfaces: outlined cards carry no shadow in M3; floating surfaces use elevation 2 */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is(.shadow-xs, .shadow-sm) { box-shadow: none; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] .shadow-md { box-shadow: var(--md-elev-2); }
+
+/* buttons: M3 common buttons are full-pill, label-large (14 / 500 / .1px) */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"] {
+  border-radius: 9999px; font-weight: 500; letter-spacing: .00714em; box-shadow: none;
+}
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-size="default"] { height: 40px; padding-inline: 24px; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-size="default"]:has(> svg) { padding-inline: 16px 24px; }
+/* filled */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="default"]:hover { background: color-mix(in srgb, #ffffff 8%, var(--primary)); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .3), 0 1px 3px 1px rgb(0 0 0 / .15); }
+/* outlined: outline border, primary label */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="outline"] {
+  background: transparent; border: 1px solid var(--input); color: var(--primary);
+}
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="outline"]:hover { background: var(--md-state-primary); color: var(--primary); }
+/* text: primary label, no container */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="ghost"] { color: var(--primary); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="ghost"]:hover { background: var(--md-state-primary); color: var(--primary); }
+/* tonal */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="secondary"]:hover { background: color-mix(in srgb, var(--secondary-foreground) 8%, var(--secondary)); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="destructive"] { background: var(--destructive); color: #ffffff; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"]:disabled { opacity: 1; background: color-mix(in srgb, #1f1f1f 12%, transparent); color: color-mix(in srgb, #1f1f1f 38%, transparent); border-color: transparent; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="ghost"]:disabled,
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="outline"]:disabled { background: transparent; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="outline"]:disabled { border-color: color-mix(in srgb, #1f1f1f 12%, transparent); }
+
+/* cards: M3 outlined cards, medium (12 px) corners; list items: small (8 px) corners */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="card"] { border-radius: 12px; border-color: var(--border); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="item"] { border-radius: 8px; }
+
+/* badges: M3 chips are 8 px, outlined */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="badge"] { border-radius: 8px; }
+
+/* switch: the M3 switch (52 × 32 track; 16 px handle off, 24 px on) */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="switch"] {
+  width: 52px; height: 32px; padding: 0 4px; box-sizing: border-box; display: inline-flex; align-items: center;
+  border-radius: 9999px; border: 2px solid var(--input); background: #dde3ea; box-shadow: none;
+}
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="switch"][data-state="checked"] { background: var(--primary); border-color: var(--primary); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="switch-thumb"] {
+  width: 16px; height: 16px; margin-left: 2px; background: var(--input); transform: translateX(0); transition: transform .2s, width .2s, height .2s;
+}
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="switch-thumb"][data-state="checked"] { width: 24px; height: 24px; margin-left: 0; background: #ffffff; transform: translateX(16px); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="switch"]:disabled { opacity: .38; }
+
+/* menu button (select trigger): 8 px corners like an M3 chip, outline-variant border */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="select-trigger"] { border-radius: 8px; border-color: var(--border); box-shadow: none; background: transparent; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="select-trigger"]:hover { background: var(--md-state); }
+
+/* menus: surface-container, extra-small corners, elevation 2, 8 px vertical padding */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="select-content"], [data-slot="dropdown-menu-content"]) {
+  border-radius: 4px; border: 0; background: var(--popover); box-shadow: var(--md-elev-2); padding-block: 8px;
+}
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-radio-item"]) {
+  height: auto; min-height: 40px; border-radius: 0; padding-left: 12px;
+}
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) { background: var(--md-state); color: var(--foreground); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="select-item"], [data-slot="dropdown-menu-radio-item"])[data-state="checked"] { background: var(--secondary); color: var(--secondary-foreground); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="popover-content"] { border-radius: 12px; border: 0; background: var(--popover); box-shadow: var(--md-elev-2); }
+
+/* fields: M3 outlined text field (extra-small corners, outline border, 2 px primary when focused) */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="input"], [data-slot="textarea"]) { border-radius: 4px; border-color: var(--input); box-shadow: none; background: transparent; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] :is([data-slot="input"], [data-slot="textarea"]):focus { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+
+/* radio and checkbox: 2 px on-surface-variant outline, primary when selected */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="radio-group-item"] { border: 2px solid var(--muted-foreground); box-shadow: none; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="radio-group-item"][data-state="checked"] { border-color: var(--primary); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="checkbox"] { border: 2px solid var(--muted-foreground); border-radius: 2px; box-shadow: none; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="checkbox"][data-state="checked"] { border-color: var(--primary); background: var(--primary); color: #ffffff; }
+
+/* progress: M3 linear progress, secondary-container track */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="progress"] { background: var(--secondary); }
+
+/* Material Symbols drawn by ds/icons.tsx sit on the text's baseline like Lucide does */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] .v6-sym { overflow: visible; }
+
+/* segmented control (toggle group): the M3 segmented button, outlined pill segments, the chosen one
+   on secondary-container */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="toggle-group"] { background: transparent; padding: 0; border-radius: 9999px; border: 1px solid var(--input); overflow: hidden; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="toggle-group-item"] { height: 40px; padding-inline: 12px; border-radius: 0; border: 0; color: var(--foreground); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="toggle-group-item"] + [data-slot="toggle-group-item"] { border-left: 1px solid var(--input); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="toggle-group-item"]:hover { background: var(--md-state); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="toggle-group-item"][data-state="on"] { background: var(--secondary); color: var(--secondary-foreground); box-shadow: none; }

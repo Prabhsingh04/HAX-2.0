@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
 import { DecisionList, DecisionRow, PlanSteps, Question } from "./DeferredDetail";
 import { answered, ASSUMED, GROUPS, KEY, OTHER_DECISIONS, PROMPT, QUESTION, REFUND_YOURS, RETRY_DECIDED, RETRY_DEFERRED, STEPS, type Decision, type OpenDecision, type Step, type StepStatus } from "./model";
@@ -86,7 +87,7 @@ export function DeferredDetailPreview({ name }: { name: string }) {
             <p className="text-sm leading-5">
               {phase === "plan" ? "Here's the plan. I've decided one thing, I'm leaving one until the load test measures the gateway, and one is your call." : "Working through the plan you approved."}
             </p>
-            <section aria-label="Plan: retry payment captures" className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs">
+            <Card asChild className="gap-3 px-4"><section aria-label="Plan: retry payment captures">
               <p className="text-sm font-semibold leading-5">Plan: retry payment captures</p>
               <PlanSteps steps={stepsFor(phase, choice)} />
               <div className="border-t pt-1">
@@ -99,7 +100,7 @@ export function DeferredDetailPreview({ name }: { name: string }) {
                   <Button type="button" size="sm" onClick={() => { setPhase("working"); setAnnounce("Plan approved. Load testing the gateway."); focusAfter(); }}>Approve plan</Button>
                 </div>
               )}
-            </section>
+            </section></Card>
           </AgentTurn>
           {phase !== "plan" && (
             <div ref={after} tabIndex={-1} className="flex flex-col gap-4 outline-none">
@@ -129,7 +130,7 @@ export function DeferredDetailPreview({ name }: { name: string }) {
           )}
         </>
       ) : (
-        <section aria-labelledby="dd-h" className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
+        <Card asChild className="gap-0 py-0"><section aria-labelledby="dd-h">
           <div className="border-b px-4 py-3">
             <p id="dd-h" className="text-sm font-semibold leading-5">Open decisions</p>
             <p className="text-xs leading-4 text-muted-foreground">Across 4 sessions, grouped by what each waits on</p>
@@ -166,7 +167,7 @@ export function DeferredDetailPreview({ name }: { name: string }) {
               );
             })}
           </div>
-        </section>
+        </section></Card>
       )}
     </LiveStage>
   );

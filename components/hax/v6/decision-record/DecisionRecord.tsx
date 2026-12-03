@@ -1,154 +1,184 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Download, Lock } from "@/components/hax/v6/ds/icons";
+import { useId, useState, type ReactNode, type Ref } from "react";
+import { ChevronDown, CircleCheck, CircleX, Clock, Hand, Lock, PencilLine, Settings, ShieldCheck, type LucideIcon } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import type { Decider, Decision } from "./model";
 
-// Decision Record (shadcn/ui): why an agent chose an action, kept with the action. While a change
-// is proposed the record shows the action, the agent's reason, its alternatives and the policy
-// version; the operator commits it, adds context, or declines with a reason, and both reasons are
-// kept. Once committed the record is sealed: read-only, with the reason one click away, and the
-// ledger of sealed records can be exported.
-// Layout and copy follow the draft (public/hax/v6/patterns/authored/decision-record/0-*): the
-// ledger's cards (title and reference, outcome, agent reason, operator context or reason, "Why the
-// agent chose this" with its alternatives, policy and seal date), "Sealed. Read only." and the
-// "Export audit packet" footer. The draft's open state is only an opening ("X is now binding", commit /
-// add context / decline), so the proposed card follows the pattern's steps.
+// Decision Record (shadcn/ui): a decision kept with the action it allowed or stopped. Agent tools
+// ask before an action (Claude Code's permission dialog, ChatGPT agent's confirmation, Codex's
+// approval, or Codex's reviewer agent that "returns a rationale"), but the why ends up scattered: a
+// rule in a settings file, a line in a transcript, a denial in a picker. Here one record holds it:
+// what was proposed and why it needed a decision, who decided (a person, a standing rule or a
+// reviewer agent) and their reason, the agent's reason, what else it considered and what it rests
+// on. Once made, the record is sealed; a correction is added under it with who and when, never
+// edited in. Research and spec on the HAX Components board (3 Dec).
 
-export type DecisionOutcome = "proposed" | "agent" | "context" | "declined";
-export type DecisionEntry = {
-  id: string;
-  title: string;
-  reference: string;
-  outcome: DecisionOutcome;
-  agentReason: string;
-  /** The operator's own words, when they added context or declined. */
-  operatorReason?: string;
-  alternatives: { title: string; why: string }[];
-  policy: string;
-  /** When it was sealed, e.g. "Sealed 8 days ago". */
-  sealed?: string;
-};
-export type DecisionPhase = "proposed" | "context" | "declining" | "sealed";
+const DECIDER_ICON: Record<Decider, LucideIcon> = { person: Hand, rule: Settings, reviewer: ShieldCheck };
 
-const OUTCOME: Record<DecisionOutcome, string> = { proposed: "Awaiting approval", agent: "Agent decision", context: "Operator added context", declined: "Operator declined" };
+export function VerdictBadge({ d }: { d: Decision }) {
+  if (d.verdict === "waiting") return <Badge variant="warning"><Clock aria-hidden />Waiting for {d.decidedBy.split(" ")[0]}</Badge>;
+  if (d.verdict === "approved") return <Badge variant="success"><CircleCheck aria-hidden />Approved</Badge>;
+  return <Badge variant="destructive"><CircleX aria-hidden />Declined</Badge>;
+}
+
 const label = "text-xs font-medium leading-4 text-muted-foreground";
 
-export type DecisionRecordProps = {
-  entry: DecisionEntry;
-  phase: DecisionPhase;
-  onPhaseChange: (phase: DecisionPhase) => void;
-  /** Called with the operator's note when committing; empty when no context was added. */
-  onCommit: (note: string) => void;
-  onDecline: (reason: string) => void;
-  /** Whether the alternatives are shown. */
-  expanded: boolean;
-  onExpandedChange: (expanded: boolean) => void;
-  className?: string;
-};
-
-export function DecisionRecord({ entry, phase, onPhaseChange, onCommit, onDecline, expanded, onExpandedChange, className }: DecisionRecordProps) {
-  const ids = { title: useId(), panel: useId(), note: useId() };
-  const [note, setNote] = useState("");
-  const contextBtn = useRef<HTMLButtonElement>(null);
-  const declineBtn = useRef<HTMLButtonElement>(null);
-  const closing = useRef<"context" | "decline" | null>(null);
-
-  // the note opens empty; focus goes back to the button that opened it
-  useEffect(() => {
-    if (phase === "proposed") {
-      setNote("");
-      if (closing.current === "context") contextBtn.current?.focus();
-      if (closing.current === "decline") declineBtn.current?.focus();
-      closing.current = null;
-    }
-  }, [phase]);
-  const cancel = (from: "context" | "decline") => { closing.current = from; onPhaseChange("proposed"); };
-
-  const sealed = phase === "sealed";
-  const humanLabel = entry.outcome === "declined" ? "Reason for declining" : "Operator context";
-
+function Field({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <article data-pattern="decision-record" aria-labelledby={ids.title} className={cn("flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs", className)}>
-      <header className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h4 id={ids.title} className="text-sm font-semibold leading-5">{entry.title}</h4>
-          <span className="text-xs leading-4 text-muted-foreground">{entry.reference}</span>
-        </div>
-        <Badge variant="outline" className={cn(entry.outcome === "declined" && "text-destructive")}>{OUTCOME[entry.outcome]}</Badge>
-      </header>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0.5"><span className={label}>Agent reason</span><p className="text-sm leading-5">{entry.agentReason}</p></div>
-        {entry.operatorReason && <div className="flex flex-col gap-0.5"><span className={label}>{humanLabel}</span><p className="text-sm leading-5">{entry.operatorReason}</p></div>}
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <button type="button" aria-expanded={expanded} aria-controls={ids.panel} onClick={() => onExpandedChange(!expanded)} className="flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium leading-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          <ChevronDown aria-hidden className={cn("size-4 text-muted-foreground transition-transform", !expanded && "-rotate-90")} />
-          Why the agent chose this
-          <span className="text-xs font-normal text-muted-foreground">{entry.alternatives.length} alternatives</span>
-        </button>
-        <ul id={ids.panel} hidden={!expanded} className="flex flex-col gap-1.5 border-l pl-3">
-          {entry.alternatives.map((a) => (
-            <li key={a.title} className="flex flex-col gap-0.5"><span className="text-sm leading-5">{a.title}</span><span className="text-xs leading-4 text-muted-foreground">Not chosen: {a.why}</span></li>
-          ))}
-        </ul>
-      </div>
-
-      {!sealed && (
-        <>
-          <div role="group" aria-label="Operator response" className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" disabled={phase !== "proposed"} onClick={() => onCommit("")}>Commit</Button>
-            <Button ref={contextBtn} type="button" size="sm" variant="outline" aria-expanded={phase === "context"} onClick={() => (phase === "context" ? cancel("context") : onPhaseChange("context"))}>Add context</Button>
-            <Button ref={declineBtn} type="button" size="sm" variant="outline" className="text-destructive hover:text-destructive" aria-expanded={phase === "declining"} onClick={() => (phase === "declining" ? cancel("decline") : onPhaseChange("declining"))}>Decline</Button>
-          </div>
-          {phase !== "proposed" && (
-            <div className="flex flex-col gap-2">
-              <label htmlFor={ids.note} className={label}>{phase === "context" ? "What should the record say?" : "Why are you declining?"}</label>
-              <Textarea id={ids.note} value={note} onChange={(e) => setNote(e.target.value)} placeholder={phase === "context" ? "The vendor engineer is on site today only." : "Scaling would hide the problem rather than fix it."} />
-              <div className="flex justify-end gap-2">
-                <Button type="button" size="sm" variant="ghost" onClick={() => cancel(phase === "context" ? "context" : "decline")}>Cancel</Button>
-                {phase === "context"
-                  ? <Button type="button" size="sm" variant="outline" disabled={!note.trim()} onClick={() => onCommit(note.trim())}>Commit with context</Button>
-                  : <Button type="button" size="sm" variant="outline" className="text-destructive hover:text-destructive" disabled={!note.trim()} onClick={() => onDecline(note.trim())}>Decline with reason</Button>}
-              </div>
-            </div>
-          )}
-        </>
-      )}
-
-      <footer className="flex items-center justify-between gap-3 border-t pt-3 text-xs leading-4 text-muted-foreground">
-        <span>{entry.policy}</span>
-        <span>{entry.sealed ?? "Not sealed yet"}</span>
-      </footer>
-    </article>
+    <div className="flex flex-col gap-1">
+      <p className={label}>{title}</p>
+      <div className="text-sm leading-5">{children}</div>
+    </div>
   );
 }
 
-export type DecisionLedgerProps = {
-  entries: DecisionEntry[];
-  expanded: string[];
-  onExpandedChange: (id: string, expanded: boolean) => void;
-  exported: boolean;
-  onExport: () => void;
+// what the agent says about the action: shared by the request and the sealed record
+function AgentSide({ d }: { d: Decision }) {
+  return (
+    <>
+      <Field title={`${d.proposedBy}'s reason`}>{d.agentReason}</Field>
+      <Field title="Also considered">
+        <ul className="flex flex-col gap-1">
+          {d.considered.map((c) => <li key={c.option}><span className="font-medium">{c.option}.</span> <span className="text-muted-foreground">{c.why}</span></li>)}
+        </ul>
+      </Field>
+      <Field title="Rests on">
+        <ul className="flex flex-col gap-1">
+          {d.restsOn.map((r) => <li key={r.label}><span className="font-medium">{r.label}:</span> <span className="text-muted-foreground">{r.detail}</span></li>)}
+        </ul>
+      </Field>
+    </>
+  );
+}
+
+export type RequestProps = {
+  d: Decision;
+  onApprove: (note: string) => void;
+  onDecline: (reason: string) => void;
+  headingRef?: Ref<HTMLDivElement>;
+};
+
+// the decision as it is asked: the action, why it needs a person, the agent's case, and a reason box
+export function DecisionRequest({ d, onApprove, onDecline, headingRef }: RequestProps) {
+  const id = useId();
+  const [note, setNote] = useState("");
+  const [tried, setTried] = useState(false);
+  const decline = () => { if (!note.trim()) { setTried(true); document.getElementById(`${id}-n`)?.focus(); return; } onDecline(note.trim()); };
+  return (
+    <Card asChild><section data-pattern="decision-record" aria-labelledby={`${id}-t`}>
+      <CardHeader>
+        <div className="mb-1 flex flex-wrap items-center gap-2"><VerdictBadge d={d} /><span className="text-xs leading-4 text-muted-foreground">{d.id}</span></div>
+        <CardTitle id={`${id}-t`} ref={headingRef} tabIndex={-1} className="outline-none">{d.action}</CardTitle>
+        <CardDescription>{d.subject} · {d.gate}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <AgentSide d={d} />
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-n`} className={label}>Your reason <span className="font-normal">(kept with the decision; needed to decline)</span></label>
+          <Textarea id={`${id}-n`} value={note} onChange={(e) => { setNote(e.target.value); setTried(false); }} rows={2} aria-invalid={tried || undefined} aria-describedby={tried ? `${id}-e` : undefined} className="min-h-0 text-sm" placeholder="Optional to approve" />
+          {tried && <p id={`${id}-e`} className="text-xs leading-4 text-destructive">Say why you&apos;re declining. The agent passes it on, and the record keeps it.</p>}
+        </div>
+      </CardContent>
+      <CardFooter className="flex-wrap justify-between">
+        <p className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground"><Lock aria-hidden className="size-3.5" />Sealed once you decide</p>
+        <div className="flex gap-2">
+          <Button type="button" size="sm" variant="outline" data-action="decline" onClick={decline}>Decline</Button>
+          <Button type="button" size="sm" data-action="approve" onClick={() => onApprove(note.trim())}>Approve refund</Button>
+        </div>
+      </CardFooter>
+    </section></Card>
+  );
+}
+
+export type RecordProps = {
+  d: Decision;
+  /** Add a correction under the sealed record. */
+  onCorrect?: (text: string) => void;
+  correctionRef?: Ref<HTMLLIElement>;
+  headingRef?: Ref<HTMLHeadingElement>;
   className?: string;
 };
 
-/** The sealed records, read-only, with the audit export. */
-export function DecisionLedger({ entries, expanded, onExpandedChange, exported, onExport, className }: DecisionLedgerProps) {
+// the sealed record: read-only, with corrections added under it
+export function SealedRecord({ d, onCorrect, correctionRef, headingRef, className }: RecordProps) {
+  const id = useId();
+  const [writing, setWriting] = useState(false);
+  const [text, setText] = useState("");
+  const I = DECIDER_ICON[d.decider];
+  const by = d.decider === "rule" ? `the rule “${d.decidedBy}”` : d.decidedBy;
+  const reason = d.deciderReason ?? (d.decider === "rule" ? "The rule allows it; no reason beyond the rule." : "Approved without a note.");
   return (
-    <div data-pattern="decision-record" className={cn("flex flex-col gap-3", className)}>
-      <p className="flex items-center gap-1.5 text-xs font-medium leading-4 text-muted-foreground"><Lock aria-hidden className="size-3.5" />Sealed. Read only.</p>
-      {entries.map((e) => (
-        <DecisionRecord key={e.id} entry={e} phase="sealed" onPhaseChange={() => {}} onCommit={() => {}} onDecline={() => {}} expanded={expanded.includes(e.id)} onExpandedChange={(x) => onExpandedChange(e.id, x)} />
-      ))}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button type="button" size="sm" variant="outline" onClick={onExport}><Download aria-hidden />Export audit packet</Button>
-        <p role="status" aria-live="polite" className="text-xs leading-4 text-muted-foreground">{exported ? `Exported ${entries.length} sealed records as an audit packet.` : "Export reads these records and never asks for a reason after the fact."}</p>
+    <section data-pattern="decision-record" aria-labelledby={`${id}-t`} className={cn("flex flex-col gap-3", className)}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h4 id={`${id}-t`} ref={headingRef} tabIndex={-1} className="text-sm font-semibold leading-5 outline-none">{d.action}</h4>
+          <p className="text-xs leading-4 text-muted-foreground">{d.subject} · {d.id}</p>
+        </div>
+        <span className="flex items-center gap-2"><Lock aria-label="Sealed" className="size-3.5 text-muted-foreground" /><VerdictBadge d={d} /></span>
       </div>
+
+      <Item variant="muted" size="sm" className="flex-nowrap items-start gap-2.5 px-3">
+        <ItemMedia className="mt-0.5"><I aria-hidden className="text-muted-foreground" /></ItemMedia>
+        <ItemContent className="gap-0.5">
+          <ItemTitle className="w-auto">{d.verdict === "declined" ? "Declined" : "Approved"} by {by} at {d.decidedAt}</ItemTitle>
+          {d.deciderNote && <ItemDescription className="text-xs leading-4">{d.deciderNote}</ItemDescription>}
+          <p className="text-sm leading-5">{d.deciderReason ? <>&ldquo;{reason}&rdquo;</> : <span className="text-muted-foreground">{reason}</span>}</p>
+        </ItemContent>
+      </Item>
+
+      <Field title="Why it needed a decision">{d.gate}. Proposed by the {d.proposedBy.toLowerCase()} at {d.proposedAt}.</Field>
+      <AgentSide d={d} />
+      {d.result && <Field title="What happened">{d.result}</Field>}
+
+      <div className="flex flex-col gap-2 border-t pt-3">
+        <p className={label}>Corrections</p>
+        {d.corrections.length ? (
+          <ol className="flex flex-col gap-2">
+            {d.corrections.map((c, i) => (
+              <li key={i} ref={i === d.corrections.length - 1 ? correctionRef : undefined} tabIndex={-1} className="flex items-start gap-2 text-sm leading-5 outline-none">
+                <PencilLine aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <span className="flex min-w-0 flex-col"><span className="text-xs leading-4 text-muted-foreground">{c.by} · {c.at}</span>{c.text}</span>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="text-sm leading-5 text-muted-foreground">None. The record above can&apos;t be edited; a correction is added here.</p>}
+        {onCorrect && (writing ? (
+          <div className="flex flex-col gap-2">
+            <label htmlFor={`${id}-c`} className="sr-only">Correction</label>
+            <Textarea id={`${id}-c`} autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { setText(""); setWriting(false); } }} rows={2} className="min-h-0 text-sm" placeholder="What the record should also say" />
+            <div className="flex gap-2">
+              <Button type="button" size="sm" data-action="add-correction" disabled={!text.trim()} onClick={() => { onCorrect(text.trim()); setText(""); setWriting(false); }}>Add correction</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => { setText(""); setWriting(false); }}>Cancel</Button>
+            </div>
+          </div>
+        ) : (
+          <Button type="button" size="sm" variant="outline" data-action="correct" onClick={() => setWriting(true)} className="self-start"><PencilLine aria-hidden />Add a correction</Button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// in the chat, once decided: one line under the agent's reply that opens to the sealed record
+export function RecordLine({ d, open, onOpenChange, buttonRef, children }: { d: Decision; open: boolean; onOpenChange: (o: boolean) => void; buttonRef?: Ref<HTMLButtonElement>; children?: ReactNode }) {
+  const id = useId();
+  const who = d.decider === "person" ? "you" : d.decidedBy;
+  const n = d.corrections.length;
+  return (
+    <div className="flex flex-col gap-2">
+      <Button ref={buttonRef} type="button" variant="ghost" size="sm" aria-expanded={open} aria-controls={id} data-action="record" onClick={() => onOpenChange(!open)}
+        className="-mx-2 h-auto min-h-7 max-w-full justify-start whitespace-normal py-1 text-left font-normal text-muted-foreground">
+        <Lock aria-hidden />
+        <span className="min-w-0"><span className="text-foreground">Decision recorded</span> · {d.verdict === "approved" ? "Approved" : "Declined"} by {who} at {d.decidedAt}{n ? ` · ${n} ${n === 1 ? "correction" : "corrections"}` : ""}</span>
+        <ChevronDown aria-hidden className={cn("motion-safe:transition-transform", open && "rotate-180")} />
+      </Button>
+      {/* the wrapper carries `hidden` and no display class, so nothing overrides it */}
+      <div id={id} hidden={!open}>{open && <Card size="sm" className="px-3">{children}</Card>}</div>
     </div>
   );
 }

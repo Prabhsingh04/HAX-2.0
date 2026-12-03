@@ -1,163 +1,151 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
-import { Check } from "@/components/hax/v6/ds/icons";
+import { useId, useRef, useState, type Ref } from "react";
+import { Brain, PencilLine, Sparkle, TriangleAlert } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Toggle } from "@/components/ui/toggle";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { KIND_LABEL, PROPOSALS, SCOPE_LABEL, SCOPE_WHO, type Kind, type Memory, type Proposal, type Scope } from "./model";
 
-// Memory Commitment Review (shadcn/ui): at the end of a session the agent lists what it learned and
-// asks before any of it becomes long-term memory. Each belief shows its confidence, the passage it
-// came from and where it was seen, with a scope (Personal, Project, Team) and how long to keep it
-// (Permanent, Expires 30d, Session). The person commits, edits, sets an expiry, keeps it private
-// or rejects each one, can take a choice back, and seals the reviewed ones with one button.
-// Layout and copy follow the draft (public/hax/v6/patterns/authored/memory-commitment-review/0-*):
-// the digest header and its three stages, the four beliefs, and the footer with the four counts.
+// Memory Commitment Review (shadcn/ui): before anything from a session becomes long-term memory, the
+// agent lists what it would remember and the person decides. ChatGPT may save a memory without
+// asking and says "Memory updated"; Claude Code writes auto-memory notes for itself; Codex summarises
+// sessions into memories in the background; Claude lets you edit memory in Settings afterwards. Each
+// saves first. Here each proposed memory shows where it was learned and when, who would see it (just
+// you, the project or the team), and the memory it replaces or what the agent believed earlier in
+// the session. The agent says when it would leave something out. The person keeps, edits, rescopes
+// or drops each one, and nothing is kept until they save. Saved memories can be forgotten later.
+// Research and spec on the HAX Components board (3 Dec).
 
-export type BeliefScope = "personal" | "project" | "team";
-export type BeliefKeep = "permanent" | "expires" | "session";
-export type BeliefStatus = "pending" | "committed" | "rejected";
-export type Belief = {
-  id: string;
-  text: string;
-  confidence: "High" | "Medium";
-  quote: string;
-  /** Where it was seen, shown in bold. */
-  observedIn: string;
-  details: string[];
-  scope: BeliefScope;
-  keep: BeliefKeep;
-  conflict?: boolean;
-  status: BeliefStatus;
-};
+export type Choice = { keep: boolean; scope: Scope; text: string };
+export type Choices = Record<string, Choice>;
+export const initialChoices = (): Choices => Object.fromEntries(PROPOSALS.map((p) => [p.id, { keep: p.keep, scope: p.scope, text: p.text }]));
 
-const SCOPES: { id: BeliefScope; label: string }[] = [{ id: "personal", label: "Personal" }, { id: "project", label: "Project" }, { id: "team", label: "Team" }];
-const KEEPS: { id: BeliefKeep; label: string }[] = [{ id: "permanent", label: "Permanent" }, { id: "expires", label: "Expires 30d" }, { id: "session", label: "Session" }];
-const STAGES = ["Agent saw it", "Proposed to you", "System believes it"];
+const KIND_TONE: Record<Kind, "secondary" | "warning" | "outline"> = { new: "secondary", replaces: "warning", changed: "warning", "leave-out": "outline" };
 const label = "text-xs font-medium leading-4 text-muted-foreground";
 
-export type MemoryCommitmentReviewProps = {
-  beliefs: Belief[];
-  onChange: (id: string, patch: Partial<Belief>) => void;
-  sealed: boolean;
-  onSeal: () => void;
-  /** An extra line under the intro, e.g. where the review writes to. */
-  note?: string;
-  className?: string;
+function ProposalRow({ p, c, onChange }: { p: Proposal; c: Choice; onChange: (c: Choice) => void }) {
+  const id = useId();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(c.text);
+  const editBtn = useRef<HTMLButtonElement>(null);
+  // closing the editor puts focus back on its Edit button
+  const close = () => { setEditing(false); window.setTimeout(() => editBtn.current?.focus(), 0); };
+  const done = () => { if (draft.trim()) onChange({ ...c, text: draft.trim() }); close(); };
+  return (
+    <Card asChild size="sm" className={cn("gap-2.5 px-3", !c.keep && "bg-muted/40")}>
+      <li data-proposal={p.id} aria-labelledby={`${id}-t`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={KIND_TONE[p.kind]}>{p.kind === "leave-out" ? <TriangleAlert aria-hidden /> : p.kind === "new" ? <Sparkle aria-hidden /> : <PencilLine aria-hidden />}{KIND_LABEL[p.kind]}</Badge>
+          <span className="text-xs leading-4 text-muted-foreground">{p.source} · {p.at}</span>
+        </div>
+
+        {editing ? (
+          <div className="flex flex-col gap-2">
+            <label htmlFor={`${id}-e`} className="sr-only">Memory</label>
+            <Input id={`${id}-e`} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); done(); } if (e.key === "Escape") { setDraft(c.text); close(); } }} className="h-8 text-sm" />
+            <div className="flex gap-2">
+              <Button type="button" size="sm" onClick={done}>Done</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => { setDraft(c.text); close(); }}>Cancel</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-start justify-between gap-2">
+            <p id={`${id}-t`} className={cn("text-sm font-medium leading-5", !c.keep && "text-muted-foreground")}>{c.text}{c.text !== p.text && <span className="font-normal text-muted-foreground"> (edited)</span>}</p>
+            <Button ref={editBtn} type="button" size="icon-sm" variant="ghost" aria-label={`Edit: ${c.text}`} data-edit={p.id} onClick={() => { setDraft(c.text); setEditing(true); }} className="-mr-1 -mt-0.5 shrink-0 text-muted-foreground"><PencilLine aria-hidden /></Button>
+          </div>
+        )}
+
+        {p.kind === "replaces" && p.before && <p className="text-xs leading-4 text-muted-foreground">Replaces the memory: <del>{p.before}</del></p>}
+        {p.kind === "changed" && p.before && <p className="text-xs leading-4 text-muted-foreground">Earlier today I assumed: <del>{p.before}</del> {p.because}.</p>}
+        {p.why && <p className="text-xs leading-4 text-muted-foreground">{p.why}</p>}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-2.5">
+          <label htmlFor={`${id}-k`} className="flex items-center gap-2 text-sm leading-5">
+            <Switch id={`${id}-k`} checked={c.keep} data-keep={p.id} onCheckedChange={(keep) => onChange({ ...c, keep })} />Remember
+          </label>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <Select value={c.scope} onValueChange={(v) => onChange({ ...c, scope: v as Scope })} disabled={!c.keep}>
+              <SelectTrigger size="sm" aria-label={`Who sees it: ${c.text}`} className="w-[9rem]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(Object.keys(SCOPE_LABEL) as Scope[]).map((s) => <SelectItem key={s} value={s}>{SCOPE_LABEL[s]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <span className="text-xs leading-4 text-muted-foreground">{c.keep ? SCOPE_WHO[c.scope] : "Not kept after this session"}</span>
+          </div>
+        </div>
+      </li>
+    </Card>
+  );
+}
+
+export type ReviewProps = {
+  choices: Choices;
+  onChange: (id: string, c: Choice) => void;
+  onSave: () => void;
+  onSkip: () => void;
+  session: string;
+  headingRef?: Ref<HTMLDivElement>;
 };
 
-export function MemoryCommitmentReview({ beliefs, onChange, sealed, onSeal, note, className }: MemoryCommitmentReviewProps) {
-  const uid = useId();
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
-  const editBtns = useRef<Record<string, HTMLButtonElement | null>>({});
-  const returnTo = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!editing && returnTo.current) { editBtns.current[returnTo.current]?.focus(); returnTo.current = null; }
-  }, [editing]);
-  const finishEdit = (id: string, save: boolean) => { returnTo.current = id; if (save && draft.trim()) onChange(id, { text: draft.trim() }); setEditing(null); };
-
-  const n = (f: (b: Belief) => boolean) => beliefs.filter(f).length;
-  const committed = n((b) => b.status === "committed" && b.keep !== "expires");
-  const expiring = n((b) => b.status === "committed" && b.keep === "expires");
-  const rejected = n((b) => b.status === "rejected");
-  const pending = n((b) => b.status === "pending");
-  const stage = sealed ? 2 : 1;
-
+// the review: every proposed memory, and nothing kept until Save
+export function MemoryReview({ choices, onChange, onSave, onSkip, session, headingRef }: ReviewProps) {
+  const id = useId();
+  const n = PROPOSALS.filter((p) => choices[p.id].keep).length;
   return (
-    <section data-pattern="memory-commitment-review" aria-labelledby={`${uid}-title`} className={cn("flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs sm:p-5", className)}>
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h3 id={`${uid}-title`} className="text-base font-semibold leading-6">Memory Commitment Review</h3>
-          <span className="text-xs leading-4 text-muted-foreground">Agent · session digest</span>
-        </div>
-        <p className="text-sm leading-5">The agent observed <strong className="font-semibold">{beliefs.length} things</strong> worth remembering this week. Nothing is stored until you commit it.</p>
-        {note && <p className="text-xs leading-4 text-muted-foreground">{note}</p>}
-        <ol aria-label="Where each belief stands" className="flex flex-wrap gap-x-4 gap-y-1">
-          {STAGES.map((s, i) => (
-            <li key={s} aria-current={i === stage ? "step" : undefined} className={cn("text-xs leading-4", i === stage ? "font-medium text-foreground" : "text-muted-foreground")}>{s}</li>
-          ))}
+    <Card asChild><section data-pattern="memory-commitment-review" aria-labelledby={`${id}-t`}>
+      <CardHeader>
+        <CardTitle id={`${id}-t`} ref={headingRef} tabIndex={-1} className="flex items-center gap-2 outline-none"><Brain aria-hidden className="size-4 text-muted-foreground" />Remember from this session?</CardTitle>
+        <CardDescription>{session} · nothing is kept until you save</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ol aria-label="Proposed memories" className="flex flex-col gap-2">
+          {PROPOSALS.map((p) => <ProposalRow key={p.id} p={p} c={choices[p.id]} onChange={(c) => onChange(p.id, c)} />)}
         </ol>
-      </header>
+      </CardContent>
+      <CardFooter className="flex-wrap justify-between">
+        <p className="text-xs leading-4 text-muted-foreground">{n} of {PROPOSALS.length} to remember</p>
+        <div className="flex gap-2">
+          <Button type="button" size="sm" variant="ghost" data-action="skip" onClick={onSkip}>Save nothing</Button>
+          <Button type="button" size="sm" data-action="save" disabled={n === 0} onClick={onSave}>Save {n} {n === 1 ? "memory" : "memories"}</Button>
+        </div>
+      </CardFooter>
+    </section></Card>
+  );
+}
 
-      <ul className="flex flex-col gap-3">
-        {beliefs.map((b) => {
-          const locked = sealed || b.status === "rejected";
-          const decided = b.status !== "pending";
-          return (
-            <li key={b.id}>
-              <article aria-label={b.text} className={cn("flex flex-col gap-3 rounded-lg border p-3", b.status === "rejected" && "opacity-70")}>
-                <div className="flex flex-col gap-1">
-                  {editing === b.id ? (
-                    <div className="flex flex-col gap-2">
-                      <Input aria-label="Edit the belief" value={draft} onChange={(e) => setDraft(e.target.value)} />
-                      <div className="flex justify-end gap-2">
-                        <Button type="button" size="sm" variant="ghost" onClick={() => finishEdit(b.id, false)}>Cancel</Button>
-                        <Button type="button" size="sm" variant="outline" disabled={!draft.trim()} onClick={() => finishEdit(b.id, true)}>Save</Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className={cn("text-sm font-medium leading-5", b.status === "rejected" && "line-through")}>{b.text}</p>
-                  )}
-                  <span className="flex flex-wrap items-center gap-1.5 text-xs leading-4 text-muted-foreground">
-                    {b.confidence} confidence
-                    {b.conflict && <Badge variant="outline" className="text-warning">Possible conflict</Badge>}
-                  </span>
-                </div>
-                <blockquote className="border-l pl-3 text-sm leading-5 text-muted-foreground">{b.quote}</blockquote>
-                <p className="text-xs leading-4 text-muted-foreground">Observed in <strong className="font-medium text-foreground">{b.observedIn}</strong>{b.details.map((d) => ` · ${d}`)}</p>
-
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
-                  <div role="group" aria-label={`Scope for: ${b.text}`} className="flex flex-col gap-1">
-                    <span className={label}>Scope</span>
-                    <div className="flex gap-1">
-                      {SCOPES.map((s) => <Toggle key={s.id} variant="outline" size="sm" className="px-2.5 text-xs" disabled={locked} pressed={b.scope === s.id} onPressedChange={(on) => { if (on) onChange(b.id, { scope: s.id }); }}>{s.label}</Toggle>)}
-                    </div>
-                  </div>
-                  <div role="group" aria-label={`Keep for: ${b.text}`} className="flex flex-col gap-1">
-                    <span className={label}>Keep</span>
-                    <div className="flex gap-1">
-                      {KEEPS.map((k) => <Toggle key={k.id} variant="outline" size="sm" className="px-2.5 text-xs" disabled={locked} pressed={b.keep === k.id} onPressedChange={(on) => { if (on) onChange(b.id, { keep: k.id }); }}>{k.label}</Toggle>)}
-                    </div>
-                  </div>
-                </div>
-
-                {decided ? (
-                  <div className="flex items-center justify-between gap-2">
-                    <span role="status" className={cn("flex items-center gap-1.5 text-xs leading-4", b.status === "committed" ? "text-success" : "text-muted-foreground")}>
-                      {b.status === "committed" && <Check aria-hidden className="size-3.5" />}
-                      {b.status === "committed" ? (sealed ? "Sealed in long-term memory" : b.keep === "expires" ? "Committed, expires in 30 days" : "Committed to memory") : "Rejected. It will not be stored."}
-                    </span>
-                    {!sealed && <Button type="button" size="sm" variant="ghost" onClick={() => onChange(b.id, { status: "pending" })}>Undo</Button>}
-                  </div>
-                ) : (
-                  <div role="group" aria-label={`Decide: ${b.text}`} className="flex flex-wrap gap-1.5">
-                    <Button type="button" size="sm" variant="outline" disabled={sealed} onClick={() => onChange(b.id, { status: "committed" })}>Commit to memory</Button>
-                    <Button ref={(el) => { editBtns.current[b.id] = el; }} type="button" size="sm" variant="ghost" disabled={sealed || !!editing} onClick={() => { setDraft(b.text); setEditing(b.id); }}>Edit</Button>
-                    <Button type="button" size="sm" variant="ghost" disabled={sealed} onClick={() => onChange(b.id, { keep: "expires" })}>Set expiry</Button>
-                    <Button type="button" size="sm" variant="ghost" disabled={sealed} onClick={() => onChange(b.id, { scope: "personal" })}>Keep private</Button>
-                    <Button type="button" size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={sealed} onClick={() => onChange(b.id, { status: "rejected" })}>Reject</Button>
-                  </div>
-                )}
-              </article>
-            </li>
-          );
-        })}
-      </ul>
-
-      <footer className="flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
-        <dl aria-live="polite" className="flex gap-5">
-          {([["Committed", committed], ["Expiring", expiring], ["Rejected", rejected], ["Pending", pending]] as const).map(([k, v]) => (
-            <div key={k} className="flex flex-col"><dd className="text-sm font-semibold leading-5">{v}</dd><dt className="text-xs leading-4 text-muted-foreground">{k}</dt></div>
-          ))}
-        </dl>
-        <Button type="button" size="sm" disabled={sealed || committed + expiring === 0} onClick={onSeal}>{sealed ? "Sealed" : "Commit all approved"}</Button>
-      </footer>
-      <p role="status" aria-live="polite" className="text-xs leading-4 text-muted-foreground empty:hidden">
-        {sealed ? `${committed + expiring} beliefs are now long-term memory. ${pending + rejected > 0 ? `${pending} left pending and ${rejected} rejected stay out.` : ""}` : ""}
-      </p>
-    </section>
+// the agent's memory, by who sees it, each with where it came from and Forget
+export function MemoryList({ memories, fresh, onForget }: { memories: Memory[]; fresh: string[]; onForget: (id: string) => void }) {
+  return (
+    <div data-pattern="memory-commitment-review" className="flex flex-col gap-4">
+      {(Object.keys(SCOPE_LABEL) as Scope[]).map((s) => {
+        const rows = memories.filter((m) => m.scope === s);
+        return (
+          <section key={s} aria-label={SCOPE_LABEL[s]} className="flex flex-col gap-1.5">
+            <h4 className={label}>{SCOPE_LABEL[s]} · {s === "you" ? "used only with you" : `${SCOPE_WHO[s]} can use these`}</h4>
+            {rows.length ? (
+              <ul className="flex flex-col gap-1.5">
+                {rows.map((m) => (
+                  <li key={m.id}>
+                    <Item variant="outline" size="sm" className="flex-nowrap items-start px-3">
+                      <ItemContent className="gap-0.5">
+                        <ItemTitle className="w-auto">{m.text}{fresh.includes(m.id) && <Badge variant="success">Saved today</Badge>}</ItemTitle>
+                        <ItemDescription className="text-xs leading-4">{m.source}{m.replaces ? ` · replaced “${m.replaces}”` : ""}</ItemDescription>
+                      </ItemContent>
+                      <ItemActions><Button type="button" size="sm" variant="ghost" data-forget={m.id} aria-label={`Forget: ${m.text}`} onClick={() => onForget(m.id)}>Forget</Button></ItemActions>
+                    </Item>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm leading-5 text-muted-foreground">Nothing here.</p>}
+          </section>
+        );
+      })}
+    </div>
   );
 }

@@ -1,118 +1,76 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
-import { Check, MessageSquare } from "@/components/hax/v6/ds/icons";
+import { useId, type ReactNode } from "react";
+import { Lock } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { AUTHORS, type Author, type Para } from "./model";
 
-// Co-editing Surface (shadcn/ui): one document that a person and several agents revise together.
-// An agent drafts it; the person edits any editable part or comments on a part; the next agent then
-// continues from the document with the person's edits and comments kept attached to it.
-// Layout and copy follow the draft (public/hax/v6/patterns/authored/co-editing-surface/0-*): the
-// document header with its status, the byline, the document with editable parts and a comment
-// button on each, the continue button with its hint, and the activity line.
+// Co-Editing Surface (shadcn/ui): one document a person and several agents write together. Agent
+// tools keep writers apart (Claude Code agent teams advise one owner per file; Codex gives each task
+// its own worktree) or let the agent rewrite the whole piece (ChatGPT canvas without a selection).
+// Here each section shows who holds it, and only its holder writes in it. The person can take over
+// an agent's section, which stops the agent there, and hand it back with their text kept: the agent
+// writes around it, never over it. An agent that wants to change a section it doesn't hold suggests
+// the change. Every paragraph keeps its author. Research and spec on the HAX Components board (3 Dec).
 
-export type CoEditSection = { id: string; label: string; text: string; editable?: boolean; addedBy?: string };
+export function AuthorMark({ by, className }: { by: Author; className?: string }) {
+  return (
+    <span title={AUTHORS[by].name} className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold leading-none", by === "you" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground", className)}>
+      <span aria-hidden>{AUTHORS[by].initials}</span><span className="sr-only">{AUTHORS[by].name}: </span>
+    </span>
+  );
+}
 
-export type CoEditingSurfaceProps = {
+export function HolderBadge({ holder, writing }: { holder: Author; writing?: boolean }) {
+  return (
+    <Badge variant={holder === "you" ? "default" : "secondary"}>
+      {writing && <Spinner aria-hidden role="presentation" />}
+      {holder === "you" ? "You" : AUTHORS[holder].name}{writing ? " · writing" : ""}
+    </Badge>
+  );
+}
+
+export type SectionProps = {
   title: string;
-  /** Under the title, e.g. "Payments API · shared document". */
-  meta: string;
-  byline: string;
-  /** The line above the document title, e.g. "INC-2231 · Payments API · Working document". */
-  reference: string;
-  documentTitle: string;
-  sections: CoEditSection[];
-  onTextChange: (id: string, text: string) => void;
-  comments: Record<string, string[]>;
-  /** The section a comment is being written on. */
-  commenting: string | null;
-  onCommentingChange: (id: string | null) => void;
-  onComment: (id: string, text: string) => void;
-  nextAgent: string;
-  canContinue: boolean;
-  continued: boolean;
-  onContinue: () => void;
-  activity: string[];
-  className?: string;
+  holder: Author;
+  writing?: boolean;
+  paras: Para[];
+  showAuthors: boolean;
+  /** "Take over" or "Hand back to …", for the section's controls. */
+  action?: ReactNode;
+  children?: ReactNode;
 };
 
-export function CoEditingSurface({ title, meta, byline, reference, documentTitle, sections, onTextChange, comments, commenting, onCommentingChange, onComment, nextAgent, canContinue, continued, onContinue, activity, className }: CoEditingSurfaceProps) {
-  const uid = useId();
-  const [draft, setDraft] = useState("");
-  const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
-  const returnTo = useRef<string | null>(null);
-
-  // the comment box opens empty; focus goes back to its button when it closes
-  useEffect(() => {
-    if (commenting) setDraft("");
-    else if (returnTo.current) { buttons.current[returnTo.current]?.focus(); returnTo.current = null; }
-  }, [commenting]);
-
-  const close = (id: string, text?: string) => {
-    returnTo.current = id;
-    if (text) onComment(id, text); else onCommentingChange(null);
-  };
-
+// one section: its holder, its paragraphs with their authors, and what the person can do there
+export function DocSection({ title, holder, writing, paras, showAuthors, action, children }: SectionProps) {
+  const id = useId();
   return (
-    <section data-pattern="co-editing-surface" aria-labelledby={`${uid}-title`} className={cn("flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs sm:p-5", className)}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h3 id={`${uid}-title`} className="text-base font-semibold leading-6">{title}</h3>
-          <p className="text-xs leading-4 text-muted-foreground">{meta}</p>
+    <section aria-labelledby={`${id}-h`} data-section={title} className="flex flex-col gap-2 border-t pt-3 first:border-t-0 first:pt-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h4 id={`${id}-h`} className="text-sm font-semibold leading-5">{title}</h4>
+          <HolderBadge holder={holder} writing={writing} />
         </div>
-        <Badge variant="outline">Current draft</Badge>
+        {action}
       </div>
-      <p className="text-xs leading-4 text-muted-foreground">{byline}</p>
-
-      <article aria-label={`Editable ${title.toLowerCase()} document`} className="flex flex-col gap-4 rounded-lg border p-3">
-        <p className="text-xs leading-4 text-muted-foreground">{reference}</p>
-        <h4 className="text-sm font-semibold leading-5">{documentTitle}</h4>
-        {sections.map((s) => (
-          <div key={s.id} className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {s.editable ? <label htmlFor={`${uid}-${s.id}`} className="text-sm font-medium leading-5">{s.label}</label> : <h5 className="text-sm font-medium leading-5">{s.label}</h5>}
-              {s.addedBy && <Badge variant="secondary">Added by {s.addedBy}</Badge>}
-            </div>
-            {s.editable ? (
-              <Textarea id={`${uid}-${s.id}`} rows={3} value={s.text} onChange={(e) => onTextChange(s.id, e.target.value)} />
-            ) : (
-              <p className="text-sm leading-5">{s.text}</p>
-            )}
-            {(comments[s.id] ?? []).map((c, i) => (
-              <p key={i} className="flex items-start gap-1.5 text-xs leading-4 text-muted-foreground"><MessageSquare aria-hidden className="mt-0.5 size-3.5 shrink-0" /><span><span className="font-medium text-foreground">You</span> · {c}</span></p>
-            ))}
-            {commenting === s.id ? (
-              <div className="flex flex-col gap-2">
-                <Input aria-label={`Comment on ${s.label}`} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a comment" />
-                <div className="flex justify-end gap-2">
-                  <Button type="button" size="sm" variant="ghost" onClick={() => close(s.id)}>Cancel</Button>
-                  <Button type="button" size="sm" variant="outline" disabled={!draft.trim()} onClick={() => close(s.id, draft.trim())}>Post comment</Button>
-                </div>
-              </div>
-            ) : (
-              <Button ref={(el) => { buttons.current[s.id] = el; }} type="button" size="sm" variant="ghost" className="self-start text-muted-foreground" aria-label={`Comment on ${s.label}`} disabled={!!commenting} onClick={() => onCommentingChange(s.id)}><MessageSquare aria-hidden />Add comment</Button>
-            )}
+      {paras.map((p) => (
+        <div key={p.id} className="flex items-start gap-2">
+          {showAuthors && <AuthorMark by={p.by} className="mt-0.5" />}
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="text-sm leading-6">{p.text}</p>
+            {p.note && <p className="text-xs leading-4 text-muted-foreground">{p.note}</p>}
+            {p.kept && <p className="flex items-center gap-1 text-xs leading-4 text-muted-foreground"><Lock aria-hidden className="size-3" />Your text. The {holder === "you" ? "agent" : AUTHORS[holder].name.toLowerCase()} writes around it, not over it.</p>}
           </div>
-        ))}
-      </article>
-
-      {continued ? (
-        <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-xs leading-4 text-success"><Check aria-hidden className="size-3.5" />{nextAgent} continued from your edits and comments. They stay attached to the document.</p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button type="button" size="sm" disabled={!canContinue} onClick={onContinue}>Ask {nextAgent} to continue</Button>
-          <span role="status" aria-live="polite" className="text-xs leading-4 text-muted-foreground">{canContinue ? "Your contribution is attached. Ready to continue." : "Edit or comment on the document to continue"}</span>
         </div>
-      )}
-
-      <ol aria-label="Activity" className="flex flex-col gap-1.5">
-        {activity.map((a, i) => (
-          <li key={a} className="flex items-center gap-2 text-xs leading-4 text-muted-foreground"><span aria-hidden className="w-3 font-medium text-foreground">{i + 1}</span>{a}</li>
-        ))}
-      </ol>
+      ))}
+      {writing && <p className="flex items-center gap-2 text-xs leading-4 text-muted-foreground"><Spinner aria-hidden role="presentation" className="size-3.5" />{AUTHORS[holder].name} is writing the rest of this section…</p>}
+      {children}
     </section>
   );
+}
+
+export function TakeOver({ agent, onClick }: { agent: Author; onClick: () => void }) {
+  return <Button type="button" size="sm" variant="ghost" data-action="take" onClick={onClick} aria-label={`Take over from the ${AUTHORS[agent].name.toLowerCase()}`}>Take over</Button>;
 }

@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Bot, CircleCheck, GitPullRequest, ShieldAlert } from "@/components/hax/v6/ds/icons";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Item, ItemActions, ItemContent } from "@/components/ui/item";
 import { Textarea } from "@/components/ui/textarea";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
 import { InlineRationale, type Feedback } from "./InlineRationale";
@@ -119,7 +122,7 @@ export function InlineRationalePreview({ name }: { name: string }) {
     );
   } else if (kind === "review") {
     body = (
-      <section aria-label={`Pull request ${PR.n}`} className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
+      <Card role="region" aria-label={`Pull request ${PR.n}`} className="gap-0 py-0">
         <div className="flex items-start gap-2 border-b px-4 py-3">
           <GitPullRequest aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
           <div className="min-w-0">
@@ -141,18 +144,18 @@ export function InlineRationalePreview({ name }: { name: string }) {
             </pre>
           </div>
           {phase === "resolved" ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2">
-              <p className="flex items-center gap-2 text-sm leading-5 text-muted-foreground"><CircleCheck aria-hidden className="size-4 shrink-0 text-success" />You resolved this finding.</p>
-              <Button type="button" size="sm" variant="ghost" data-reopen="" onClick={() => { setPhase("idle"); focusLater("[data-reply-trigger]"); setAnnounce("Finding reopened."); }}>Reopen</Button>
-            </div>
+            <Item variant="outline" size="sm" className="justify-between">
+              <ItemContent><p className="flex items-center gap-2 text-sm leading-5 text-muted-foreground"><CircleCheck aria-hidden className="size-4 shrink-0 text-success" />You resolved this finding.</p></ItemContent>
+              <ItemActions><Button type="button" size="sm" variant="ghost" data-reopen="" onClick={() => { setPhase("idle"); focusLater("[data-reply-trigger]"); setAnnounce("Finding reopened."); }}>Reopen</Button></ItemActions>
+            </Item>
           ) : (
-            <article aria-label={`Review finding on line ${FINDING.line}`} className="flex flex-col gap-2 rounded-lg border p-3">
+            <Card size="sm" role="article" aria-label={`Review finding on line ${FINDING.line}`} className="gap-2 px-3">
               <p className="flex items-center gap-2 text-xs leading-4 text-muted-foreground">
                 <Bot aria-hidden className="size-4 shrink-0" />
                 <span><span className="font-medium text-foreground">Review agent</span> · on line {FINDING.line}</span>
               </p>
               <p className="text-sm leading-5">
-                <span className="mr-1.5 inline-flex items-center gap-1 font-semibold"><span aria-hidden className="inline-block size-2 rounded-full bg-destructive" />{FINDING.severity}</span>
+                <Badge variant="destructive" className="mr-1.5 align-text-bottom">{FINDING.severity}</Badge>
                 {FINDING.text}
               </p>
               <InlineRationale reason={recorded ? FINDING_REASON : null} noneText="No reasoning was recorded for this finding." open={open} onOpenChange={setOpen} feedback={feedback} onFeedback={recorded ? onFeedback : undefined} />
@@ -170,10 +173,10 @@ export function InlineRationalePreview({ name }: { name: string }) {
                   <Button type="button" size="sm" variant="outline" onClick={() => { setPhase("resolved"); focusLater("[data-reopen]"); setAnnounce("Finding resolved."); }}>Resolve</Button>
                 </div>
               )}
-            </article>
+            </Card>
           )}
         </div>
-      </section>
+      </Card>
     );
   } else if (place === "Chat") {
     const done = allowed.includes("push");
@@ -181,7 +184,7 @@ export function InlineRationalePreview({ name }: { name: string }) {
       <>
         <UserTurn>{BLOCKED_PROMPT}</UserTurn>
         <AgentTurn>
-          <div className="flex flex-col gap-2 rounded-lg border px-3 py-2.5">
+          <Item variant="outline" size="sm" className="flex-col items-stretch">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex min-w-0 items-start gap-2 text-sm leading-5">
                 <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
@@ -190,14 +193,14 @@ export function InlineRationalePreview({ name }: { name: string }) {
               {done ? <span data-allowed="push" tabIndex={-1} className="text-xs leading-4 text-muted-foreground">by you · 10:53</span> : <Button type="button" size="sm" variant="outline" onClick={() => allow("push")}>Allow once</Button>}
             </div>
             <InlineRationale reason={recorded ? BLOCKED_REASON : null} noneText="No reason was given for this block." open={open} onOpenChange={setOpen} />
-          </div>
+          </Item>
           <p className="text-sm leading-5">{done ? BLOCKED.allowed : BLOCKED.after}</p>
         </AgentTurn>
       </>
     );
   } else {
     body = (
-      <section aria-labelledby={`${replyId}-h`} className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
+      <Card role="region" aria-labelledby={`${replyId}-h`} className="gap-0 py-0">
         <div className="border-b px-4 py-3">
           <p id={`${replyId}-h`} className="text-sm font-semibold leading-5">Recently blocked</p>
           <p className="text-xs leading-4 text-muted-foreground">Actions auto mode stopped. Allow one to let the agent retry it once.</p>
@@ -225,7 +228,7 @@ export function InlineRationalePreview({ name }: { name: string }) {
             );
           })}
         </ul>
-      </section>
+      </Card>
     );
   }
 
