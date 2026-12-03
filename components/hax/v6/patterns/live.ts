@@ -612,5 +612,45 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
     },
   },
   "authority-gradient": { kit: 0 },
-  "memory-commitment-review": { kit: 0 },
+  // Memory Commitment Review rebuilt on 3 Dec from how agent tools decide what to remember (ChatGPT
+  // saves memories without asking and says "Memory updated"; Claude keeps per-project memory you can
+  // edit in Settings; Claude Code's auto memory and Codex memories are written by the agent in the
+  // background). Here nothing from a session is kept until the person saves it, each memory with its
+  // source, who sees it, and what it replaces. components/hax/v6/memory-commitment-review.
+  "memory-commitment-review": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Settings panel", "State signal"],
+    page: {
+      summary: "Before anything from a session becomes long-term memory, shows what the agent would remember, where it learned it, who will see it and what it replaces, and keeps only what the person saves.",
+      solves: [
+        "Agents now remember across sessions, and most decide for themselves what to keep: a note that memory was updated, a file the agent writes, a summary made in the background. The person finds out afterwards, if at all. A one-off detail gets kept, a sensitive one is shared with the wrong people, and when a fact changes, the old memory and the new one can both stay.",
+        "Memory Commitment Review asks first. At the end of a session the agent lists what it would remember, each with where it learned it, who would see it, and the memory it replaces or what it believed earlier in the session. It says when it would leave something out. The person keeps, edits, rescopes or drops each one, and nothing is kept until they save. Anything saved can be forgotten later.",
+      ],
+      steps: [
+        { n: "01", title: "List what it would remember", text: "At the end of a session, the agent lists each thing it would keep, with the message or document it came from and when." },
+        { n: "02", title: "Show what it changes", text: "A memory that replaces an older one shows the old one; a belief that changed during the session shows what the agent assumed before and why it changed." },
+        { n: "03", title: "Say what to leave out", text: "The agent marks what it would not keep (one-off, sensitive or soon out of date) and why, switched off by default." },
+        { n: "04", title: "Decide each one", text: "The person keeps or drops each memory, edits its wording, and sets who sees it: just them, the project or the team." },
+        { n: "05", title: "Save, then manage", text: "Nothing is kept until the person saves. Saved memories appear by who sees them, with their source, and each can be forgotten." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person decides what the agent keeps from a session, and who it's kept for." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "A project or team memory is used by every agent in it, so the person sees that scope before saving." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A memory saved for the team reaches everyone on it; the review says who before it's saved." },
+      ],
+      spec: [{"t": "When "}, {"t": "a session ends and the agent would keep something from it", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "proposes", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person whose memory it is", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and the settings panel", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to keep, edit, rescope or drop each memory, then save", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A session ends and the agent has something it would remember", "A belief changed during the session, or a new fact replaces a saved memory", "The person saves, saves nothing, or later forgets a memory"]}, {"title": "What the agent does", "text": "It lists each memory it would keep with its source, time and scope, shows the memory it replaces or what it believed earlier, says what it would leave out and why, and keeps nothing until the person saves."}, {"title": "What the receiver can do", "text": "Keep or drop each memory, edit its wording, choose who sees it, save or save nothing, undo the save, and forget any saved memory later."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Nothing from a session becomes memory until the person saves it, and anything saved can be forgotten." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every memory keeps where it was learned and what it replaced." },
+      ],
+      related: [
+        { id: "agent-memory", name: "Agent Memory", summary: "Shows what an agent remembers and lets a person correct it." },
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
+        { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
+      ],
+    },
+  },
 };
