@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import dynamic from "next/dynamic";
 import { V3_SPECS } from "./v3specs";
 import { LIVE_PREVIEWS } from "./live";
+import { StageKitContext } from "./stageKit";
 import type { AuthoredPreview, RefPreview } from "./data";
 
 // A pattern's live preview, exactly as Srishti's draft renders it: her HTML runs in an iframe that
@@ -124,7 +125,11 @@ function AuthoredView({ id, name, p }: { id: string; name: string; p: AuthoredPr
   const details = p.details[ch];
   const key = `${kit}-${ch}-${details ? Math.min(dt, details.options.length - 1) : "x"}`;
   const src = `/hax/v6/patterns/authored/${id}/${p.states.includes(key) ? key : p.default}.html`;
-  const Live = LIVE_PREVIEWS[id]?.kit === kit ? LIVE[id] : undefined;
+  // the live component draws its own kit; a pattern marked m3 (live.ts) also draws in Material 3,
+  // with the same layout, when Material is chosen (StageKitContext, LiveStage)
+  const live = LIVE_PREVIEWS[id];
+  const material = /material/i.test(p.kits[kit] ?? "");
+  const Live = live && (live.kit === kit || (live.m3 && material)) ? LIVE[id] : undefined;
   if (Live) return (
     <div className="flex flex-col gap-[20px]">
       {p.kits.length > 1 && (
@@ -132,7 +137,7 @@ function AuthoredView({ id, name, p }: { id: string; name: string; p: AuthoredPr
           {p.kits.map((x, i) => <button key={x} type="button" role="tab" aria-selected={kit === i} className={seg} onClick={() => setKit(i)}>{x}</button>)}
         </div>
       )}
-      <Live name={name} />
+      <StageKitContext.Provider value={material ? "m3" : "shadcn"}><Live name={name} /></StageKitContext.Provider>
     </div>
   );
   return (

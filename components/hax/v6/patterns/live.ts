@@ -7,7 +7,10 @@ import type { Page } from "./data";
 // (No React here: PatternPreview, PatternPage and llms.ts read this on every page.)
 // `places` replaces the draft's "Appears in" list (the .md page and the catalog card) when the live
 // preview shows places the draft didn't.
-export type Live = { kit: number; page?: Partial<Page>; places?: string[] };
+// `m3` (3 Dec): the live component also draws in Material 3 when the page's kit switch is on
+// Material, with the same layout (LiveStage's StageKitContext, ../ds/material.css); otherwise
+// Material keeps the draft's HTML.
+export type Live = { kit: number; page?: Partial<Page>; places?: string[]; m3?: boolean };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
   // Activity Record rebuilt on 1 Dec from how Claude, Codex and ChatGPT keep the record of an agent's
@@ -16,6 +19,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // until someone reviews it. components/hax/v6/activity; the page text follows the board spec.
   "activity-record": {
     kit: 0,
+    m3: true,
     page: {
       summary: "Keeps a lasting record of an agent's work, so a person can come back to check it, follow up or undo it.",
       solves: [
@@ -82,6 +86,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // the HAX Components board): components/hax/v6/rationale. The page text follows the board's spec.
   "inline-rationale": {
     kit: 0,
+    m3: true,
     page: {
       summary: "Puts the reason for a result or a blocked action right beside it, with what the agent checked, so a person can judge it.",
       solves: [
@@ -120,6 +125,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // the HAX Components board): components/hax/v6/finding. The page text follows the board's spec.
   "structured-finding": {
     kit: 0,
+    m3: true,
     places: ["Chat", "Shared UI"],
     page: {
       summary: "Lists what an agent found, most severe first, each with its evidence and whether it was verified, ready to fix or dismiss.",
@@ -158,6 +164,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // HAX Components board): components/hax/v6/attribution. The page text follows the board's spec.
   "source-attribution": {
     kit: 0,
+    m3: true,
     page: {
       summary: "Cites each claim where it's made, down to the exact passage, so a person or another agent can check it before relying on it.",
       solves: [
@@ -238,6 +245,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // the board's spec.
   "deferred-detail": {
     kit: 0,
+    m3: true,
     page: {
       summary: "Separates what the agent decided now, what waits on evidence and what's the person's call, so work can start before everything is known.",
       solves: [
@@ -276,6 +284,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // page text follows the board's spec; Chat joins the draft's two places.
   "certainty-boundary": {
     kit: 0,
+    m3: true,
     places: ["Chat", "Settings panel", "State signal"],
     page: {
       summary: "Marks each step as enforced by the tool, decided by the agent or generated, so a person knows what's guaranteed and what to review.",
@@ -316,6 +325,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // version (61b709e, reverted). components/hax/v6/details-dashboard; page text follows the board spec.
   "details-dashboard": {
     kit: 0,
+    m3: true,
     places: ["Chat", "Shared UI", "State signal"],
     page: {
       summary: "Pins the one thing the work is about beside the chat and keeps its state current, so nobody has to ask \"is it fixed yet?\".",
@@ -356,6 +366,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // components/hax/v6/capability-manifest. The page text follows the board's spec.
   "capability-manifest": {
     kit: 0,
+    m3: true,
     places: ["Settings panel", "Chat", "State signal"],
     page: {
       summary: "Shows what an agent can do now: its tools, whether each is allowed, asks first or is blocked, and what's out of reach and why.",
@@ -395,6 +406,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // components/hax/v6/credential-boundary. The page text follows the board's spec.
   "credential-boundary": {
     kit: 0,
+    m3: true,
     places: ["Shared UI", "Chat", "Shared record"],
     page: {
       summary: "Keeps each agent inside its own scope when no single agent should hold everything, lets only conclusions cross, and settles conflicts without pooling access.",
@@ -434,6 +446,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // components/hax/v6/assumption-surface. The page text follows the board's spec.
   "assumption-surface": {
     kit: 0,
+    m3: true,
     places: ["Shared UI", "Chat", "State signal"],
     page: {
       summary: "When agents reach different answers, lines up what each assumed and where it came from, and points to the one assumption that splits them.",
@@ -473,6 +486,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // board's spec; Chat and State signal join the draft's shared record.
   "convergence-point": {
     kit: 0,
+    m3: true,
     places: ["Chat", "Shared record", "State signal"],
     page: {
       summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on, so a person can adopt a side or send another round.",

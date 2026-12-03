@@ -1,6 +1,6 @@
 "use client";
 import { useId, type Ref } from "react";
-import { CircleHelp, EyeOff, FileText, LoaderCircle, MessageSquare, RefreshCw, Split } from "lucide-react";
+import { CircleHelp, EyeOff, FileText, LoaderCircle, MessageSquare, RefreshCw, Split } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AGENTS, ANSWERS, CASE, CLARIFY, CONCLUSIONS, QUESTIONS, SHARED, wrongAgent, type AgentId, type Answer, type Basis, type World } from "./model";

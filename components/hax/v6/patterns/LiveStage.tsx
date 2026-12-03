@@ -3,9 +3,11 @@ import "../../v1/tokens.css";
 import "@/components/hax/v1/library/kit/kit.css";
 import "@/components/hax/v1/library/kit/ds-shadcn.css";
 import "@/components/ui/shadcn.css";
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import "../ds/material.css";
+import { useContext, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { DSContext, DSFonts } from "@/components/hax/v1/library/kit/ds";
+import { StageKitContext } from "./stageKit";
 
 // The frame for a live shadcn/ui preview (issue #16), kept as plain as Claude's and Codex's own
 // screens: one row with where it appears (tabs) and the variant (a dropdown), the preview on white,
@@ -15,6 +17,10 @@ import { DSContext, DSFonts } from "@/components/hax/v1/library/kit/ds";
 // inside the pattern.
 
 export type Choice = { label: string; options: readonly string[]; value: string; onChange: (value: string) => void };
+
+// The kit comes from the page's shadcn / Material switch (stageKit.ts). In Material the same
+// pattern components keep their layout; the stage swaps shadcn's tokens for Material 3's roles,
+// type and shapes (../ds/material.css), and every icon from ../ds/icons becomes its Material Symbol.
 
 const tab = "h6-tab -mb-px border-b-2 border-transparent px-[2px] pb-[10px] pt-[4px] text-[14px] font-medium leading-[20px] text-[color:var(--text-3)] aria-[selected=true]:border-[var(--link)] aria-[selected=true]:text-[color:var(--text)]";
 
@@ -67,6 +73,7 @@ function States({ c }: { c: Choice }) {
 }
 
 export function LiveStage({ name, places, variant, state, width = 560, announce, children }: { name: string; places?: Choice; variant?: Choice; state: Choice; width?: number; announce?: string; children: ReactNode }) {
+  const kit = useContext(StageKitContext);
   const tabsId = useId();
   const panel = useId();
   return (
@@ -86,12 +93,12 @@ export function LiveStage({ name, places, variant, state, width = 560, announce,
           aria-label={places ? undefined : `${name} preview`}
           className="hax-v1 min-w-0 overflow-hidden rounded-[16px] border border-[var(--edge)] bg-white lg:col-start-1 lg:row-start-1"
         >
-          <DSContext.Provider value="shadcn">
+          <DSContext.Provider value={kit}>
             <div className="hk">
               {/* shadcn's focus ring (ring/50) is too faint on white for WCAG 1.4.11; add a solid
                   outline in the foreground colour on every focused control, as Presence Boundary does */}
-              <div data-ds="shadcn" className="flex flex-col [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-[color:var(--foreground)]">
-                <DSFonts ds="shadcn" />
+              <div data-ds="shadcn" data-kit={kit} className="flex flex-col [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-[color:var(--foreground)]">
+                <DSFonts ds={kit} />
                 <div className="px-4 py-10 sm:px-10 sm:py-12">
                   <div className="mx-auto flex w-full flex-col gap-4" style={{ maxWidth: width }}>{children}</div>
                 </div>

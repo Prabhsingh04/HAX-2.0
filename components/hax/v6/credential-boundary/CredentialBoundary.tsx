@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState } from "react";
-import { ArrowRight, Ban, ChevronDown, Clock, Eye, KeyRound, LoaderCircle, Lock, MessageSquare, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, Ban, ChevronDown, Clock, Eye, KeyRound, LoaderCircle, Lock, MessageSquare, ShieldCheck, UserRound } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AGENTS, APPROVER, BROKER, CASE, converged, GRANT, other, POLICY, QUESTION, record, type Agent, type Entry, type World } from "./model";
