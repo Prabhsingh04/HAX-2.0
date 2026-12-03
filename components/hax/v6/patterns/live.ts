@@ -116,7 +116,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
         { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
         { id: "structured-finding", name: "Structured Finding", summary: "The finding, with its severity, that a reason is attached to." },
         { id: "activity-record", name: "Activity Record", summary: "The full record of the work; the rationale is one reason from it." },
-        { id: "review-as-dialogue", name: "Review as Dialogue", summary: "A correction goes back to the agent, which answers in the same place." },
+        { id: "review-as-dialogue", name: "Review as Dialogue", summary: "Each review comment gets an answer in its thread: a revision, a question or a reason." },
         { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
       ],
     },
@@ -521,7 +521,47 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "review-as-dialogue": { kit: 0 },
+  // Review as Dialogue rebuilt on 3 Dec from how agent tools take review feedback (Codex's inline
+  // comments and "@codex fix", ChatGPT canvas's Suggest edits, Apply, Show changes and version
+  // history, "@claude" in a pull request): each comment becomes a thread the agent answers by
+  // revising, asking one question, or keeping a line with its reason; the reviewer settles each, and
+  // the next version is built from the settled threads. components/hax/v6/review-as-dialogue.
+  "review-as-dialogue": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "Turns review comments on an agent's draft into short threads: the agent revises, asks, or explains, and the next version is built from what the reviewer settles.",
+      solves: [
+        "When a person reviews an agent's draft, each comment usually goes in as an instruction and comes back as a rewrite. A comment that was a question gets a guess, a comment that breaks a rule gets carried out anyway, and the person has to reread the whole draft to see what changed.",
+        "Review as Dialogue answers each comment in its own thread. The agent revises and shows the line before and after, asks one question when the comment could mean two things, or keeps a line and says what it rests on. The person settles each thread, and the next version is built from those answers, with its changes marked and an approval of its own.",
+      ],
+      steps: [
+        { n: "01", title: "Comment on the draft", text: "The reviewer leaves comments on specific lines and sends them together." },
+        { n: "02", title: "Answer each comment", text: "In each thread the agent revises (before and after), asks one question, or keeps a line and names the rule or source it rests on." },
+        { n: "03", title: "Settle each thread", text: "The reviewer resolves a revision, answers the question, or accepts or overrules the agent's reason. Any answer can be undone." },
+        { n: "04", title: "Build the next version", text: "Once every thread is settled, the next version is built from the answers, with additions and removals marked against the last one." },
+        { n: "05", title: "Approve that version", text: "The new version is approved on its own; the earlier one stays available to compare." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "The agent that wrote the draft answers the reviewer's comments." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The reviewer settles each thread; the drafting agent may check a rule or a price with another agent before it answers." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a reviewer comments on an agent's draft", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "proposes", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the reviewer", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI or chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to settle each thread, then approve the next version", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A reviewer sends comments on a draft", "The agent answers each comment in its thread", "The reviewer settles the last thread, and the next version is built"]}, {"title": "What the agent does", "text": "It answers every comment where it was left: it revises and shows the line before and after, asks one question when the comment is ambiguous, or keeps a line and names what it rests on. It builds the next version only from settled threads, and marks what changed."}, {"title": "What the receiver can do", "text": "Send comments, resolve a revision, answer the agent's question, accept or overrule its reason, undo an answer, compare versions with changes shown, and approve the new version."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Each comment gets an answer, a question or a reason, not just a rewrite." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Nothing reaches the next version until the reviewer settles the thread it came from." },
+      ],
+      related: [
+        { id: "co-editing-surface", name: "Co-Editing Surface", summary: "A person and agents edit the same document; this pattern handles a review round on a draft." },
+        { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
+        { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
+      ],
+    },
+  },
   "concurrent-workspace-awareness": { kit: 0 },
   "shared-cognitive-state": { kit: 0 },
   "priority-ranking": { kit: 0 },
