@@ -113,3 +113,11 @@
 
 /* Material Symbols drawn by ds/icons.tsx sit on the text's baseline like Lucide does */
 .hax-v1 [data-ds="shadcn"][data-kit="m3"] .v6-sym { overflow: visible; }
+
+/* segmented control (toggle group): the M3 segmented button, outlined pill segments, the chosen one
+   on secondary-container */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="toggle-group"] { background: transparent; padding: 0; border-radius: 9999px; border: 1px solid var(--input); overflow: hidden; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="toggle-group-item"] { height: 40px; padding-inline: 12px; border-radius: 0; border: 0; color: var(--foreground); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="toggle-group-item"] + [data-slot="toggle-group-item"] { border-left: 1px solid var(--input); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="toggle-group-item"]:hover { background: var(--md-state); }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="toggle-group-item"][data-state="on"] { background: var(--secondary); color: var(--secondary-foreground); box-shadow: none; }

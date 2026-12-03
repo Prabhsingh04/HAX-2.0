@@ -1,76 +1,97 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
-import { DisclosureGradient, type DisclosureLayer } from "./DisclosureGradient";
+import { DisclosureGradient } from "./DisclosureGradient";
+import { AGENTS, DEPTHS, HANDOFFS, INCIDENT, OUTCOME, REASONS, TRACE, type AgentId, type Depth } from "./model";
 
-// Disclosure Gradient's live preview (shadcn/ui). The incident (INC-4821, Payments API) and the
-// outcome are the draft's; the reasoning, handoffs and trace shown when a layer opens are simulated.
-// The states switch from the side panel, which follows clicks inside the pattern.
+// Disclosure Gradient's live preview on v6 (shadcn/ui). Chat: the operator asks whether EU checkout
+// is OK; the triage agent answers with the outcome, and the depth control opens why it holds, what
+// each agent was asked and gave back, and the full trace. Shared UI: the same on the incident page.
+// Updated: the result changed at 14:40, and each depth marks what's new until the operator has
+// looked. State signal: the same as data. Simulated.
 
-const PLACES = ["Chat", "Shared UI"] as const;
-const STATES = ["Outcome only", "Reasoning", "Agent handoffs", "Full trace"] as const;
-const IDS = [null, "reasoning", "handoffs", "trace"] as const;
+const PLACES = ["Chat", "Shared UI", "State signal"] as const;
 type Place = (typeof PLACES)[number];
-
-const list = (rows: ReactNode[]) => <ul className="flex flex-col gap-1.5">{rows.map((r, i) => <li key={i}>{r}</li>)}</ul>;
-
-const LAYERS: DisclosureLayer[] = [
-  { id: "reasoning", label: "Show reasoning", hideLabel: "Hide reasoning", content: <p>Errors rose right after the retry-loop change shipped. Restarting the affected service was the smallest step that cleared the stuck connections, and it can be repeated safely if needed.</p> },
-  { id: "handoffs", label: "Show agent handoffs", hideLabel: "Hide agent handoffs", content: list([
-    "Monitor agent to Incident agent: error rate above threshold.",
-    "Incident agent to Remediation agent: restart the affected service.",
-    "Remediation agent to Incident agent: restart done, errors falling.",
-  ]) },
-  { id: "trace", label: "Open full trace", hideLabel: "Close full trace", content: list([
-    <><span className="text-muted-foreground">13:58</span> Alert fired: 5xx rate 4.1%</>,
-    <><span className="text-muted-foreground">14:03</span> Restart of payments-svc started</>,
-    <><span className="text-muted-foreground">14:09</span> Restart finished, errors falling</>,
-    <><span className="text-muted-foreground">14:12</span> Error rate back to baseline; incident marked resolved</>,
-  ]) },
-];
+const STATES = ["Outcome", "Why", "Who did what", "Full trace", "Updated"] as const;
+const order = (d: Depth) => DEPTHS.findIndex((x) => x.id === d);
 
 export function DisclosureGradientPreview({ name }: { name: string }) {
   const [place, setPlace] = useState<Place>("Chat");
-  const [open, setOpen] = useState<string | null>(null);
+  const [depth, setDepth] = useState<Depth>("outcome");
+  const [later, setLater] = useState(false);
+  const [seen, setSeen] = useState<Depth[]>([]);
+  const [agent, setAgent] = useState<"all" | AgentId>("all");
   const [announce, setAnnounce] = useState("");
 
-  const state = STATES[IDS.indexOf(open as (typeof IDS)[number])];
-  const gradient = (
-    <DisclosureGradient
-      title="Incident mitigated"
-      summary="Error rates returned to baseline after the affected service restarted."
-      layers={LAYERS}
-      open={open}
-      onOpenChange={(id) => { setOpen(id); setAnnounce(id ? `${LAYERS.find((l) => l.id === id)?.label.replace(/^(Show|Open) /, "")} shown.` : "Detail hidden."); }}
-    />
-  );
+  const onDepth = (d: Depth) => {
+    // moving on from a depth counts as having looked at it and everything above it
+    if (later) setSeen((s) => [...new Set([...s, ...DEPTHS.slice(0, order(depth) + 1).map((x) => x.id)])]);
+    setDepth(d);
+    const label = DEPTHS.find((x) => x.id === d)!.label;
+    setAnnounce(d === "outcome" ? "Showing the outcome only." : `Showing detail down to: ${label}.`);
+  };
+
+  const state = later ? "Updated" : DEPTHS.find((x) => x.id === depth)!.label;
+  const setState = (s: string) => {
+    setAgent("all");
+    setSeen([]);
+    if (s === "Updated") { setLater(true); setDepth("outcome"); return; }
+    setLater(false);
+    setDepth(DEPTHS.find((x) => x.label === s)?.id ?? "outcome");
+  };
+
+  const gradient = <DisclosureGradient depth={depth} onDepth={onDepth} later={later} seen={seen} agent={agent} onAgent={setAgent} />;
+  const o = later ? OUTCOME.later : OUTCOME.first;
+  const signal = {
+    type: "disclosure-gradient",
+    incident: INCIDENT.id,
+    outcome: { status: o.status, at: o.at, text: o.text, next: o.next, ...(later ? { was: OUTCOME.first.status } : {}) },
+    depth,
+    layers: {
+      why: REASONS.filter((r) => later || !r.later).map((r) => ({ text: r.text, evidence: r.evidence })),
+      who: HANDOFFS.filter((h) => later || !h.later).map((h) => ({ from: AGENTS[h.from], to: AGENTS[h.to], asked: h.asked, gave_back: h.gave, steps: h.steps })),
+      trace: { events: TRACE.filter((e) => later || !e.later).length, filter: agent },
+    },
+    new_since_seen: later ? DEPTHS.filter((d) => d.id !== "outcome" && !seen.includes(d.id)).map((d) => d.id) : [],
+    expects: ["read_outcome", "open_why", "open_who", "open_trace"],
+  };
 
   return (
     <LiveStage
       name={name}
       announce={announce}
+      width={640}
       places={{ label: "Appears in", options: PLACES, value: place, onChange: (v) => setPlace(v as Place) }}
-      state={{ label: "State", options: STATES, value: state, onChange: (v) => setOpen(IDS[STATES.indexOf(v as (typeof STATES)[number])]) }}
+      state={{ label: "State", options: STATES, value: state, onChange: setState }}
     >
-      {place === "Chat" ? (
+      {place === "Chat" && (
         <>
-          <UserTurn>Where are we on INC-4821?</UserTurn>
+          <UserTurn>Is EU checkout OK now?</UserTurn>
+          {later && (
+            <AgentTurn>
+              <p className="text-sm leading-5 text-muted-foreground">14:09 · {OUTCOME.first.status}. {OUTCOME.first.text}</p>
+            </AgentTurn>
+          )}
           <AgentTurn>
-            <p className="text-xs leading-4 text-muted-foreground">Incident agent · 14:12</p>
+            {later && <p className="text-xs font-medium leading-4 text-muted-foreground">Update from the {AGENTS.triage.toLowerCase()}</p>}
             {gradient}
           </AgentTurn>
         </>
-      ) : (
-        <section aria-label="Incident summary" className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
-          <div className="border-b px-4 py-3">
-            <p className="text-sm font-semibold leading-5">Incident summary</p>
-            <p className="text-xs leading-4 text-muted-foreground">Payments API / INC-4821 · Resolved · 14:12</p>
-          </div>
-          <div className="flex flex-col gap-3 px-4 py-4">
-            {gradient}
-            <p className="text-xs leading-4 text-muted-foreground">Updated by Incident agent · Trace retained for review</p>
-          </div>
-        </section>
+      )}
+
+      {place === "Shared UI" && (
+        <Card className="gap-3">
+          <CardHeader className="border-b [.border-b]:pb-3">
+            <CardTitle>{INCIDENT.id} · {INCIDENT.title}</CardTitle>
+            <CardDescription>Opened {INCIDENT.opened} · {Object.keys(AGENTS).length} agents, led by the {AGENTS.triage.toLowerCase()}</CardDescription>
+          </CardHeader>
+          <CardContent>{gradient}</CardContent>
+        </Card>
+      )}
+
+      {place === "State signal" && (
+        <pre data-pattern="disclosure-gradient" aria-label="State signal" tabIndex={0} className="max-h-[560px] overflow-auto rounded-xl border bg-muted/40 p-4 font-mono text-xs leading-5">{JSON.stringify(signal, null, 2)}</pre>
       )}
     </LiveStage>
   );

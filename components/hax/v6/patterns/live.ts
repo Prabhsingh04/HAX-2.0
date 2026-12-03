@@ -48,7 +48,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "stream-of-thought", name: "Stream of Thought", summary: "The same steps while they happen; this record is what remains." },
         { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
-        { id: "disclosure-gradient", name: "Disclosure Gradient", summary: "Leads with the result and reveals the full trace as a person asks for more." },
+        { id: "disclosure-gradient", name: "Disclosure Gradient", summary: "Leads with the result, then opens why, who did what and the full trace, one depth at a time." },
         { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
         { id: "lineage-view", name: "Lineage View", summary: "Shows what claims, artifacts and decisions depend on a given agent output." },
       ],
@@ -566,7 +566,47 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "shared-cognitive-state": { kit: 0 },
   "priority-ranking": { kit: 0 },
   "subtask-generation": { kit: 0 },
-  "disclosure-gradient": { kit: 0 },
+  // Disclosure Gradient rebuilt on 3 Dec from how agent tools layer the detail behind a result
+  // (Claude Code's condensed view and Ctrl+O transcript with subagents folded to a line; ChatGPT deep
+  // research's step-and-source sidebar; Claude Research's lead agent and subagents): four depths, each
+  // adding to the last (outcome, why, who did what, full trace), with what's new marked after the
+  // result changes. components/hax/v6/disclosure-gradient.
+  "disclosure-gradient": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "Leads with a team of agents' result, then opens why it holds, who did what and the full trace, one depth at a time, marking what's new when the result changes.",
+      solves: [
+        "When several agents work on something, the person wants the result first. But when they need to check it, agent tools offer two depths: the answer, or the whole transcript, with each helper agent's run folded into one line. What's missing is the middle: why the result holds, and what each agent was asked and gave back.",
+        "Disclosure Gradient keeps the result on top and puts the detail in four depths the person moves through: the outcome, the reasons with their evidence, the handoffs between agents, and the full trace. Each depth adds to the one before. When the result changes, the outcome says what it was, and each depth marks what's new until the person has looked.",
+      ],
+      steps: [
+        { n: "01", title: "Lead with the outcome", text: "The status, what happened, and whether anything is needed from the person. No agents or steps by default." },
+        { n: "02", title: "Why it holds", text: "Each reason the result holds, with the evidence it rests on." },
+        { n: "03", title: "Who did what", text: "Each handoff between agents: what the lead asked, what came back, when, and in how many steps." },
+        { n: "04", title: "The full trace", text: "Every event in order, filterable by agent, for a deeper check or a postmortem." },
+        { n: "05", title: "Mark what changed", text: "When the result changes, the outcome shows what it was, and new reasons, handoffs and events are marked until the person has looked at them." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here: with one agent there are no handoffs to show." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The operator reads the outcome and opens the reasons, handoffs or trace only when they need to check." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Someone reviewing later, as in a postmortem, starts from the trace; the operator stays on the outcome." },
+      ],
+      spec: [{"t": "When "}, {"t": "a team of agents reports a result, or the result changes", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the operator", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to read the outcome, and open why, who did what or the full trace when they need to", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A team of agents reports a result", "The person asks why, or who did what", "The result changes after it was reported"]}, {"title": "What the agent does", "text": "It leads with the outcome and whether anything is needed, keeps the reasons, handoffs and trace one depth each, says what the result was when it changes, and marks what's new in each depth until the person has looked."}, {"title": "What the receiver can do", "text": "Read the outcome, open why it holds, see what each agent was asked and gave back, filter the full trace by agent, and go back to the outcome at any time."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The result leads; the reasons, handoffs and trace are one step deeper each." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every result can be followed down to what each agent was asked, what it gave back and every event." },
+      ],
+      related: [
+        { id: "activity-record", name: "Activity Record", summary: "Keeps the lasting record of one agent's steps under its answer." },
+        { id: "inline-rationale", name: "Inline Rationale", summary: "One result's reason, folded beside it." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
+      ],
+    },
+  },
   "lineage-view": { kit: 0 },
   "co-editing-surface": { kit: 0 },
   "workshop-card": { kit: 0 },
