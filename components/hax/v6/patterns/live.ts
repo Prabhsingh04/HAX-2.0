@@ -357,7 +357,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
       related: [
         { id: "task-assignment", name: "Task Assignment", summary: "Hands a task to the peer best placed to do it, in view of the person, with who owns it at each step." },
-        { id: "subtask-generation", name: "Subtask Generation", summary: "Breaks a complex task into subtasks and shows how they combine." },
+        { id: "subtask-generation", name: "Subtask Generation", summary: "Breaks a big task into subtasks in stages, with owners, what each waits on, and where it stops for the person." },
         { id: "workshop-card", name: "Workshop Card", summary: "Keeps a group session current after the invite: who each item needs, and whether it can still run." },
       ],
     },
@@ -847,11 +847,51 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "task-creation", name: "Task Creation", summary: "Proposes a commitment from the conversation as a task, with its owner, sign-off and due date." },
         { id: "authority-gradient", name: "Authority Gradient", summary: "Sets how much an agent decides alone in each area of work, matched to its risk." },
-        { id: "subtask-generation", name: "Subtask Generation", summary: "Breaks a complex task into subtasks and shows how they combine." },
+        { id: "subtask-generation", name: "Subtask Generation", summary: "Breaks a big task into subtasks in stages, with owners, what each waits on, and where it stops for the person." },
       ],
     },
   },
-  "subtask-generation": { kit: 0 },
+  // Subtask Generation rebuilt on 4 Dec from how agent tools break big work into pieces (Claude
+  // Code's plan mode approved as a whole, Codex's old Ask mode with a Start button per suggested
+  // task, ChatGPT deep research's editable plan): subtasks in stages, each with its owner, done-when,
+  // what it waits on and an optional go-ahead; removing one says what it costs and what depended on
+  // it; accepting starts the first stage only. components/hax/v6/subtask-generation.
+  "subtask-generation": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "Breaks a task too big for one step into subtasks laid out in stages: what runs together, who does each, what done means, what each waits on, and where the agent will stop for the person's go-ahead.",
+      solves: [
+        "A big task gets handed over as one job, or broken into a plan that's approved as a single block of text. The person can't see which parts run at the same time and which wait, who does each part, or where the work will stop for them, and if they cut a step, nothing says what depended on it.",
+        "Subtask Generation lays the subtasks out in stages. Each has an owner, what done means, an estimate, what it waits on, and whether it needs the person's go-ahead before it starts, which they can switch on or off. Removing a subtask says what that costs and which subtasks depended on it, with undo. Accepting starts only the first stage; the rest wait for what they depend on and for any go-ahead.",
+      ],
+      steps: [
+        { n: "01", title: "Split into stages", text: "Subtasks are grouped by what they wait on: those in the same stage run at the same time." },
+        { n: "02", title: "Give each an owner and a finish", text: "Each subtask names who does it, what done means and roughly how long it takes." },
+        { n: "03", title: "Mark the stops", text: "A subtask that should wait for the person's go-ahead says so; the person can add or remove that stop on any subtask." },
+        { n: "04", title: "Show what a cut costs", text: "Removing a subtask says what that costs and which subtasks waited on it; it can be undone." },
+        { n: "05", title: "Start the first stage", text: "Accepting starts only the first stage; later stages start as what they wait on finishes, and stop where the person asked." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "applies", applies: true, note: "Each agent takes its subtasks and starts when what it waits on is done." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person reviews the breakdown, sets where the work stops for them, and starts it." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Teams see who does each subtask and which stage it's in." },
+      ],
+      spec: [{"t": "When "}, {"t": "a task is too big for one step", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "proposes", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person who owns the task", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to remove subtasks, set where it stops for them, and start it or keep it as one task", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A task is too big for one step", "The person removes a subtask or changes where it stops", "The person starts the work or keeps it as one task"]}, {"title": "What the agent does", "text": "It lays the subtasks out in stages with owner, done-when, estimate and what each waits on, marks where it will stop for the person, says what removing a subtask costs, and starts only the first stage."}, {"title": "What the receiver can do", "text": "Remove a subtask (and undo), switch the go-ahead on or off for any subtask, start the first stage, or keep it as one task."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The breakdown shows what runs together, who does each part, and what each waits on." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person decides where the work stops for them, and cutting a step shows what it costs." },
+      ],
+      related: [
+        { id: "task-creation", name: "Task Creation", summary: "Proposes a commitment from the conversation as a task, with its owner, sign-off and due date." },
+        { id: "task-assignment", name: "Task Assignment", summary: "Hands a task to the peer best placed to do it, in view of the person, with who owns it at each step." },
+        { id: "priority-ranking", name: "Priority Ranking", summary: "Shows the order the agent will work in and why, and learns from the person's reordering in the open." },
+      ],
+    },
+  },
   // Disclosure Gradient rebuilt on 3 Dec from how agent tools layer the detail behind a result
   // (Claude Code's condensed view and Ctrl+O transcript with subagents folded to a line; ChatGPT deep
   // research's step-and-source sidebar; Claude Research's lead agent and subagents): four depths, each
