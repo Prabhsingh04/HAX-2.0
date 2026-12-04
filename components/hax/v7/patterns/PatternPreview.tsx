@@ -1,0 +1,169 @@
+"use client";
+import { useEffect, useRef, useState, type ComponentType } from "react";
+import dynamic from "next/dynamic";
+import { V3_SPECS } from "@/components/hax/v7/patterns/v3specs";
+import { LIVE_PREVIEWS } from "@/components/hax/v7/patterns/live";
+import { StageKitContext } from "@/components/hax/v7/patterns/stageKit";
+import type { AuthoredPreview, RefPreview } from "@/components/hax/v7/patterns/data";
+
+// A pattern's live preview, exactly as Srishti's draft renders it: her HTML runs in an iframe that
+// reports its own height. The controls around it (kit, where it appears, how much to show) are v6's.
+//   authored (agentic): one HTML file per state in public/hax/v6/patterns/authored/<id>/
+//   ref (general):      her renderer, public/hax/v6/patterns/ref/preview.html?<params>
+const seg = "h6-tab rounded-full px-[14px] py-[6px] text-[13px] font-semibold leading-[20px] text-[color:var(--text-2)] aria-[selected=true]:bg-[var(--text)] aria-[selected=true]:text-white";
+const tab = "h6-tab -mb-px border-b-2 border-transparent px-[2px] pb-[10px] pt-[4px] text-[14px] font-medium leading-[20px] text-[color:var(--text-3)] aria-[selected=true]:border-[var(--link)] aria-[selected=true]:text-[color:var(--text)]";
+const chip = "h6-chip rounded-full border border-[var(--edge-2)] px-[14px] py-[6px] text-[13px] font-medium leading-[20px] text-[color:var(--text-2)] aria-[pressed=true]:border-[var(--cyan)] aria-[pressed=true]:bg-[var(--cyan)] aria-[pressed=true]:text-[color:var(--text)]";
+const label = "font-[family-name:var(--font-mono)] text-[11px] font-medium uppercase leading-[16px] tracking-[0.96px] text-[color:var(--text-3)]";
+
+// The frame takes the height its page reports (her renderer posts "hax-pattern-preview-height").
+// Four of her previews (randomize, structured-output, variations, verification) throw in
+// her script on her site too and never report, so the frame also measures its own document
+// (same origin) and follows it as it changes.
+function Frame({ src, title }: { src: string; title: string }) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const [h, setH] = useState(320);
+  useEffect(() => {
+    const set = (n: number) => { if (n > 40) setH((cur) => (Math.abs(cur - n) > 1 ? n : cur)); };
+    const on = (e: MessageEvent) => {
+      if (e.source !== ref.current?.contentWindow || e.data?.type !== "hax-pattern-preview-height") return;
+      set(Math.ceil(Number(e.data.height) || 0));
+    };
+    window.addEventListener("message", on);
+    const f = ref.current;
+    let ro: ResizeObserver | undefined;
+    const measure = () => {
+      const doc = f?.contentDocument;
+      if (!doc?.body) return;
+      const detail = doc.getElementById("detail");
+      set(Math.ceil((detail ? detail.getBoundingClientRect().height + 4 : doc.body.scrollHeight)));
+      ro?.disconnect();
+      ro = new ResizeObserver(() => { const d = f?.contentDocument; if (d?.body) set(Math.ceil((d.getElementById("detail")?.getBoundingClientRect().height ?? 0) + 4 || d.body.scrollHeight)); });
+      ro.observe(doc.body);
+    };
+    f?.addEventListener("load", measure);
+    const late = window.setTimeout(measure, 1500);
+    return () => { window.removeEventListener("message", on); f?.removeEventListener("load", measure); window.clearTimeout(late); ro?.disconnect(); };
+  }, [src]);
+  return (
+    <div className="overflow-hidden rounded-[20px] border border-[var(--edge-2)] bg-white">
+      <iframe ref={ref} src={src} title={title} scrolling="no" className="block w-full border-0 transition-[height] duration-300" style={{ height: h }} />
+    </div>
+  );
+}
+
+// v3's live component in place of the draft's preview, for the patterns listed in V3_PREVIEWS (23 Nov);
+// loaded only on those pages, so the others don't carry v3's component kit
+const V3 = dynamic(() => import("@/components/hax/v7/patterns/V3Preview").then((m) => m.V3Preview), { ssr: false, loading: () => <div className="h-[420px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> });
+
+// live React previews for one kit of an authored pattern (live.ts); loaded only on their page
+const LIVE: Record<string, ComponentType<{ name: string }>> = {
+  "activity-record": dynamic(() => import("@/components/hax/v7/activity/ActivityRecordPreview").then((m) => m.ActivityRecordPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "presence-boundary": dynamic(() => import("@/components/hax/v7/permission-mode/PermissionModePreview").then((m) => m.PermissionModePreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "inline-rationale": dynamic(() => import("@/components/hax/v7/rationale/InlineRationalePreview").then((m) => m.InlineRationalePreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "structured-finding": dynamic(() => import("@/components/hax/v7/finding/StructuredFindingPreview").then((m) => m.StructuredFindingPreview), { ssr: false, loading: () => <div className="h-[480px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "source-attribution": dynamic(() => import("@/components/hax/v7/attribution/SourceAttributionPreview").then((m) => m.SourceAttributionPreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "collecting-feedback": dynamic(() => import("@/components/hax/v7/feedback/FeedbackPreview").then((m) => m.FeedbackPreview), { ssr: false, loading: () => <div className="h-[360px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "pre-action-handshake": dynamic(() => import("@/components/hax/v7/handshake/PreActionHandshakePreview").then((m) => m.PreActionHandshakePreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "stream-of-thought": dynamic(() => import("@/components/hax/v7/stream-of-thought/StreamOfThoughtPreview").then((m) => m.StreamOfThoughtPreview), { ssr: false, loading: () => <div className="h-[460px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "follow-up": dynamic(() => import("@/components/hax/v7/follow-up/FollowUpPreview").then((m) => m.FollowUpPreview), { ssr: false, loading: () => <div className="h-[400px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "agent-memory": dynamic(() => import("@/components/hax/v7/agent-memory/AgentMemoryPreview").then((m) => m.AgentMemoryPreview), { ssr: false, loading: () => <div className="h-[400px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "task-creation": dynamic(() => import("@/components/hax/v7/task-creation/TaskCreationPreview").then((m) => m.TaskCreationPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "task-assignment": dynamic(() => import("@/components/hax/v7/task-assignment/TaskAssignmentPreview").then((m) => m.TaskAssignmentPreview), { ssr: false, loading: () => <div className="h-[560px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "deferred-detail": dynamic(() => import("@/components/hax/v7/deferred-detail/DeferredDetailPreview").then((m) => m.DeferredDetailPreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "certainty-boundary": dynamic(() => import("@/components/hax/v7/certainty-boundary/CertaintyBoundaryPreview").then((m) => m.CertaintyBoundaryPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "details-dashboard": dynamic(() => import("@/components/hax/v7/details-dashboard/DetailsDashboardPreview").then((m) => m.DetailsDashboardPreview), { ssr: false, loading: () => <div className="h-[760px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "capability-manifest": dynamic(() => import("@/components/hax/v7/capability-manifest/CapabilityManifestPreview").then((m) => m.CapabilityManifestPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "credential-boundary": dynamic(() => import("@/components/hax/v7/credential-boundary/CredentialBoundaryPreview").then((m) => m.CredentialBoundaryPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "assumption-surface": dynamic(() => import("@/components/hax/v7/assumption-surface/AssumptionSurfacePreview").then((m) => m.AssumptionSurfacePreview), { ssr: false, loading: () => <div className="h-[840px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "convergence-point": dynamic(() => import("@/components/hax/v7/convergence-point/ConvergencePointPreview").then((m) => m.ConvergencePointPreview), { ssr: false, loading: () => <div className="h-[720px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "review-as-dialogue": dynamic(() => import("@/components/hax/v7/review-as-dialogue/ReviewAsDialoguePreview").then((m) => m.ReviewAsDialoguePreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "concurrent-workspace-awareness": dynamic(() => import("@/components/hax/v7/concurrent-workspace-awareness/ConcurrentWorkspaceAwarenessPreview").then((m) => m.ConcurrentWorkspaceAwarenessPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "shared-cognitive-state": dynamic(() => import("@/components/hax/v7/shared-cognitive-state/SharedCognitiveStatePreview").then((m) => m.SharedCognitiveStatePreview), { ssr: false, loading: () => <div className="h-[700px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "priority-ranking": dynamic(() => import("@/components/hax/v7/priority-ranking/PriorityRankingPreview").then((m) => m.PriorityRankingPreview), { ssr: false, loading: () => <div className="h-[520px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "subtask-generation": dynamic(() => import("@/components/hax/v7/subtask-generation/SubtaskGenerationPreview").then((m) => m.SubtaskGenerationPreview), { ssr: false, loading: () => <div className="h-[560px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "disclosure-gradient": dynamic(() => import("@/components/hax/v7/disclosure-gradient/DisclosureGradientPreview").then((m) => m.DisclosureGradientPreview), { ssr: false, loading: () => <div className="h-[420px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "lineage-view": dynamic(() => import("@/components/hax/v7/lineage-view/LineageViewPreview").then((m) => m.LineageViewPreview), { ssr: false, loading: () => <div className="h-[900px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "co-editing-surface": dynamic(() => import("@/components/hax/v7/co-editing-surface/CoEditingSurfacePreview").then((m) => m.CoEditingSurfacePreview), { ssr: false, loading: () => <div className="h-[900px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "workshop-card": dynamic(() => import("@/components/hax/v7/workshop-card/WorkshopCardPreview").then((m) => m.WorkshopCardPreview), { ssr: false, loading: () => <div className="h-[460px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "decision-record": dynamic(() => import("@/components/hax/v7/decision-record/DecisionRecordPreview").then((m) => m.DecisionRecordPreview), { ssr: false, loading: () => <div className="h-[780px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "authority-gradient": dynamic(() => import("@/components/hax/v7/authority-gradient/AuthorityGradientPreview").then((m) => m.AuthorityGradientPreview), { ssr: false, loading: () => <div className="h-[1000px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "memory-commitment-review": dynamic(() => import("@/components/hax/v7/memory-commitment-review/MemoryCommitmentReviewPreview").then((m) => m.MemoryCommitmentReviewPreview), { ssr: false, loading: () => <div className="h-[1150px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+};
+
+export function PatternPreview({ id, name, preview }: { id: string; name: string; preview: AuthoredPreview | RefPreview }) {
+  if (V3_SPECS[id]) return <V3 name={name} spec={V3_SPECS[id]} />;
+  // a general pattern with a live component (live.ts) shows it in place of the draft's renderer
+  const Live = preview.type === "ref" && LIVE_PREVIEWS[id]?.kit === 0 ? LIVE[id] : undefined;
+  if (Live) return <Live name={name} />;
+  if (preview.type === "ref") return <RefView id={id} name={name} p={preview} />;
+  return <AuthoredView id={id} name={name} p={preview} />;
+}
+
+function RefView({ name, p }: { id: string; name: string; p: RefPreview }) {
+  const [i, setI] = useState(p.default);
+  const t = p.templates[i] ?? p.templates[0];
+  return (
+    <div className="flex flex-col gap-[20px]">
+      {p.templates.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-[20px] gap-y-[8px] border-b border-[var(--edge)]">
+          <span className={`${label} pb-[12px]`}>{p.channelLabel}</span>
+          <div role="tablist" aria-label={p.channelLabel} className="flex flex-wrap gap-[20px]">
+            {p.templates.map((x, k) => <button key={x.label} type="button" role="tab" aria-selected={i === k} className={tab} onClick={() => setI(k)}>{x.label}</button>)}
+          </div>
+        </div>
+      )}
+      <Frame src={`/hax/v6/patterns/ref/preview.html?${t?.params ?? p.params}`} title={`${name} preview${t ? `: ${t.label}` : ""}`} />
+    </div>
+  );
+}
+
+function AuthoredView({ id, name, p }: { id: string; name: string; p: AuthoredPreview }) {
+  const [k0, c0, d0] = p.default.split("-");
+  const [kit, setKit] = useState(+k0 || 0);
+  const [ch, setCh] = useState(+c0 || 0);
+  const [dt, setDt] = useState(d0 === "x" ? 0 : +d0 || 0);
+  const details = p.details[ch];
+  const key = `${kit}-${ch}-${details ? Math.min(dt, details.options.length - 1) : "x"}`;
+  const src = `/hax/v6/patterns/authored/${id}/${p.states.includes(key) ? key : p.default}.html`;
+  // the live component draws its own kit; a pattern marked m3 (live.ts) also draws in Material 3,
+  // with the same layout, when Material is chosen (StageKitContext, LiveStage)
+  const live = LIVE_PREVIEWS[id];
+  const material = /material/i.test(p.kits[kit] ?? "");
+  const Live = live && (live.kit === kit || (live.m3 && material)) ? LIVE[id] : undefined;
+  if (Live) return (
+    <div className="flex flex-col gap-[20px]">
+      {p.kits.length > 1 && (
+        <div role="tablist" aria-label="Component kit" className="flex w-fit gap-[2px] rounded-full border border-[var(--edge-2)] bg-[var(--panel)] p-[3px]">
+          {p.kits.map((x, i) => <button key={x} type="button" role="tab" aria-selected={kit === i} className={seg} onClick={() => setKit(i)}>{x}</button>)}
+        </div>
+      )}
+      <StageKitContext.Provider value={material ? "m3" : "shadcn"}><Live name={name} /></StageKitContext.Provider>
+    </div>
+  );
+  return (
+    <div className="flex flex-col gap-[20px]">
+      {p.kits.length > 1 && (
+        <div role="tablist" aria-label="Component kit" className="flex w-fit gap-[2px] rounded-full border border-[var(--edge-2)] bg-[var(--panel)] p-[3px]">
+          {p.kits.map((x, i) => <button key={x} type="button" role="tab" aria-selected={kit === i} className={seg} onClick={() => setKit(i)}>{x}</button>)}
+        </div>
+      )}
+      {p.channels.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-[20px] gap-y-[8px] border-b border-[var(--edge)]">
+          <span className={`${label} pb-[12px]`}>{p.channelLabel}</span>
+          <div role="tablist" aria-label={p.channelLabel} className="flex flex-wrap gap-[20px]">
+            {p.channels.map((x, i) => <button key={x} type="button" role="tab" aria-selected={ch === i} className={tab} onClick={() => { setCh(i); setDt(0); }}>{x}</button>)}
+          </div>
+        </div>
+      )}
+      {details && (
+        <div className="flex flex-col gap-[10px]">
+          <span className={label}>{details.label}</span>
+          <div className="flex flex-wrap gap-[8px]">
+            {details.options.map((x, i) => <button key={x} type="button" aria-pressed={Math.min(dt, details.options.length - 1) === i} className={chip} onClick={() => setDt(i)}>{x}</button>)}
+          </div>
+        </div>
+      )}
+      <Frame src={src} title={`${name} preview`} />
+    </div>
+  );
+}

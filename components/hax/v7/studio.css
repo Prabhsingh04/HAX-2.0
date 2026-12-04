@@ -1,0 +1,18 @@
+/* The Studio (/v7/studio) is Srishti's v2 Studio, styled by app/v2.css (scoped to .v2) on the
+   Outshift theme. This file only fills what v6's theme doesn't define and puts it in v6's type. */
+.hax-v6 .hax-v6-studio {
+  --color-danger: #dc2626;
+  --color-success-bg: color-mix(in srgb, #16a34a 8%, white);
+  --color-success-border: color-mix(in srgb, #16a34a 30%, white);
+  --color-success-text: #15803d;
+  --color-evidence: #eb7251;
+  --color-text-faint: #949cab;
+  --color-ioc: #6d28d9;
+  --font-sans: var(--font-ui);
+  font-family: var(--font-ui);
+  color: var(--text);
+}
+
+/* v6's nav is fixed and 72px tall; the Studio's own layout already assumes a 72px header
+   (calc(100dvh - 4.5rem)), so it only needs the offset. */
+.hax-v6 .hax-v6-studio { padding-top: 72px; }
