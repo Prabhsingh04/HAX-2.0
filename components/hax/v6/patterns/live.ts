@@ -774,7 +774,48 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "workshop-card": { kit: 0 },
+  // Workshop Card rebuilt on 4 Dec from how agent tools schedule a session for a group (Claude's
+  // calendar connector finds free time; ChatGPT's reads events; Copilot in Outlook reschedules only
+  // one-to-ones, can't tell what a decline means and doesn't tell attendees; Codex doesn't schedule):
+  // each agenda item names the person it needs, the card says whether the session can run, and when
+  // someone it needs can't come the agent brings the organiser options and tells everyone why.
+  // components/hax/v6/workshop-card; the page text follows the board spec.
+  "workshop-card": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "Keeps a group session current after the invite: each agenda item names who it needs, the card says whether the session can still run, and when someone it needs can't come, the agent brings the organiser options and tells everyone what changed.",
+      solves: [
+        "Agents can find a free slot and send an invite, then stop. The replies come back as yes, no or maybe, with nothing saying whether the session can still do its job. When the one person an item needs declines, nobody notices until the meeting, and a decline doesn't say whether the time is the problem. Tools that move meetings do it quietly, or only for one-to-ones.",
+        "Workshop Card ties each agenda item to the person it needs and says, as answers come in, whether the session can run: waiting, at risk or ready. A decline says whether the time is the problem. When someone the session needs can't come, the agent brings the organiser times when everyone needed is free, or the option to run without that item, then tells everyone invited what changed and why, and asks again only the people it affects.",
+      ],
+      steps: [
+        { n: "01", title: "Schedule with a purpose", text: "The card shows when and where, and the agenda with the person each item needs; anyone else is optional." },
+        { n: "02", title: "Say whether it can run", text: "As people answer, the card says whether every item has the person it needs: waiting on a reply, at risk, or ready." },
+        { n: "03", title: "Make declines useful", text: "A decline says whether the time is the problem, with a note, so the agent knows whether to look for another time." },
+        { n: "04", title: "Bring the organiser options", text: "When someone an item needs can't come, the agent offers times when everyone needed is free, with who else can make each, or running without that item and how it'll be covered." },
+        { n: "05", title: "Tell everyone why", text: "The change goes to everyone invited with the reason; only the people it affects are asked again. The organiser can undo it." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "One agent schedules the session for an organiser and keeps it current as people answer." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "A scheduling agent and a note-taking agent work for one organiser, who decides when the session is at risk." },
+        { label: "Many agents + many people", marker: "primary setting", applies: true, note: "Everyone invited sees the same card: who each item needs, who's coming, and why anything moved." },
+      ],
+      spec: [{"t": "When "}, {"t": "it schedules a session for a group, or someone the session needs can't come", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "coordinates", "slot": "mode"}, {"t": " "}, {"t": "with"}, {"t": " "}, {"t": "the organiser and everyone invited", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system shared by several people", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to answer, and the organiser to choose a new time or to run without an item", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent schedules a session for a group", "Someone answers, and the session's readiness changes", "Someone an agenda item needs can't make the time"]}, {"title": "What the agent does", "text": "It ties each agenda item to the person it needs, says whether the session can run, asks whether a decline is about the time, offers the organiser times when everyone needed is free or running without the item, and tells everyone what changed and why."}, {"title": "What the receiver can do", "text": "Answer with a note, see who each item needs and who's coming, and, as the organiser, move the session, keep it without an item, or undo the change."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Everyone invited sees the same session and whether it can still do its job." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each agenda item says who it needs, and every change says why." },
+      ],
+      related: [
+        { id: "shared-cognitive-state", name: "Shared Cognitive State", summary: "Keeps what a cross-team effort holds true in one place, with owners, agreement and the version each agent works from." },
+        { id: "task-assignment", name: "Task Assignment", summary: "Assigns a task to the agent whose capabilities match, and shows who owns what." },
+        { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
+      ],
+    },
+  },
   // Decision Record rebuilt on 3 Dec from how agent tools keep a decision once it's made (Claude
   // Code's "don't ask again" rules and hook reasons, Codex auto-review's rationale and /approve,
   // ChatGPT agent's confirmations): one sealed record per decision, with who decided (a person, a
