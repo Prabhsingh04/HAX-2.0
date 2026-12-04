@@ -810,7 +810,47 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "priority-ranking": { kit: 0 },
+  // Priority Ranking rebuilt on 4 Dec from how agent tools order the work waiting for them (Claude
+  // Code queuing what's typed while it works, Codex's steer-or-queue with queued items run in order,
+  // ChatGPT Pulse learning from thumbs without saying what it learned): each task shows the factors
+  // behind its place; a move asks why and becomes a named rule, or stays one-off; the rules are
+  // listed and removable; new urgent work says what it pushed down. components/hax/v6/priority-ranking.
+  "priority-ranking": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "Shows the order the agent will work in, with the factors behind each place; when the person moves a task it asks why and keeps the answer as a rule they can see, and when urgent work arrives it says what it pushed down.",
+      solves: [
+        "Agents mostly work in the order things arrived, or the order the person happened to type them. Nothing says why one task comes before another. When the person reorders, the agent either forgets it next time or learns something it never states, and when urgent work turns up, other work slides down without anyone being told.",
+        "Priority Ranking shows the queue with a reason and the factors behind each task's place (who's affected, the deadline, the effort), and the rules the agent ranks by. When the person moves a task, the agent asks why: the answer becomes a named rule added to that list, which they can remove, or stays a one-off. When urgent work arrives, the agent places it, says what it pushed down and why, and lets the person keep it there or put it last.",
+      ],
+      steps: [
+        { n: "01", title: "Rank with reasons", text: "Each task shows why it's where it is: who's affected, when it's due, how long it takes. The first is marked as in progress." },
+        { n: "02", title: "Show the rules", text: "The rules the agent ranks by are listed under the queue, in order." },
+        { n: "03", title: "Ask why a task moved", text: "When the person moves a task, the agent asks why, with likely answers and “just this time”." },
+        { n: "04", title: "Learn in the open", text: "An answer becomes a named rule in the list, marked as learned from the person, and can be removed; “just this time” changes nothing else." },
+        { n: "05", title: "Say what new work displaced", text: "Urgent work is placed with its reason, and the agent says which task moved down and whether its deadline is still safe; the person can keep it there or put it last." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "The person sees the order one agent will work in and teaches it by moving tasks." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sees each agent's queue, why it's ordered that way, and what a new task pushed down." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A team sees one ranking, with each move and each learned rule attributed to the person who made it." },
+      ],
+      spec: [{"t": "When "}, {"t": "several tasks are waiting, the person reorders them, or urgent work arrives", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person it works for", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI and chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to reorder, say why, and keep or move new work", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Several tasks are waiting", "The person moves a task", "Urgent work arrives and changes the order"]}, {"title": "What the agent does", "text": "It ranks the tasks with the factors behind each place and lists its rules, asks why a task was moved and keeps the answer as a named rule or a one-off, and says what new work pushed down and whether its deadline is still safe."}, {"title": "What the receiver can do", "text": "Move any task, say why or keep it to this time, remove a learned rule, and keep new work where it was placed or put it last."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Every place in the queue has a reason, and every rule the agent ranks by is listed." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person reorders, decides whether a move becomes a rule, and can remove any rule." },
+      ],
+      related: [
+        { id: "task-creation", name: "Task Creation", summary: "Proposes a commitment from the conversation as a task, with its owner, sign-off and due date." },
+        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets how much an agent decides alone in each area of work, matched to its risk." },
+        { id: "subtask-generation", name: "Subtask Generation", summary: "Breaks a complex task into subtasks and shows how they combine." },
+      ],
+    },
+  },
   "subtask-generation": { kit: 0 },
   // Disclosure Gradient rebuilt on 3 Dec from how agent tools layer the detail behind a result
   // (Claude Code's condensed view and Ctrl+O transcript with subagents folded to a line; ChatGPT deep
