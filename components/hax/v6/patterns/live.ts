@@ -60,6 +60,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // Pre-Action Handshake. components/hax/v6/permission-mode; the page text follows the board spec.
   "presence-boundary": {
     kit: 0,
+    m3: true,
     page: {
       summary: "Shows what the agent may do without asking, and lets a person switch modes at any time.",
       solves: [
