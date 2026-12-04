@@ -236,7 +236,48 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "follow-up": { kit: 0 },
+  // Follow Up rebuilt on 4 Dec from how agent tools ask when a request is unclear (Claude Code's
+  // multiple-choice questions with an "Other" answer, ChatGPT deep research's questions before it
+  // starts, Codex asking mostly in Plan mode and otherwise guessing): the agent does what doesn't
+  // depend on the answer, asks the one question that changes the outcome, says what each answer
+  // leads to with its recommendation and why, goes ahead on its guess only where that can still be
+  // changed, and offers to remember the answer. components/hax/v6/follow-up.
+  "follow-up": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "State signal"],
+    page: {
+      summary: "When one fact the agent can't infer changes the outcome, it does what it can, then asks for that fact once: each answer says what it leads to, its recommendation says why, and its guess is used only where it can still be changed.",
+      solves: [
+        "Agents handle an unclear request in one of two ways: they stop and ask, sometimes several questions before doing anything, or they pick an interpretation and go on without saying so. When they ask, the options don't say what each leads to, and the same question comes back the next time.",
+        "Follow Up has the agent do everything that doesn't depend on the answer first, then ask the one question that changes the outcome, with why it's asking. Each answer says what it leads to, the recommended one says why, and the person can write their own. If they'd rather not decide, the agent goes ahead on its guess only where that can still be changed, and says it's a guess. A given answer can be remembered for the same request next time.",
+      ],
+      steps: [
+        { n: "01", title: "Do what doesn't depend on it", text: "The agent does everything it can without the answer, and shows it, so the question is only about what's left." },
+        { n: "02", title: "Ask one question, with why", text: "The one fact it can't infer that changes the outcome, and what makes it unclear." },
+        { n: "03", title: "Say what each answer leads to", text: "Each answer shows what it leads to (who it reaches, what changes); the recommended one says why. A free answer is always possible." },
+        { n: "04", title: "Go on a guess only if it can change", text: "If the person would rather not decide, the agent uses its guess only where it can still be changed, says it's a guess, and how to change it." },
+        { n: "05", title: "Offer to remember", text: "After an answer, the agent offers to use it for the same request next time, and says what would make it ask again." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The agent asks the person it works for the one thing it can't infer." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "An agent asks the person on behalf of the others, so they aren't asked the same thing twice." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "one fact the agent can't infer would change the outcome", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "requests", "slot": "mode"}, {"t": " "}, {"t": "from"}, {"t": " "}, {"t": "the person who made the request", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "an answer, their own answer, or to let it go on its guess", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A request leaves out a fact that changes the outcome", "The agent has done what doesn't depend on it", "The person answers, writes their own answer, or lets the agent guess"]}, {"title": "What the agent does", "text": "It does what it can first, asks the one question with why, says what each answer leads to and why it recommends one, goes on its guess only where that can still be changed, and offers to remember the answer."}, {"title": "What the receiver can do", "text": "Pick an answer, write their own, let the agent go with its guess and change it before it lands, and choose whether the answer is remembered."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The agent asks only about what changes the outcome, and each answer says what it leads to." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Nothing goes out on a guess that can't be changed, and a remembered answer is the person's choice." },
+      ],
+      related: [
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Agrees what the agent will do before it acts." },
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
+        { id: "memory-commitment-review", name: "Memory Commitment Review", summary: "Nothing from a session is remembered until the person saves it." },
+      ],
+    },
+  },
   "agent-memory": { kit: 0 },
   "task-creation": { kit: 0 },
   "task-assignment": { kit: 0 },
@@ -476,7 +517,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "convergence-point", name: "Convergence Point", summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on." },
         { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
-        { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
+        { id: "follow-up", name: "Follow Up", summary: "Asks for the one fact that changes the outcome, after doing what it can." },
       ],
     },
   },
@@ -558,7 +599,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "co-editing-surface", name: "Co-Editing Surface", summary: "One document a person and agents write together, each section held by one of them." },
         { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
-        { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
+        { id: "follow-up", name: "Follow Up", summary: "Asks for the one fact that changes the outcome, after doing what it can." },
       ],
     },
   },
@@ -600,7 +641,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "co-editing-surface", name: "Co-Editing Surface", summary: "One document a person and several agents write together, each section held by one of them." },
         { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
-        { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
+        { id: "follow-up", name: "Follow Up", summary: "Asks for the one fact that changes the outcome, after doing what it can." },
       ],
     },
   },
