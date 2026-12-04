@@ -356,13 +356,54 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
         { role: "Also supports", name: "Control", slug: "control", why: "Nothing is tracked until the person accepts, and every field can be changed first." },
       ],
       related: [
-        { id: "task-assignment", name: "Task Assignment", summary: "Assigns a task to the agent whose capabilities match, and shows who owns what." },
+        { id: "task-assignment", name: "Task Assignment", summary: "Hands a task to the peer best placed to do it, in view of the person, with who owns it at each step." },
         { id: "subtask-generation", name: "Subtask Generation", summary: "Breaks a complex task into subtasks and shows how they combine." },
         { id: "workshop-card", name: "Workshop Card", summary: "Keeps a group session current after the invite: who each item needs, and whether it can still run." },
       ],
     },
   },
-  "task-assignment": { kit: 0 },
+  // Task Assignment rebuilt on 4 Dec from how agents hand work to each other (Claude Code's
+  // subagents chosen by description, OpenAI Agents SDK handoffs that pass the whole conversation by
+  // default, A2A's Agent Cards and accepted / rejected / input-required tasks): the handoff shows
+  // who could take it and why one was chosen, what was sent and kept back, the receiver's question,
+  // acceptance or decline and the re-route, and who owns the task now; the person can reassign it or
+  // take it. components/hax/v6/task-assignment; the page text follows the board spec.
+  "task-assignment": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "Agent message"],
+    page: {
+      summary: "When an agent hands a task to a peer, shows who could take it and why one was chosen, what was sent and what was kept back, the peer's answer, and who owns the task now, and lets the person reassign it or take it.",
+      solves: [
+        "Agents hand work to each other by matching a description: a subagent, a transfer to another agent, a task sent to an agent that advertises the skill. The person doesn't see why that agent and not another, the receiving agent may get the whole conversation, including what it doesn't need, and when it asks a question or declines, the task can stall or quietly bounce. Afterwards, nobody is sure who is accountable.",
+        "Task Assignment makes the handoff visible. It lists who could take the task, what each can do and how busy it is, and why one was chosen. It shows what was sent and what was kept back. The receiver can accept, decline with a reason, or ask a question the sender answers. A decline re-routes to the next best. Ownership is explicit at every step, and the person can reassign the task or take it.",
+      ],
+      steps: [
+        { n: "01", title: "Find who could take it", text: "The agents (and the person) who could do the task, with what each can do, how busy it is, and why it is or isn't the best fit." },
+        { n: "02", title: "Send only what's needed", text: "The handoff carries what the receiver needs to decide and act, and says what was kept back and why." },
+        { n: "03", title: "Let the receiver answer", text: "The receiver accepts, declines with a reason, or asks a question; the sender answers what it can, and asks the person only what it can't." },
+        { n: "04", title: "Re-route on decline", text: "A decline goes to the next best candidate, and the person sees both the decline and the re-route." },
+        { n: "05", title: "Keep ownership explicit", text: "Until the receiver accepts, the sender owns the task; then the receiver does. The person can reassign it, or take it themselves, at any point." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "primary setting", applies: true, note: "Agents hand tasks to each other by what each can do, and accept, decline or ask in a structured way." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "The person sees each handoff and why, and can reassign it or take it." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a task is beyond an agent, or matches a peer better", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "delegates", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the peer best placed to do it, in view of the person overseeing", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a message to another agent and a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "the peer to accept, decline or ask, and the person to reassign if needed", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A task is beyond the agent, or a peer matches it better", "The receiver accepts, declines or asks", "The person reassigns the task or takes it"]}, {"title": "What the agent does", "text": "It lists the candidates and why it chose one, sends only what's needed and says what it kept back, answers the receiver's question, re-routes on decline, and keeps the owner explicit."}, {"title": "What the receiver can do", "text": "The peer accepts, declines with a reason or asks a question; the person sees the handoff and reassigns it or takes it."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Agents hand work to the one best placed to do it, and answer each other in a structured way." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every handoff shows why it went where it did, what was sent, and who owns the task at each step." },
+      ],
+      related: [
+        { id: "task-creation", name: "Task Creation", summary: "Proposes a commitment from the conversation as a task, with its owner, sign-off and due date." },
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows what an agent can do now: each tool allowed, asking first or blocked." },
+        { id: "credential-boundary", name: "Credential Boundary", summary: "Keeps each agent inside its own scope and settles conflicts without pooling access." },
+      ],
+    },
+  },
   // Deferred Detail, rebuilt 1 Dec from how Claude, Codex and ChatGPT plan work and ask for decisions
   // (research on the HAX Components board): components/hax/v6/deferred-detail. The page text follows
   // the board's spec.
@@ -934,7 +975,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
       related: [
         { id: "shared-cognitive-state", name: "Shared Cognitive State", summary: "Keeps what a cross-team effort holds true in one place, with owners, agreement and the version each agent works from." },
-        { id: "task-assignment", name: "Task Assignment", summary: "Assigns a task to the agent whose capabilities match, and shows who owns what." },
+        { id: "task-assignment", name: "Task Assignment", summary: "Hands a task to the peer best placed to do it, in view of the person, with who owns it at each step." },
         { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
       ],
     },
