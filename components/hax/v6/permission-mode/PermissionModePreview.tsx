@@ -34,12 +34,12 @@ export function PermissionModePreview({ name }: { name: string }) {
     >
       {place === "Chat" ? (
         <>
-          {/* a chat window: the conversation, then the prompt box at the bottom, with room above it for
-              the menu to open over the conversation */}
-          <div className="flex min-h-[460px] flex-col gap-4">
+          {/* a chat window: the conversation, then the prompt box at the bottom, with just enough room
+              above it for the open menu (290 px) to float over the conversation inside the stage */}
+          <div className="flex min-h-[396px] flex-col gap-4 sm:min-h-[364px]">
             <UserTurn>The payment tests fail since 2.18.5. Fix the timeout and check they pass.</UserTurn>
             <AgentTurn><p className="text-sm leading-6">The timeout dropped from 5s to 2s in 2.18.5. I&apos;ll put it back and run the payment tests.</p></AgentTurn>
-            <div className="mt-auto pt-6">
+            <div className="mt-auto pt-2">
               <Composer mode={mode} open={open} onOpenChange={setOpen} onPick={pick} onCycle={() => pick(next(mode))} />
             </div>
           </div>
