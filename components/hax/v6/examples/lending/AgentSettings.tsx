@@ -1,6 +1,6 @@
 "use client";
 import { Lock, ShieldCheck } from "@/components/hax/v6/ds/icons";
-import { AuthorityGradient, type AuthorityArea, type AuthorityLevel } from "../../authority-gradient/AuthorityGradient";
+import { AuthorityGradient, type AuthorityArea, type AuthorityLevel } from "./AuthorityGradientParts";
 import { AGENTS, NEVER } from "./model";
 import { Card, Pattern } from "./shared";
 

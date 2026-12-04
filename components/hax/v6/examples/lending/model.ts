@@ -10,7 +10,7 @@ import type { Decision } from "../../deferred-detail/model";
 import type { Finding } from "../../finding/model";
 import type { Reason } from "../../rationale/model";
 import type { Step as StreamStep } from "../../stream-of-thought/model";
-import type { AuthorityArea } from "../../authority-gradient/AuthorityGradient";
+import type { AuthorityArea } from "./AuthorityGradientParts";
 import type { DecisionEntry } from "./DecisionRecordParts";
 
 export const BANK = "Fabrikam Bank";

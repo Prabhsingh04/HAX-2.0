@@ -8,7 +8,7 @@ import { ArrowLeft, LayoutDashboard, ListChecks, MessageSquare, ScrollText, Sett
 import { DSContext, DSFonts } from "@/components/hax/v6/vendor/components/hax/v1/library/kit/ds";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import type { AuthorityArea, AuthorityLevel } from "../../authority-gradient/AuthorityGradient";
+import type { AuthorityArea, AuthorityLevel } from "./AuthorityGradientParts";
 import type { DecisionEntry } from "./DecisionRecordParts";
 import { AgentChat } from "./AgentChat";
 import { AgentSettings } from "./AgentSettings";

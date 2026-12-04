@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { RecordLine } from "../../activity/ActivityRecord";
 import { CitedAnswer, SourcesList } from "../../attribution/SourceAttribution";
 import type { Part } from "../../attribution/model";
-import type { AuthorityArea } from "../../authority-gradient/AuthorityGradient";
+import type { AuthorityArea } from "./AuthorityGradientParts";
 import { RunLines } from "../../certainty-boundary/CertaintyBoundary";
 import { DecisionRecord, type DecisionEntry, type DecisionPhase } from "./DecisionRecordParts";
 import { DecisionList } from "../../deferred-detail/DeferredDetail";

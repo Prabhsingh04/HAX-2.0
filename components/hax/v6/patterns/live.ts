@@ -50,7 +50,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
         { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
         { id: "disclosure-gradient", name: "Disclosure Gradient", summary: "Leads with the result, then opens why, who did what and the full trace, one depth at a time." },
         { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
-        { id: "lineage-view", name: "Lineage View", summary: "Shows what claims, artifacts and decisions depend on a given agent output." },
+        { id: "lineage-view", name: "Lineage View", summary: "When an agent's output is disputed, shows everything that used it and follows the correction through." },
       ],
     },
   },
@@ -236,10 +236,174 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "follow-up": { kit: 0 },
-  "agent-memory": { kit: 0 },
-  "task-creation": { kit: 0 },
-  "task-assignment": { kit: 0 },
+  // Follow Up rebuilt on 4 Dec from how agent tools ask when a request is unclear (Claude Code's
+  // multiple-choice questions with an "Other" answer, ChatGPT deep research's questions before it
+  // starts, Codex asking mostly in Plan mode and otherwise guessing): the agent does what doesn't
+  // depend on the answer, asks the one question that changes the outcome, says what each answer
+  // leads to with its recommendation and why, goes ahead on its guess only where that can still be
+  // changed, and offers to remember the answer. components/hax/v6/follow-up.
+  "follow-up": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "State signal"],
+    page: {
+      summary: "When one fact the agent can't infer changes the outcome, it does what it can, then asks for that fact once: each answer says what it leads to, its recommendation says why, and its guess is used only where it can still be changed.",
+      solves: [
+        "Agents handle an unclear request in one of two ways: they stop and ask, sometimes several questions before doing anything, or they pick an interpretation and go on without saying so. When they ask, the options don't say what each leads to, and the same question comes back the next time.",
+        "Follow Up has the agent do everything that doesn't depend on the answer first, then ask the one question that changes the outcome, with why it's asking. Each answer says what it leads to, the recommended one says why, and the person can write their own. If they'd rather not decide, the agent goes ahead on its guess only where that can still be changed, and says it's a guess. A given answer can be remembered for the same request next time.",
+      ],
+      steps: [
+        { n: "01", title: "Do what doesn't depend on it", text: "The agent does everything it can without the answer, and shows it, so the question is only about what's left." },
+        { n: "02", title: "Ask one question, with why", text: "The one fact it can't infer that changes the outcome, and what makes it unclear." },
+        { n: "03", title: "Say what each answer leads to", text: "Each answer shows what it leads to (who it reaches, what changes); the recommended one says why. A free answer is always possible." },
+        { n: "04", title: "Go on a guess only if it can change", text: "If the person would rather not decide, the agent uses its guess only where it can still be changed, says it's a guess, and how to change it." },
+        { n: "05", title: "Offer to remember", text: "After an answer, the agent offers to use it for the same request next time, and says what would make it ask again." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The agent asks the person it works for the one thing it can't infer." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "An agent asks the person on behalf of the others, so they aren't asked the same thing twice." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "one fact the agent can't infer would change the outcome", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "requests", "slot": "mode"}, {"t": " "}, {"t": "from"}, {"t": " "}, {"t": "the person who made the request", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "an answer, their own answer, or to let it go on its guess", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A request leaves out a fact that changes the outcome", "The agent has done what doesn't depend on it", "The person answers, writes their own answer, or lets the agent guess"]}, {"title": "What the agent does", "text": "It does what it can first, asks the one question with why, says what each answer leads to and why it recommends one, goes on its guess only where that can still be changed, and offers to remember the answer."}, {"title": "What the receiver can do", "text": "Pick an answer, write their own, let the agent go with its guess and change it before it lands, and choose whether the answer is remembered."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The agent asks only about what changes the outcome, and each answer says what it leads to." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Nothing goes out on a guess that can't be changed, and a remembered answer is the person's choice." },
+      ],
+      related: [
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Agrees what the agent will do before it acts." },
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
+        { id: "memory-commitment-review", name: "Memory Commitment Review", summary: "Nothing from a session is remembered until the person saves it." },
+      ],
+    },
+  },
+  // Agent Memory (Memory) rebuilt on 4 Dec from how agent tools show memory at the moment they use
+  // it (ChatGPT's Sources under an answer, Claude's past-chat search with links and its editable
+  // memory topics, Codex's Memories switched on or off per chat): each part of the answer is marked
+  // with the memory behind it, a memory that may be stale says why, correcting it or setting it
+  // aside redoes the answer, and memory can be switched off for the chat. Deciding what to save at
+  // the end of a session is Memory Commitment Review. components/hax/v6/agent-memory.
+  "agent-memory": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Settings panel", "State signal"],
+    page: {
+      summary: "When an answer uses what the agent remembers, marks which part each memory changed, flags a memory that may be out of date, and redoes the answer when the person corrects it, sets it aside, or turns memory off for the chat.",
+      solves: [
+        "Agents that remember use it quietly. At best an answer lists the memories behind it somewhere underneath, without saying what each one changed. A memory that has gone out of date keeps shaping answers until the person notices, and correcting it happens in a menu or in Settings, after which the answer that used it stays wrong.",
+        "Memory shows, with the answer, which memories it used and which part of the answer each one changed. A memory that may be out of date says why the agent thinks so. The person can correct a memory right there, which changes it everywhere and redoes the answer; set one aside for this chat; or turn memory off for the chat. The settings list shows the same memories with where each was learned, when it was last used, and what was corrected.",
+      ],
+      steps: [
+        { n: "01", title: "Mark what memory changed", text: "Each part of the answer shows the memories behind it; each memory says what it changed here." },
+        { n: "02", title: "Flag what may be stale", text: "A memory that newer information contradicts says so, and what the agent saw." },
+        { n: "03", title: "Correct it where it's used", text: "The person corrects the memory in place; it changes everywhere, the answer is redone, and the correction can be undone." },
+        { n: "04", title: "Set aside, or switch off", text: "A memory can be left out of this chat only, or memory turned off for the chat: then nothing remembered is used, and nothing from it is saved." },
+        { n: "05", title: "Keep the list honest", text: "Settings lists every memory with where it was learned, when it was last used, what may be stale and what was corrected; any can be forgotten." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees and corrects what the agent remembers about them, where it's used." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "Agents that share a memory mark when they use it, so a correction reaches all of them." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "an answer uses what the agent remembers", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person it remembers", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and the settings panel", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to correct a memory, set it aside for the chat, turn memory off, or forget it", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["An answer uses a memory", "Newer information contradicts a memory", "The person corrects, sets aside or forgets a memory, or turns memory off"]}, {"title": "What the agent does", "text": "It marks which part of the answer each memory changed, flags a memory that may be stale and why, redoes the answer after a correction or when a memory is set aside, and uses no memory, and saves nothing, when memory is off for the chat."}, {"title": "What the receiver can do", "text": "See which memory changed what, correct a memory where it's used, set one aside for this chat, turn memory off for the chat, and review or forget any memory in Settings."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "The person corrects, sets aside or switches off memory at the moment it's used." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every part of the answer can be traced to the memory behind it, and every memory to where it was learned." },
+      ],
+      related: [
+        { id: "memory-commitment-review", name: "Memory Commitment Review", summary: "Nothing from a session is remembered until the person saves it." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Cites each claim where it's made, down to the exact passage." },
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
+      ],
+    },
+  },
+  // Task Creation rebuilt on 4 Dec from how agent tools turn requests into tracked work (Claude
+  // Code's Tasks for the agent's own work, ChatGPT's scheduled tasks created when asked, Codex's cloud
+  // task from an @codex mention): a commitment made in conversation is proposed as a task with its
+  // done-when, owner, sign-off and due date, each traced to where it came from; a similar task on
+  // the board is found; and the person accepts, edits, adds it to the existing task or declines.
+  // components/hax/v6/task-creation; the page text follows the board spec.
+  "task-creation": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "When a conversation produces a commitment, proposes it as a task with what done means, who owns it, who signs off and when it's due, each traced to where it came from, and checks the board for the same task first.",
+      solves: [
+        "Commitments get made in conversation (\"get it ready for Friday, Omar signs it off\") and then live only in the chat. Agent tools track the agent's own steps, or create a task only when asked, without saying what done means or who signs off, and nobody checks whether the team already has the same task, so work is duplicated or dropped.",
+        "Task Creation has the agent notice the commitment and propose a task: its name, what done means, the owner, who signs off and the due date, each with where it came from (the message, the team's template, a suggestion). It finds a similar task already on the board and offers to add to it instead. Nothing is added until the person accepts; they can edit any field first, or not track it.",
+      ],
+      steps: [
+        { n: "01", title: "Notice the commitment", text: "A request with a result, a deadline or a sign-off becomes a proposed task, not just a reply." },
+        { n: "02", title: "Fill it in from what was said", text: "Name, done-when, owner, sign-off and due date, each with where it came from; anything the agent filled in itself says so." },
+        { n: "03", title: "Check the board", text: "A similar task already on the board is shown, with the option to add to it rather than create a second one." },
+        { n: "04", title: "Accept, edit or decline", text: "Nothing is added until the person accepts. They can change any field first, or not track it." },
+        { n: "05", title: "Track it with the team", text: "The task appears on the team's board with its owner, sign-off and due date, marked as new or updated; the agent starts its part." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "The agent turns a commitment in the person's chat into a task for them to accept." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person accepts, edits or declines the task, and chooses which agent or person owns it." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "The team sees the task on its board with who proposed it and who signs off, and an existing task is updated instead of duplicated." },
+      ],
+      spec: [{"t": "When "}, {"t": "a conversation produces a commitment with a result, deadline or sign-off", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "proposes", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person who made it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to accept, edit, add it to an existing task, or decline", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A request carries a result, a deadline or a sign-off", "A similar task is already on the board", "The person accepts, edits, merges or declines"]}, {"title": "What the agent does", "text": "It proposes the task with each field traced to where it came from, points to a similar task on the board, adds nothing until the person accepts, and starts its part once it owns the task."}, {"title": "What the receiver can do", "text": "Accept the task, change any field first, add it to the existing task instead, decline it, and undo."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "A commitment made in conversation becomes a task the team can see, with an owner and a sign-off." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Nothing is tracked until the person accepts, and every field can be changed first." },
+      ],
+      related: [
+        { id: "task-assignment", name: "Task Assignment", summary: "Hands a task to the peer best placed to do it, in view of the person, with who owns it at each step." },
+        { id: "subtask-generation", name: "Subtask Generation", summary: "Breaks a big task into subtasks in stages, with owners, what each waits on, and where it stops for the person." },
+        { id: "workshop-card", name: "Workshop Card", summary: "Keeps a group session current after the invite: who each item needs, and whether it can still run." },
+      ],
+    },
+  },
+  // Task Assignment rebuilt on 4 Dec from how agents hand work to each other (Claude Code's
+  // subagents chosen by description, OpenAI Agents SDK handoffs that pass the whole conversation by
+  // default, A2A's Agent Cards and accepted / rejected / input-required tasks): the handoff shows
+  // who could take it and why one was chosen, what was sent and kept back, the receiver's question,
+  // acceptance or decline and the re-route, and who owns the task now; the person can reassign it or
+  // take it. components/hax/v6/task-assignment; the page text follows the board spec.
+  "task-assignment": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "Agent message"],
+    page: {
+      summary: "When an agent hands a task to a peer, shows who could take it and why one was chosen, what was sent and what was kept back, the peer's answer, and who owns the task now, and lets the person reassign it or take it.",
+      solves: [
+        "Agents hand work to each other by matching a description: a subagent, a transfer to another agent, a task sent to an agent that advertises the skill. The person doesn't see why that agent and not another, the receiving agent may get the whole conversation, including what it doesn't need, and when it asks a question or declines, the task can stall or quietly bounce. Afterwards, nobody is sure who is accountable.",
+        "Task Assignment makes the handoff visible. It lists who could take the task, what each can do and how busy it is, and why one was chosen. It shows what was sent and what was kept back. The receiver can accept, decline with a reason, or ask a question the sender answers. A decline re-routes to the next best. Ownership is explicit at every step, and the person can reassign the task or take it.",
+      ],
+      steps: [
+        { n: "01", title: "Find who could take it", text: "The agents (and the person) who could do the task, with what each can do, how busy it is, and why it is or isn't the best fit." },
+        { n: "02", title: "Send only what's needed", text: "The handoff carries what the receiver needs to decide and act, and says what was kept back and why." },
+        { n: "03", title: "Let the receiver answer", text: "The receiver accepts, declines with a reason, or asks a question; the sender answers what it can, and asks the person only what it can't." },
+        { n: "04", title: "Re-route on decline", text: "A decline goes to the next best candidate, and the person sees both the decline and the re-route." },
+        { n: "05", title: "Keep ownership explicit", text: "Until the receiver accepts, the sender owns the task; then the receiver does. The person can reassign it, or take it themselves, at any point." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "primary setting", applies: true, note: "Agents hand tasks to each other by what each can do, and accept, decline or ask in a structured way." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "The person sees each handoff and why, and can reassign it or take it." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "a task is beyond an agent, or matches a peer better", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "delegates", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the peer best placed to do it, in view of the person overseeing", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a message to another agent and a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "the peer to accept, decline or ask, and the person to reassign if needed", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A task is beyond the agent, or a peer matches it better", "The receiver accepts, declines or asks", "The person reassigns the task or takes it"]}, {"title": "What the agent does", "text": "It lists the candidates and why it chose one, sends only what's needed and says what it kept back, answers the receiver's question, re-routes on decline, and keeps the owner explicit."}, {"title": "What the receiver can do", "text": "The peer accepts, declines with a reason or asks a question; the person sees the handoff and reassigns it or takes it."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Agents hand work to the one best placed to do it, and answer each other in a structured way." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every handoff shows why it went where it did, what was sent, and who owns the task at each step." },
+      ],
+      related: [
+        { id: "task-creation", name: "Task Creation", summary: "Proposes a commitment from the conversation as a task, with its owner, sign-off and due date." },
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows what an agent can do now: each tool allowed, asking first or blocked." },
+        { id: "credential-boundary", name: "Credential Boundary", summary: "Keeps each agent inside its own scope and settles conflicts without pooling access." },
+      ],
+    },
+  },
   // Deferred Detail, rebuilt 1 Dec from how Claude, Codex and ChatGPT plan work and ask for decisions
   // (research on the HAX Components board): components/hax/v6/deferred-detail. The page text follows
   // the board's spec.
@@ -313,7 +477,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
       related: [
         { id: "capability-manifest", name: "Capability Manifest", summary: "Shows an agent's capabilities, limits, alerts, and connection status so people know what it can do before using it." },
-        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets a separate autonomy level for each workflow area, matching authority to risk." },
+        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets how much an agent decides alone in each area of work, matched to its risk." },
         { id: "structured-finding", name: "Structured Finding", summary: "Generated work flagged for review." },
         { id: "activity-record", name: "Activity Record", summary: "The run, line by line." },
       ],
@@ -436,7 +600,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "capability-manifest", name: "Capability Manifest", summary: "Shows what an agent can do now: its tools, whether each is allowed, asks first or is blocked, and what's out of reach and why." },
         { id: "convergence-point", name: "Convergence Point", summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on." },
-        { id: "shared-cognitive-state", name: "Shared Cognitive State", summary: "Keeps goals, assumptions, conflicts, and open questions visible to people and agents working together." },
+        { id: "shared-cognitive-state", name: "Shared Cognitive State", summary: "Keeps what a cross-team effort holds true in one place, with owners, agreement and the version each agent works from." },
       ],
     },
   },
@@ -476,7 +640,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "convergence-point", name: "Convergence Point", summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on." },
         { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
-        { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
+        { id: "follow-up", name: "Follow Up", summary: "Asks for the one fact that changes the outcome, after doing what it can." },
       ],
     },
   },
@@ -558,7 +722,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "co-editing-surface", name: "Co-Editing Surface", summary: "One document a person and agents write together, each section held by one of them." },
         { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
-        { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
+        { id: "follow-up", name: "Follow Up", summary: "Asks for the one fact that changes the outcome, after doing what it can." },
       ],
     },
   },
@@ -600,13 +764,134 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "co-editing-surface", name: "Co-Editing Surface", summary: "One document a person and several agents write together, each section held by one of them." },
         { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
-        { id: "follow-up", name: "Follow Up", summary: "Asks one clarifying question when a request is ambiguous." },
+        { id: "follow-up", name: "Follow Up", summary: "Asks for the one fact that changes the outcome, after doing what it can." },
       ],
     },
   },
-  "shared-cognitive-state": { kit: 0 },
-  "priority-ranking": { kit: 0 },
-  "subtask-generation": { kit: 0 },
+  // Shared Cognitive State rebuilt on 4 Dec from how agent tools keep a shared picture across people
+  // and agents (ChatGPT shared projects' instructions, files and memory, and group chats; Claude
+  // Code agent teams' separate contexts, messages and task list; Codex's AGENTS.md): what the effort
+  // holds true now, each item with its owner, who agreed and the agents that use it; an agent raises
+  // a conflict; a change lands when the owning teams agree; and each agent shows the version it
+  // works from. components/hax/v6/shared-cognitive-state; the page text follows the board spec.
+  "shared-cognitive-state": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "Keeps what a cross-team effort holds true in one place, each goal, decision, assumption and question with its owner, who agreed and which agents use it, and shows which version each agent works from.",
+      solves: [
+        "When several teams and their agents work on one effort, each agent works from its own context and each team from its own plan. Agent tools share instructions and files, which anyone with edit access can change, but not what the effort currently believes: who decided it, who agreed, and which agents are relying on it. Two teams' decisions can contradict each other, and an agent can keep working from a belief that changed an hour ago.",
+        "Shared Cognitive State keeps the effort's goal, decisions, assumptions and open questions in one place, each with its owner, the teams that agreed and the agents that use it. An agent that finds two items in conflict raises it with both. A change lands as a new version only when the teams that own it agree, and every agent shows the version it works from, so anyone can see who hasn't caught up.",
+      ],
+      steps: [
+        { n: "01", title: "Hold one picture", text: "The effort's goal, decisions, assumptions and open questions, in one place for every team and agent." },
+        { n: "02", title: "Say whose each item is", text: "Each item names the team that owns it, the teams that agreed, and the agents that use it. An assumption no one has confirmed says so." },
+        { n: "03", title: "Raise conflicts", text: "An agent that finds two items in conflict raises it with both owners, shows both items and pauses the work that depends on them." },
+        { n: "04", title: "Change by agreement", text: "One owner proposes a change; it lands as a new version when the other owner agrees. Until then both items stay as they are, and the proposal can be withdrawn." },
+        { n: "05", title: "Show who has caught up", text: "Each agent shows the version it works from and what that means for its work, until every agent is on the new version." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "applies", applies: true, note: "Agents work from the same shared state, raise conflicts they find in it, and pick up each new version." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "One person owns the shared state and settles what the agents raise." },
+        { label: "Many agents + many people", marker: "primary setting", applies: true, note: "Each team owns its items; a change to one needs the teams it affects to agree, and every team sees which agents have caught up." },
+      ],
+      spec: [{"t": "When "}, {"t": "work spans teams and their agents, or an agent finds two items in conflict", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "coordinates", "slot": "mode"}, {"t": " "}, {"t": "with"}, {"t": " "}, {"t": "the teams that own those items", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system shared by several teams", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI and chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "one to propose a change and the other to agree before it lands", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Work spans several teams and their agents", "An agent finds two items in the shared state in conflict", "A change is agreed and the agents pick up the new version"]}, {"title": "What the agent does", "text": "It works from the shared state, names the version it works from, raises a conflict with both owners and pauses the work that depends on it, and picks up the new version once both have agreed."}, {"title": "What the receiver can do", "text": "See each item's owner, who agreed and which agents use it, propose a change for their team or agree to one, withdraw a proposal, and see which agents haven't caught up."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Teams and agents work from one picture, and change it only by agreement." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each item shows whose it is and who relies on it, and each agent shows the version it works from." },
+      ],
+      related: [
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
+        { id: "lineage-view", name: "Lineage View", summary: "When an agent's output is disputed, shows everything that used it and follows the correction through." },
+        { id: "credential-boundary", name: "Credential Boundary", summary: "Keeps each agent inside its own scope and settles conflicts without pooling access." },
+      ],
+    },
+  },
+  // Priority Ranking rebuilt on 4 Dec from how agent tools order the work waiting for them (Claude
+  // Code queuing what's typed while it works, Codex's steer-or-queue with queued items run in order,
+  // ChatGPT Pulse learning from thumbs without saying what it learned): each task shows the factors
+  // behind its place; a move asks why and becomes a named rule, or stays one-off; the rules are
+  // listed and removable; new urgent work says what it pushed down. components/hax/v6/priority-ranking.
+  "priority-ranking": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "Shows the order the agent will work in, with the factors behind each place; when the person moves a task it asks why and keeps the answer as a rule they can see, and when urgent work arrives it says what it pushed down.",
+      solves: [
+        "Agents mostly work in the order things arrived, or the order the person happened to type them. Nothing says why one task comes before another. When the person reorders, the agent either forgets it next time or learns something it never states, and when urgent work turns up, other work slides down without anyone being told.",
+        "Priority Ranking shows the queue with a reason and the factors behind each task's place (who's affected, the deadline, the effort), and the rules the agent ranks by. When the person moves a task, the agent asks why: the answer becomes a named rule added to that list, which they can remove, or stays a one-off. When urgent work arrives, the agent places it, says what it pushed down and why, and lets the person keep it there or put it last.",
+      ],
+      steps: [
+        { n: "01", title: "Rank with reasons", text: "Each task shows why it's where it is: who's affected, when it's due, how long it takes. The first is marked as in progress." },
+        { n: "02", title: "Show the rules", text: "The rules the agent ranks by are listed under the queue, in order." },
+        { n: "03", title: "Ask why a task moved", text: "When the person moves a task, the agent asks why, with likely answers and “just this time”." },
+        { n: "04", title: "Learn in the open", text: "An answer becomes a named rule in the list, marked as learned from the person, and can be removed; “just this time” changes nothing else." },
+        { n: "05", title: "Say what new work displaced", text: "Urgent work is placed with its reason, and the agent says which task moved down and whether its deadline is still safe; the person can keep it there or put it last." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "The person sees the order one agent will work in and teaches it by moving tasks." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sees each agent's queue, why it's ordered that way, and what a new task pushed down." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A team sees one ranking, with each move and each learned rule attributed to the person who made it." },
+      ],
+      spec: [{"t": "When "}, {"t": "several tasks are waiting, the person reorders them, or urgent work arrives", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person it works for", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI and chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to reorder, say why, and keep or move new work", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Several tasks are waiting", "The person moves a task", "Urgent work arrives and changes the order"]}, {"title": "What the agent does", "text": "It ranks the tasks with the factors behind each place and lists its rules, asks why a task was moved and keeps the answer as a named rule or a one-off, and says what new work pushed down and whether its deadline is still safe."}, {"title": "What the receiver can do", "text": "Move any task, say why or keep it to this time, remove a learned rule, and keep new work where it was placed or put it last."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Every place in the queue has a reason, and every rule the agent ranks by is listed." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person reorders, decides whether a move becomes a rule, and can remove any rule." },
+      ],
+      related: [
+        { id: "task-creation", name: "Task Creation", summary: "Proposes a commitment from the conversation as a task, with its owner, sign-off and due date." },
+        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets how much an agent decides alone in each area of work, matched to its risk." },
+        { id: "subtask-generation", name: "Subtask Generation", summary: "Breaks a big task into subtasks in stages, with owners, what each waits on, and where it stops for the person." },
+      ],
+    },
+  },
+  // Subtask Generation rebuilt on 4 Dec from how agent tools break big work into pieces (Claude
+  // Code's plan mode approved as a whole, Codex's old Ask mode with a Start button per suggested
+  // task, ChatGPT deep research's editable plan): subtasks in stages, each with its owner, done-when,
+  // what it waits on and an optional go-ahead; removing one says what it costs and what depended on
+  // it; accepting starts the first stage only. components/hax/v6/subtask-generation.
+  "subtask-generation": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "Breaks a task too big for one step into subtasks laid out in stages: what runs together, who does each, what done means, what each waits on, and where the agent will stop for the person's go-ahead.",
+      solves: [
+        "A big task gets handed over as one job, or broken into a plan that's approved as a single block of text. The person can't see which parts run at the same time and which wait, who does each part, or where the work will stop for them, and if they cut a step, nothing says what depended on it.",
+        "Subtask Generation lays the subtasks out in stages. Each has an owner, what done means, an estimate, what it waits on, and whether it needs the person's go-ahead before it starts, which they can switch on or off. Removing a subtask says what that costs and which subtasks depended on it, with undo. Accepting starts only the first stage; the rest wait for what they depend on and for any go-ahead.",
+      ],
+      steps: [
+        { n: "01", title: "Split into stages", text: "Subtasks are grouped by what they wait on: those in the same stage run at the same time." },
+        { n: "02", title: "Give each an owner and a finish", text: "Each subtask names who does it, what done means and roughly how long it takes." },
+        { n: "03", title: "Mark the stops", text: "A subtask that should wait for the person's go-ahead says so; the person can add or remove that stop on any subtask." },
+        { n: "04", title: "Show what a cut costs", text: "Removing a subtask says what that costs and which subtasks waited on it; it can be undone." },
+        { n: "05", title: "Start the first stage", text: "Accepting starts only the first stage; later stages start as what they wait on finishes, and stop where the person asked." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "applies", applies: true, note: "Each agent takes its subtasks and starts when what it waits on is done." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person reviews the breakdown, sets where the work stops for them, and starts it." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Teams see who does each subtask and which stage it's in." },
+      ],
+      spec: [{"t": "When "}, {"t": "a task is too big for one step", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "proposes", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person who owns the task", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to remove subtasks, set where it stops for them, and start it or keep it as one task", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A task is too big for one step", "The person removes a subtask or changes where it stops", "The person starts the work or keeps it as one task"]}, {"title": "What the agent does", "text": "It lays the subtasks out in stages with owner, done-when, estimate and what each waits on, marks where it will stop for the person, says what removing a subtask costs, and starts only the first stage."}, {"title": "What the receiver can do", "text": "Remove a subtask (and undo), switch the go-ahead on or off for any subtask, start the first stage, or keep it as one task."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The breakdown shows what runs together, who does each part, and what each waits on." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person decides where the work stops for them, and cutting a step shows what it costs." },
+      ],
+      related: [
+        { id: "task-creation", name: "Task Creation", summary: "Proposes a commitment from the conversation as a task, with its owner, sign-off and due date." },
+        { id: "task-assignment", name: "Task Assignment", summary: "Hands a task to the peer best placed to do it, in view of the person, with who owns it at each step." },
+        { id: "priority-ranking", name: "Priority Ranking", summary: "Shows the order the agent will work in and why, and learns from the person's reordering in the open." },
+      ],
+    },
+  },
   // Disclosure Gradient rebuilt on 3 Dec from how agent tools layer the detail behind a result
   // (Claude Code's condensed view and Ctrl+O transcript with subagents folded to a line; ChatGPT deep
   // research's step-and-source sidebar; Claude Research's lead agent and subagents): four depths, each
@@ -648,7 +933,49 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "lineage-view": { kit: 0 },
+  // Lineage View rebuilt on 4 Dec from how agent tools show where a result came from and what rests
+  // on it (ChatGPT deep research's sources and activity history, Claude's citations, Codex's cited
+  // logs and test output, Claude Code agent teams' task dependencies, and data tools' downstream
+  // impact analysis): a disputed output shows its source and every piece of work that used it,
+  // directly or through other work; what leaves the company is held; once the correction is
+  // accepted, agents redo their work and the person gets the decisions that are theirs.
+  // components/hax/v6/lineage-view; the page text follows the board spec.
+  "lineage-view": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "When an agent's output is disputed, shows where it came from and everything that used it, directly or through other work, holds what would reach customers, and follows the correction through.",
+      solves: [
+        "Agent tools point upstream: an answer cites its sources, a task shows the logs and tests behind it. None points the other way. When an agent's figure turns out to be wrong, nobody can see which decisions, drafts and forecasts used it, so a promotion goes out on stock that isn't there, and each team finds out separately.",
+        "Lineage View shows a disputed output with where it came from and what disputes it, and lists every piece of work that used it, directly or through other work, with what each assumed. Anything that would reach customers is held while it's disputed. Once the person accepts the correction, the agents redo what they can, and the decisions that were a person's go back to that person; what was held waits for them.",
+      ],
+      steps: [
+        { n: "01", title: "Show both sides of the dispute", text: "The reported figure, who produced it and from what, next to the figure that disputes it, who found it and why." },
+        { n: "02", title: "List what used it", text: "Every decision, reservation, forecast or draft that used the figure, with its agent, its path to the figure (directly or through other work) and what it assumed." },
+        { n: "03", title: "Hold what goes out", text: "Work that would reach customers or other systems is held while the figure is disputed, and says so." },
+        { n: "04", title: "Follow the correction", text: "When the person accepts the correction, each agent redoes the work that's its own and says what changed; the old figure is kept as an earlier version." },
+        { n: "05", title: "Return decisions to people", text: "A decision a person made on the old figure goes back to them; work that depends on it waits until they decide, then follows." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "applies", applies: true, note: "Agents that used the figure redo their work from the correction, and pass the change on to work built on theirs." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "The person accepts the correction and makes the decisions that were theirs; the agents redo the rest." },
+        { label: "Many agents + many people", marker: "primary setting", applies: true, note: "Sales, fulfillment, finance and marketing see what used the same figure, and each decision goes back to the person who made it." },
+      ],
+      spec: [{"t": "When "}, {"t": "an agent's output is disputed or corrected", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "every team whose work used it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system shared by several teams", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI and chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to accept the correction, then decide what was theirs while the agents redo the rest", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["An agent's output is disputed by a newer or better source", "The person accepts the correction", "A decision made on the old output goes back to a person"]}, {"title": "What the agent does", "text": "It shows both figures and where each came from, lists every piece of work that used the output with its path and what it assumed, holds what would reach customers, and after the correction redoes its own work, says what changed and keeps the old figure as an earlier version."}, {"title": "What the receiver can do", "text": "Compare the two figures, see what used the output and how, accept the correction or undo it, decide again on what was theirs, and change that decision before anything goes out."}]},
+      principles: [
+        { role: "Primary", name: "Traceability", slug: "traceability", why: "Every piece of work can be traced to the figure it used, and a correction can be followed to everything it changes." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Nothing reaches customers on a disputed figure, and decisions a person made come back to them." },
+      ],
+      related: [
+        { id: "source-attribution", name: "Source Attribution", summary: "Cites each claim where it's made, down to the exact passage." },
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
+        { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
+      ],
+    },
+  },
   // Co-Editing Surface rebuilt on 3 Dec from how agent tools handle several writers on one artifact
   // (Claude Code agent teams lock task claims, not files, and advise one owner per file; Codex gives
   // each task its own worktree; ChatGPT canvas rewrites the whole piece unless text is selected): each
@@ -691,7 +1018,48 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "workshop-card": { kit: 0 },
+  // Workshop Card rebuilt on 4 Dec from how agent tools schedule a session for a group (Claude's
+  // calendar connector finds free time; ChatGPT's reads events; Copilot in Outlook reschedules only
+  // one-to-ones, can't tell what a decline means and doesn't tell attendees; Codex doesn't schedule):
+  // each agenda item names the person it needs, the card says whether the session can run, and when
+  // someone it needs can't come the agent brings the organiser options and tells everyone why.
+  // components/hax/v6/workshop-card; the page text follows the board spec.
+  "workshop-card": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "Keeps a group session current after the invite: each agenda item names who it needs, the card says whether the session can still run, and when someone it needs can't come, the agent brings the organiser options and tells everyone what changed.",
+      solves: [
+        "Agents can find a free slot and send an invite, then stop. The replies come back as yes, no or maybe, with nothing saying whether the session can still do its job. When the one person an item needs declines, nobody notices until the meeting, and a decline doesn't say whether the time is the problem. Tools that move meetings do it quietly, or only for one-to-ones.",
+        "Workshop Card ties each agenda item to the person it needs and says, as answers come in, whether the session can run: waiting, at risk or ready. A decline says whether the time is the problem. When someone the session needs can't come, the agent brings the organiser times when everyone needed is free, or the option to run without that item, then tells everyone invited what changed and why, and asks again only the people it affects.",
+      ],
+      steps: [
+        { n: "01", title: "Schedule with a purpose", text: "The card shows when and where, and the agenda with the person each item needs; anyone else is optional." },
+        { n: "02", title: "Say whether it can run", text: "As people answer, the card says whether every item has the person it needs: waiting on a reply, at risk, or ready." },
+        { n: "03", title: "Make declines useful", text: "A decline says whether the time is the problem, with a note, so the agent knows whether to look for another time." },
+        { n: "04", title: "Bring the organiser options", text: "When someone an item needs can't come, the agent offers times when everyone needed is free, with who else can make each, or running without that item and how it'll be covered." },
+        { n: "05", title: "Tell everyone why", text: "The change goes to everyone invited with the reason; only the people it affects are asked again. The organiser can undo it." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "One agent schedules the session for an organiser and keeps it current as people answer." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "A scheduling agent and a note-taking agent work for one organiser, who decides when the session is at risk." },
+        { label: "Many agents + many people", marker: "primary setting", applies: true, note: "Everyone invited sees the same card: who each item needs, who's coming, and why anything moved." },
+      ],
+      spec: [{"t": "When "}, {"t": "it schedules a session for a group, or someone the session needs can't come", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "coordinates", "slot": "mode"}, {"t": " "}, {"t": "with"}, {"t": " "}, {"t": "the organiser and everyone invited", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system shared by several people", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to answer, and the organiser to choose a new time or to run without an item", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent schedules a session for a group", "Someone answers, and the session's readiness changes", "Someone an agenda item needs can't make the time"]}, {"title": "What the agent does", "text": "It ties each agenda item to the person it needs, says whether the session can run, asks whether a decline is about the time, offers the organiser times when everyone needed is free or running without the item, and tells everyone what changed and why."}, {"title": "What the receiver can do", "text": "Answer with a note, see who each item needs and who's coming, and, as the organiser, move the session, keep it without an item, or undo the change."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Everyone invited sees the same session and whether it can still do its job." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each agenda item says who it needs, and every change says why." },
+      ],
+      related: [
+        { id: "shared-cognitive-state", name: "Shared Cognitive State", summary: "Keeps what a cross-team effort holds true in one place, with owners, agreement and the version each agent works from." },
+        { id: "task-assignment", name: "Task Assignment", summary: "Hands a task to the peer best placed to do it, in view of the person, with who owns it at each step." },
+        { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
+      ],
+    },
+  },
   // Decision Record rebuilt on 3 Dec from how agent tools keep a decision once it's made (Claude
   // Code's "don't ask again" rules and hook reasons, Codex auto-review's rationale and /approve,
   // ChatGPT agent's confirmations): one sealed record per decision, with who decided (a person, a
@@ -729,11 +1097,53 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "activity-record", name: "Activity Record", summary: "Keeps the full record of the agent's work; a decision is one entry in it." },
         { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Agrees what the agent will do before it acts." },
-        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets which decisions an agent makes alone and which go to a person." },
+        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets how much an agent decides alone in each area of work, matched to its risk." },
       ],
     },
   },
-  "authority-gradient": { kit: 0 },
+  // Authority Gradient rebuilt on 4 Dec from how agent tools let people set how much an agent decides
+  // alone (Claude Code's allow / ask / deny rules and managed settings, Claude connectors' Always
+  // allow / Needs approval / Blocked under an organisation role, Codex's approval policy and the
+  // narrow rules it proposes at an approval, ChatGPT agent's fixed confirmations): a level per area
+  // of work, grouped by risk, with who set it and the organisation's limits, and at the boundary a
+  // narrower rule the person scopes. components/hax/v6/authority-gradient; the page text follows the
+  // board spec.
+  "authority-gradient": {
+    kit: 0,
+    m3: true,
+    places: ["Settings panel", "Chat", "State signal"],
+    page: {
+      summary: "Sets how much an agent decides on its own in each area of work, matched to its risk and within the organisation's limits, and turns repeated approvals into narrow rules the person scopes.",
+      solves: [
+        "One switch for how much an agent may do is either too loose for refunds or too tight for lookups. Agent tools let people allow, ask or block each tool, but in tool names rather than the work (refunds up to $1,000), without saying who set a level or where an admin's limit stops them. And the same safe request gets approved again and again, or waved through with a rule broader than intended.",
+        "Authority Gradient sets a level for each area of work, grouped by its risk: Act alone, Act then tell me, Ask first, or Not allowed. Each shows who set it and when; an organisation's limit is shown where it applies, and looser levels can't be chosen there. When the agent reaches an Ask first area it stops and asks, and after a run of approvals it can offer a narrower rule, which the person scopes before it's added and can remove any time.",
+      ],
+      steps: [
+        { n: "01", title: "Group the work by risk", text: "Areas of work are named in the work's terms (refunds up to $1,000, replies to customers) and grouped by risk: looking things up, changes that can be undone, money out or what can't be undone." },
+        { n: "02", title: "Set a level per area", text: "Each area is Act alone, Act then tell me, Ask first or Not allowed, with what that level means and who set it, when." },
+        { n: "03", title: "Respect the limits above", text: "Where the organisation sets a limit, it's shown on the area and looser levels can't be chosen. A narrower setting applies before a broader one; a limit always applies." },
+        { n: "04", title: "Stop at the boundary", text: "In an Ask first area the agent stops with the action, why it needs a yes and which setting made it ask. The person approves once or declines." },
+        { n: "05", title: "Offer a narrower rule", text: "After repeated approvals, the agent offers a rule for just that kind of action. The person sets how far it reaches before it's added, and can remove it from the settings later." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "The person sets how much one agent decides alone in each area of its work." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sets each agent's level per area, sees which agent acted at which level, and answers the agent that reaches an Ask first area." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "An admin sets limits for the organisation; each person sets levels within them, and everyone sees who set each one." },
+      ],
+      spec: [{"t": "When "}, {"t": "work is set up, or an agent reaches an area where it must ask first", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person who sets its authority", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the settings panel and chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to set or change a level, approve once or decline, and scope a rule before it's added", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Work is set up, or the person reviews what the agents may do", "An agent reaches an area set to Ask first", "The same kind of action has been approved again and again"]}, {"title": "What the agent does", "text": "It acts alone, acts and reports, asks first or doesn't act, as each area is set; stops at an Ask first area with the action and the setting that made it ask; and offers a narrower rule after repeated approvals. It never goes past an organisation's limit."}, {"title": "What the receiver can do", "text": "Set or change the level of any area within the limits, see who set each and when, approve once or decline at the boundary, scope a proposed rule before adding it, and remove it later."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "The person decides, area by area, how much the agent does without them, and narrows any rule before it's added." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Every level says what it means, who set it, and where an organisation's limit applies." },
+      ],
+      related: [
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows what an agent can do now: each tool allowed, asking first or blocked." },
+        { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Agrees what the agent will do before it acts." },
+      ],
+    },
+  },
   // Memory Commitment Review rebuilt on 3 Dec from how agent tools decide what to remember (ChatGPT
   // saves memories without asking and says "Memory updated"; Claude keeps per-project memory you can
   // edit in Settings; Claude Code's auto memory and Codex memories are written by the agent in the
@@ -769,7 +1179,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
         { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every memory keeps where it was learned and what it replaced." },
       ],
       related: [
-        { id: "agent-memory", name: "Agent Memory", summary: "Shows what an agent remembers and lets a person correct it." },
+        { id: "agent-memory", name: "Agent Memory", summary: "Marks which memory shaped an answer, and lets the person correct it there." },
         { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
         { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
       ],

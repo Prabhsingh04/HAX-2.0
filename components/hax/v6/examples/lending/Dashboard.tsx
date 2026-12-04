@@ -1,7 +1,7 @@
 "use client";
 import { ArrowRight, Bot, CircleAlert } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
-import type { AuthorityArea } from "../../authority-gradient/AuthorityGradient";
+import type { AuthorityArea } from "./AuthorityGradientParts";
 import { DecisionList } from "../../deferred-detail/DeferredDetail";
 import type { Decision } from "../../deferred-detail/model";
 import { AGENT_LOG, AGENTS, KPIS, money, OFFICER, STAGES, TODAY, type Application } from "./model";
