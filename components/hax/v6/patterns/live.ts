@@ -313,7 +313,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
       related: [
         { id: "capability-manifest", name: "Capability Manifest", summary: "Shows an agent's capabilities, limits, alerts, and connection status so people know what it can do before using it." },
-        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets a separate autonomy level for each workflow area, matching authority to risk." },
+        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets how much an agent decides alone in each area of work, matched to its risk." },
         { id: "structured-finding", name: "Structured Finding", summary: "Generated work flagged for review." },
         { id: "activity-record", name: "Activity Record", summary: "The run, line by line." },
       ],
@@ -729,11 +729,53 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "activity-record", name: "Activity Record", summary: "Keeps the full record of the agent's work; a decision is one entry in it." },
         { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Agrees what the agent will do before it acts." },
-        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets which decisions an agent makes alone and which go to a person." },
+        { id: "authority-gradient", name: "Authority Gradient", summary: "Sets how much an agent decides alone in each area of work, matched to its risk." },
       ],
     },
   },
-  "authority-gradient": { kit: 0 },
+  // Authority Gradient rebuilt on 4 Dec from how agent tools let people set how much an agent decides
+  // alone (Claude Code's allow / ask / deny rules and managed settings, Claude connectors' Always
+  // allow / Needs approval / Blocked under an organisation role, Codex's approval policy and the
+  // narrow rules it proposes at an approval, ChatGPT agent's fixed confirmations): a level per area
+  // of work, grouped by risk, with who set it and the organisation's limits, and at the boundary a
+  // narrower rule the person scopes. components/hax/v6/authority-gradient; the page text follows the
+  // board spec.
+  "authority-gradient": {
+    kit: 0,
+    m3: true,
+    places: ["Settings panel", "Chat", "State signal"],
+    page: {
+      summary: "Sets how much an agent decides on its own in each area of work, matched to its risk and within the organisation's limits, and turns repeated approvals into narrow rules the person scopes.",
+      solves: [
+        "One switch for how much an agent may do is either too loose for refunds or too tight for lookups. Agent tools let people allow, ask or block each tool, but in tool names rather than the work (refunds up to $1,000), without saying who set a level or where an admin's limit stops them. And the same safe request gets approved again and again, or waved through with a rule broader than intended.",
+        "Authority Gradient sets a level for each area of work, grouped by its risk: Act alone, Act then tell me, Ask first, or Not allowed. Each shows who set it and when; an organisation's limit is shown where it applies, and looser levels can't be chosen there. When the agent reaches an Ask first area it stops and asks, and after a run of approvals it can offer a narrower rule, which the person scopes before it's added and can remove any time.",
+      ],
+      steps: [
+        { n: "01", title: "Group the work by risk", text: "Areas of work are named in the work's terms (refunds up to $1,000, replies to customers) and grouped by risk: looking things up, changes that can be undone, money out or what can't be undone." },
+        { n: "02", title: "Set a level per area", text: "Each area is Act alone, Act then tell me, Ask first or Not allowed, with what that level means and who set it, when." },
+        { n: "03", title: "Respect the limits above", text: "Where the organisation sets a limit, it's shown on the area and looser levels can't be chosen. A narrower setting applies before a broader one; a limit always applies." },
+        { n: "04", title: "Stop at the boundary", text: "In an Ask first area the agent stops with the action, why it needs a yes and which setting made it ask. The person approves once or declines." },
+        { n: "05", title: "Offer a narrower rule", text: "After repeated approvals, the agent offers a rule for just that kind of action. The person sets how far it reaches before it's added, and can remove it from the settings later." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "The person sets how much one agent decides alone in each area of its work." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sets each agent's level per area, sees which agent acted at which level, and answers the agent that reaches an Ask first area." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "An admin sets limits for the organisation; each person sets levels within them, and everyone sees who set each one." },
+      ],
+      spec: [{"t": "When "}, {"t": "work is set up, or an agent reaches an area where it must ask first", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person who sets its authority", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the settings panel and chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to set or change a level, approve once or decline, and scope a rule before it's added", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Work is set up, or the person reviews what the agents may do", "An agent reaches an area set to Ask first", "The same kind of action has been approved again and again"]}, {"title": "What the agent does", "text": "It acts alone, acts and reports, asks first or doesn't act, as each area is set; stops at an Ask first area with the action and the setting that made it ask; and offers a narrower rule after repeated approvals. It never goes past an organisation's limit."}, {"title": "What the receiver can do", "text": "Set or change the level of any area within the limits, see who set each and when, approve once or decline at the boundary, scope a proposed rule before adding it, and remove it later."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "The person decides, area by area, how much the agent does without them, and narrows any rule before it's added." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Every level says what it means, who set it, and where an organisation's limit applies." },
+      ],
+      related: [
+        { id: "capability-manifest", name: "Capability Manifest", summary: "Shows what an agent can do now: each tool allowed, asking first or blocked." },
+        { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
+        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Agrees what the agent will do before it acts." },
+      ],
+    },
+  },
   // Memory Commitment Review rebuilt on 3 Dec from how agent tools decide what to remember (ChatGPT
   // saves memories without asking and says "Memory updated"; Claude keeps per-project memory you can
   // edit in Settings; Claude Code's auto memory and Codex memories are written by the agent in the

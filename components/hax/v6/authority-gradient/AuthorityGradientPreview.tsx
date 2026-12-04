@@ -1,111 +1,160 @@
 "use client";
-import { useState } from "react";
-import { AgentTurn, LiveStage } from "../patterns/LiveStage";
-import { AUTHORITY_LEVELS, AuthorityBoundary, AuthorityGradient, type AuthorityArea, type AuthorityLevel, type BoundaryPhase } from "./AuthorityGradient";
+import { useEffect, useRef, useState } from "react";
+import { Check } from "@/components/hax/v6/ds/icons";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { AgentTurn, LiveStage, UserTurn } from "../patterns/LiveStage";
+import { AuthoritySettings, BoundaryAsk, type AskPhase } from "./AuthorityGradient";
+import { AREAS, ASK, DESK, LEVEL, RULE_AT, ruleName, type Area, type Level, type RuleCap } from "./model";
 
-// Authority Gradient's live preview (shadcn/ui), from the draft: the Acme Renewal workspace with
-// ten areas across three agents, the Finance Agent's approval gate for a 20% discount, and the
-// authority message as JSON. The levels are shared by the settings panel and the signal, so a
-// change in one shows in the other. The states switch from the side panel, which follows clicks
-// inside the pattern. The data is simulated and nothing runs.
+// Authority Gradient's live preview on v6 (shadcn/ui). Settings panel: the refunds desk's areas of
+// work grouped by risk, each with its level and who set it; Finance policy's limits can't be
+// loosened. Chat: the agents work through the billing queue, acting alone where they may, until the
+// Billing agent reaches a refund set to Ask first; it asks, and offers a narrower rule from this
+// week's approvals that Maya scopes before it's added. State signal: the same as data. Simulated.
 
 const PLACES = ["Settings panel", "Chat", "State signal"] as const;
-const LEVEL_STATES = ["Default levels", "Level tightened", "Level loosened"] as const;
-const CHAT_STATES = ["At the boundary", "Approved", "Held", "Asking a question"] as const;
 type Place = (typeof PLACES)[number];
+const STATES = ["Levels set", "Asking first", "Approved once", "Rule added", "Not refunded"] as const;
+type Phase = "working" | AskPhase;
+type World = { phase: Phase; areas: Area[]; cap: RuleCap; fresh: string | null };
+const RULE_ID = "rule-dup";
+const START: World = { phase: "working", areas: AREAS, cap: "$200", fresh: null };
+const REFUND = AREAS.find((a) => a.id === ASK.area)!;
 
-const A = (id: string, agent: string, area: string, risk: AuthorityArea["risk"], level: AuthorityLevel, setBy: AuthorityArea["setBy"]): AuthorityArea => ({ id, agent, area, risk, level, setBy });
-const DEFAULTS: AuthorityArea[] = [
-  A("fin-discount", "Finance Agent", "Approve discount", "Mid", "review", "agent"),
-  A("fin-escalate", "Finance Agent", "Escalate to Director", "High", "ask", "operator"),
-  A("fin-models", "Finance Agent", "Compute models", "Low", "alone", "operator"),
-  A("fin-baseline", "Finance Agent", "Set baseline", "Mid", "review", "agent"),
-  A("cs-health", "Customer Success Agent", "Assess health", "Low", "alone", "operator"),
-  A("cs-churn", "Customer Success Agent", "Validate churn", "Mid", "review", "agent"),
-  A("cs-patterns", "Customer Success Agent", "Build patterns", "Low", "alone", "operator"),
-  A("sf-crm", "Salesforce Agent", "Update CRM", "Low", "alone", "operator"),
-  A("sf-quality", "Salesforce Agent", "Flag quality", "Mid", "review", "agent"),
-  A("sf-forecast", "Salesforce Agent", "Sync forecast", "Mid", "review", "operator"),
+const withRule = (areas: Area[], cap: RuleCap): Area[] => {
+  const rest = areas.filter((a) => a.id !== RULE_ID);
+  const i = rest.findIndex((a) => a.id === ASK.area);
+  const rule: Area = { id: RULE_ID, name: ruleName(cap), agents: ASK.agent, risk: "high", level: "report", setBy: "rule", when: `today ${RULE_AT}` };
+  return [...rest.slice(0, i + 1), rule, ...rest.slice(i + 1)];
+};
+
+// what the agents did on their own before the refund, and the level that let them
+const DONE = [
+  { text: "Replied to 4 customers about their invoices", who: "Support agent", level: "report" as Level },
+  { text: "Added a $20 credit to Fabrikam for Tuesday's outage", who: "Billing agent", level: "report" as Level },
+  { text: "Checked 6 payment failures against the bank's report", who: "Billing agent", level: "alone" as Level },
 ];
-const rank = (l: AuthorityLevel) => AUTHORITY_LEVELS.findIndex((x) => x.id === l);
-const JSON_LEVEL: Record<AuthorityLevel, string> = { suggest: "suggest", ask: "ask_first", review: "act_and_review", alone: "act_alone" };
 
 export function AuthorityGradientPreview({ name }: { name: string }) {
   const [place, setPlace] = useState<Place>("Settings panel");
-  const [areas, setAreas] = useState(DEFAULTS);
-  const [change, setChange] = useState<"tightened" | "loosened" | null>(null);
-  const [phase, setPhase] = useState<BoundaryPhase>("waiting");
+  const [w, setW] = useState<World>({ ...START, phase: "asking" });
   const [announce, setAnnounce] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  const focusAfter = useRef<string | null>(null);
+  useEffect(() => {
+    const sel = focusAfter.current;
+    if (!sel) return;
+    focusAfter.current = null;
+    (root.current?.querySelector(sel) as HTMLElement | null)?.focus();
+  });
 
-  const levelState = change === "tightened" ? "Level tightened" : change === "loosened" ? "Level loosened" : "Default levels";
-  const chatState = phase === "approved" ? "Approved" : phase === "held" ? "Held" : phase === "asking" ? "Asking a question" : "At the boundary";
-  const inChat = place === "Chat";
+  const state = w.phase === "working" ? "Levels set" : w.phase === "once" ? "Approved once" : w.phase === "added" ? "Rule added" : w.phase === "declined" ? "Not refunded" : "Asking first";
+  const setState = (s: string) => setW(
+    s === "Levels set" ? START
+      : s === "Approved once" ? { ...START, phase: "once" }
+      : s === "Rule added" ? { ...START, phase: "added", areas: withRule(AREAS, "$200"), fresh: RULE_ID }
+      : s === "Not refunded" ? { ...START, phase: "declined" }
+      : { ...START, phase: "asking" },
+  );
 
-  const setLevel = (id: string, level: AuthorityLevel) => {
-    const cur = areas.find((a) => a.id === id)!;
-    if (cur.level === level) return;
-    setChange(rank(level) < rank(cur.level) ? "tightened" : "loosened");
-    setAreas((l) => l.map((a) => (a.id === id ? { ...a, level, setBy: "operator" } : a)));
-    setAnnounce(`${cur.area} set to ${AUTHORITY_LEVELS[rank(level)].label}.`);
+  const setLevel = (id: string, level: Level) => {
+    const a = w.areas.find((x) => x.id === id)!;
+    if (a.level === level) return;
+    setW((x) => ({ ...x, fresh: id, areas: x.areas.map((y) => (y.id === id ? { ...y, level, setBy: y.setBy === "rule" ? "rule" : "you", when: "just now" } : y)) }));
+    setAnnounce(`${a.name}: ${LEVEL[level].label}. Applies from the agent's next action.`);
   };
-  const setLevelState = (s: string) => {
-    const next = DEFAULTS.map((a) => (s === "Level tightened" && a.id === "fin-discount" ? { ...a, level: "ask" as const, setBy: "operator" as const } : s === "Level loosened" && a.id === "fin-escalate" ? { ...a, level: "review" as const } : a));
-    setAreas(next);
-    setChange(s === "Level tightened" ? "tightened" : s === "Level loosened" ? "loosened" : null);
+  const removeRule = () => {
+    if (place === "Settings panel") focusAfter.current = `[data-level="${ASK.area}"]`;
+    setW((x) => ({ ...x, areas: x.areas.filter((a) => a.id !== RULE_ID), fresh: null, phase: x.phase === "added" ? "once" : x.phase }));
+    setAnnounce(`Removed "${ruleName(w.cap)}". Refunds ask first again.`);
+  };
+  const onPhase = (p: AskPhase) => {
+    setW((x) => ({ ...x, phase: p, ...(p === "added" ? { areas: withRule(x.areas, x.cap), fresh: RULE_ID } : {}) }));
+    if (p === "once") setAnnounce(`Refunded ${ASK.amount} to ${ASK.customer}.`);
+    if (p === "added") setAnnounce(`Refunded ${ASK.amount}, and added ${ruleName(w.cap)}: ${LEVEL.report.label}.`);
+    if (p === "declined") setAnnounce("Not refunded.");
   };
 
-  const gate = areas.find((a) => a.id === "fin-escalate")!;
-  const status: Record<BoundaryPhase, string> = {
-    waiting: "Waiting for the Director. The discount is not applied.",
-    approved: "Approved. The 20% discount is applied and the Salesforce record is updated.",
-    held: "Held. The agent keeps the offer at 15% and asks again if anything changes.",
-    asking: "Ask your question. The discount stays on hold until you decide.",
+  const waiting = w.phase === "asking" || w.phase === "rule";
+  const notice = waiting ? (
+    <Alert variant="warning" className="border-warning/40">
+      <AlertTitle>The {ASK.agent.toLowerCase()} is waiting for you</AlertTitle>
+      <AlertDescription className="text-foreground">Refund {ASK.amount} to {ASK.customer}. &ldquo;{REFUND.name}&rdquo; is set to {LEVEL.ask.label}.</AlertDescription>
+      <AlertAction><Button type="button" size="sm" variant="outline" onClick={() => setPlace("Chat")}>Answer in chat</Button></AlertAction>
+    </Alert>
+  ) : null;
+
+  const signal = {
+    type: "authority-gradient",
+    desk: DESK.name,
+    precedence: "the narrower setting applies; a policy limit always applies",
+    areas: w.areas.map((a) => ({ area: a.name, agents: a.agents, risk: a.risk, level: LEVEL[a.level].json, set_by: a.setBy === "policy" ? DESK.policy : a.setBy === "default" ? "default" : DESK.you, ...(a.setBy === "rule" ? { from: "agent_suggestion_at_approval" } : {}), ...(a.cap ? { loosest_allowed: LEVEL[a.cap.level].json } : {}) })),
+    boundary: w.phase === "working" ? null : {
+      agent: ASK.agent,
+      action: `refund ${ASK.amount} to ${ASK.customer} (${ASK.invoice})`,
+      area: REFUND.name,
+      level: LEVEL.ask.json,
+      status: waiting ? "waiting" : w.phase === "declined" ? "declined" : "approved",
+      ...(w.phase === "rule" ? { proposed_rule: { area: ruleName(w.cap), level: LEVEL.report.json } } : {}),
+      ...(w.phase === "added" ? { rule_added: { area: ruleName(w.cap), level: LEVEL.report.json } } : {}),
+    },
+    expects: waiting ? ["approve_once", "approve_and_add_rule", "decline", "change_a_level"] : ["change_a_level"],
   };
-  const finance = areas.filter((a) => a.agent === "Finance Agent" && a.id !== "fin-baseline").map((a) => ({
-    area: a.area, autonomy: JSON_LEVEL[a.level], risk: a.risk.toLowerCase(), set_by: a.setBy, ...(a.level === "ask" || a.level === "suggest" ? { boundary: "operator_decision" } : {}),
-  }));
 
   return (
     <LiveStage
       name={name}
       announce={announce}
-      places={{ label: "Appears in", options: PLACES, value: place, onChange: (v) => setPlace(v as Place) }}
-      state={inChat
-        ? { label: "State", options: CHAT_STATES, value: chatState, onChange: (v) => setPhase(v === "Approved" ? "approved" : v === "Held" ? "held" : v === "Asking a question" ? "asking" : "waiting") }
-        : { label: "State", options: LEVEL_STATES, value: levelState, onChange: setLevelState }}
       width={640}
+      places={{ label: "Appears in", options: PLACES, value: place, onChange: (v) => setPlace(v as Place) }}
+      state={{ label: "State", options: STATES, value: state, onChange: setState }}
     >
+      <div ref={root} className="contents">
       {place === "Settings panel" && (
-        <section aria-label="Authority settings" className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs">
-          <div className="border-b px-4 py-3">
-            <p className="text-sm font-semibold leading-5">How much can this agent decide</p>
-            <p className="text-xs leading-4 text-muted-foreground">Acme Renewal</p>
-          </div>
-          <div className="px-4 py-4">
-            <AuthorityGradient areas={areas} onLevelChange={setLevel} note="Acme Renewal · per-area autonomy sized to risk. Change a level to tighten or loosen it without pausing the agent." updated={change ? "set just now" : "set 4m ago"} />
-          </div>
-        </section>
+        <AuthoritySettings
+          areas={w.areas}
+          onLevel={setLevel}
+          fresh={w.fresh}
+          onRemove={removeRule}
+          notice={notice}
+          footer={`When two settings cover the same action, the narrower one applies. ${DESK.policy} limits always apply and only an admin can change them.`}
+        />
       )}
-      {inChat && (
-        <AgentTurn>
-          <p className="text-xs leading-4 text-muted-foreground">Acme Renewal · 4 humans · 3 agents</p>
-          <AuthorityBoundary
-            agent="Finance Agent"
-            message="20% is above my own 15% ceiling, so this needs your sign-off. The case is solid: a validated multiplier, not a guess, plus real expansion exposure. Over to you, Priya."
-            area={gate}
-            approveLabel="Approve discount"
-            phase={phase}
-            onPhaseChange={(p) => { setPhase(p); if (p === "approved" || p === "held") setAnnounce(status[p]); }}
-            onAsk={() => { setPhase("waiting"); setAnnounce("Question sent."); }}
-            status={status[phase]}
-          />
-        </AgentTurn>
+
+      {place === "Chat" && (
+        <>
+          <UserTurn>Work through today&apos;s billing queue.</UserTurn>
+          <AgentTurn>
+            <ul aria-label="Done without asking" className="flex flex-col gap-1.5">
+              {DONE.map((d) => (
+                <li key={d.text} className="flex gap-2 text-sm leading-5">
+                  <Check aria-hidden className="mt-[3px] size-3.5 shrink-0 text-success" />
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>{d.text}</span>
+                    <Badge variant="outline" className="font-normal text-muted-foreground">{d.who} · {LEVEL[d.level].label}</Badge>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {w.phase === "working"
+              ? <p className="flex items-center gap-2 text-xs leading-4 text-muted-foreground"><Spinner aria-hidden role="presentation" className="size-3.5" />Working through the queue · 3 of 11</p>
+              : <BoundaryAsk phase={w.phase} area={REFUND} cap={w.cap} onCap={(c) => setW((x) => ({ ...x, cap: c }))} onPhase={onPhase} onRemoveRule={removeRule} />}
+            {(w.phase === "once" || w.phase === "added" || w.phase === "declined") && (
+              <p className="text-sm leading-5">Queue done: 11 items, 1 needed you.{" "}
+                <Button type="button" variant="link" size="xs" className="h-auto px-0 align-baseline" onClick={() => setPlace("Settings panel")}>See what the agents decide alone</Button>
+              </p>
+            )}
+          </AgentTurn>
+        </>
       )}
+
       {place === "State signal" && (
-        <pre aria-label="Authority message from the agent" className="overflow-x-auto rounded-xl border bg-background p-4 font-mono text-xs leading-5">
-          {JSON.stringify({ type: "authority-gradient", agent: "Finance Agent", workflows: finance }, null, 2)}
-        </pre>
+        <pre data-pattern="authority-gradient" aria-label="State signal" tabIndex={0} className="max-h-[560px] overflow-auto rounded-xl border bg-muted/40 p-4 font-mono text-xs leading-5">{JSON.stringify(signal, null, 2)}</pre>
       )}
+      </div>
     </LiveStage>
   );
 }
