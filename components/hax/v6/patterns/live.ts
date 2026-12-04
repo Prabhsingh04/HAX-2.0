@@ -320,7 +320,48 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "task-creation": { kit: 0 },
+  // Task Creation rebuilt on 4 Dec from how agent tools turn requests into tracked work (Claude
+  // Code's Tasks for the agent's own work, ChatGPT's scheduled tasks created when asked, Codex's cloud
+  // task from an @codex mention): a commitment made in conversation is proposed as a task with its
+  // done-when, owner, sign-off and due date, each traced to where it came from; a similar task on
+  // the board is found; and the person accepts, edits, adds it to the existing task or declines.
+  // components/hax/v6/task-creation; the page text follows the board spec.
+  "task-creation": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "When a conversation produces a commitment, proposes it as a task with what done means, who owns it, who signs off and when it's due, each traced to where it came from, and checks the board for the same task first.",
+      solves: [
+        "Commitments get made in conversation (\"get it ready for Friday, Omar signs it off\") and then live only in the chat. Agent tools track the agent's own steps, or create a task only when asked, without saying what done means or who signs off, and nobody checks whether the team already has the same task, so work is duplicated or dropped.",
+        "Task Creation has the agent notice the commitment and propose a task: its name, what done means, the owner, who signs off and the due date, each with where it came from (the message, the team's template, a suggestion). It finds a similar task already on the board and offers to add to it instead. Nothing is added until the person accepts; they can edit any field first, or not track it.",
+      ],
+      steps: [
+        { n: "01", title: "Notice the commitment", text: "A request with a result, a deadline or a sign-off becomes a proposed task, not just a reply." },
+        { n: "02", title: "Fill it in from what was said", text: "Name, done-when, owner, sign-off and due date, each with where it came from; anything the agent filled in itself says so." },
+        { n: "03", title: "Check the board", text: "A similar task already on the board is shown, with the option to add to it rather than create a second one." },
+        { n: "04", title: "Accept, edit or decline", text: "Nothing is added until the person accepts. They can change any field first, or not track it." },
+        { n: "05", title: "Track it with the team", text: "The task appears on the team's board with its owner, sign-off and due date, marked as new or updated; the agent starts its part." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "The agent turns a commitment in the person's chat into a task for them to accept." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person accepts, edits or declines the task, and chooses which agent or person owns it." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "The team sees the task on its board with who proposed it and who signs off, and an existing task is updated instead of duplicated." },
+      ],
+      spec: [{"t": "When "}, {"t": "a conversation produces a commitment with a result, deadline or sign-off", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "proposes", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person who made it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and a shared UI", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to accept, edit, add it to an existing task, or decline", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A request carries a result, a deadline or a sign-off", "A similar task is already on the board", "The person accepts, edits, merges or declines"]}, {"title": "What the agent does", "text": "It proposes the task with each field traced to where it came from, points to a similar task on the board, adds nothing until the person accepts, and starts its part once it owns the task."}, {"title": "What the receiver can do", "text": "Accept the task, change any field first, add it to the existing task instead, decline it, and undo."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "A commitment made in conversation becomes a task the team can see, with an owner and a sign-off." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Nothing is tracked until the person accepts, and every field can be changed first." },
+      ],
+      related: [
+        { id: "task-assignment", name: "Task Assignment", summary: "Assigns a task to the agent whose capabilities match, and shows who owns what." },
+        { id: "subtask-generation", name: "Subtask Generation", summary: "Breaks a complex task into subtasks and shows how they combine." },
+        { id: "workshop-card", name: "Workshop Card", summary: "Keeps a group session current after the invite: who each item needs, and whether it can still run." },
+      ],
+    },
+  },
   "task-assignment": { kit: 0 },
   // Deferred Detail, rebuilt 1 Dec from how Claude, Codex and ChatGPT plan work and ask for decisions
   // (research on the HAX Components board): components/hax/v6/deferred-detail. The page text follows
