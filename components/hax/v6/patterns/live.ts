@@ -50,7 +50,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
         { id: "source-attribution", name: "Source Attribution", summary: "Shows what a claim is based on so a person or another agent can verify it." },
         { id: "disclosure-gradient", name: "Disclosure Gradient", summary: "Leads with the result, then opens why, who did what and the full trace, one depth at a time." },
         { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
-        { id: "lineage-view", name: "Lineage View", summary: "Shows what claims, artifacts and decisions depend on a given agent output." },
+        { id: "lineage-view", name: "Lineage View", summary: "When an agent's output is disputed, shows everything that used it and follows the correction through." },
       ],
     },
   },
@@ -648,7 +648,49 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "lineage-view": { kit: 0 },
+  // Lineage View rebuilt on 4 Dec from how agent tools show where a result came from and what rests
+  // on it (ChatGPT deep research's sources and activity history, Claude's citations, Codex's cited
+  // logs and test output, Claude Code agent teams' task dependencies, and data tools' downstream
+  // impact analysis): a disputed output shows its source and every piece of work that used it,
+  // directly or through other work; what leaves the company is held; once the correction is
+  // accepted, agents redo their work and the person gets the decisions that are theirs.
+  // components/hax/v6/lineage-view; the page text follows the board spec.
+  "lineage-view": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "When an agent's output is disputed, shows where it came from and everything that used it, directly or through other work, holds what would reach customers, and follows the correction through.",
+      solves: [
+        "Agent tools point upstream: an answer cites its sources, a task shows the logs and tests behind it. None points the other way. When an agent's figure turns out to be wrong, nobody can see which decisions, drafts and forecasts used it, so a promotion goes out on stock that isn't there, and each team finds out separately.",
+        "Lineage View shows a disputed output with where it came from and what disputes it, and lists every piece of work that used it, directly or through other work, with what each assumed. Anything that would reach customers is held while it's disputed. Once the person accepts the correction, the agents redo what they can, and the decisions that were a person's go back to that person; what was held waits for them.",
+      ],
+      steps: [
+        { n: "01", title: "Show both sides of the dispute", text: "The reported figure, who produced it and from what, next to the figure that disputes it, who found it and why." },
+        { n: "02", title: "List what used it", text: "Every decision, reservation, forecast or draft that used the figure, with its agent, its path to the figure (directly or through other work) and what it assumed." },
+        { n: "03", title: "Hold what goes out", text: "Work that would reach customers or other systems is held while the figure is disputed, and says so." },
+        { n: "04", title: "Follow the correction", text: "When the person accepts the correction, each agent redoes the work that's its own and says what changed; the old figure is kept as an earlier version." },
+        { n: "05", title: "Return decisions to people", text: "A decision a person made on the old figure goes back to them; work that depends on it waits until they decide, then follows." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "applies", applies: true, note: "Agents that used the figure redo their work from the correction, and pass the change on to work built on theirs." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "The person accepts the correction and makes the decisions that were theirs; the agents redo the rest." },
+        { label: "Many agents + many people", marker: "primary setting", applies: true, note: "Sales, fulfillment, finance and marketing see what used the same figure, and each decision goes back to the person who made it." },
+      ],
+      spec: [{"t": "When "}, {"t": "an agent's output is disputed or corrected", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "explains", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "every team whose work used it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system shared by several teams", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI and chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to accept the correction, then decide what was theirs while the agents redo the rest", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["An agent's output is disputed by a newer or better source", "The person accepts the correction", "A decision made on the old output goes back to a person"]}, {"title": "What the agent does", "text": "It shows both figures and where each came from, lists every piece of work that used the output with its path and what it assumed, holds what would reach customers, and after the correction redoes its own work, says what changed and keeps the old figure as an earlier version."}, {"title": "What the receiver can do", "text": "Compare the two figures, see what used the output and how, accept the correction or undo it, decide again on what was theirs, and change that decision before anything goes out."}]},
+      principles: [
+        { role: "Primary", name: "Traceability", slug: "traceability", why: "Every piece of work can be traced to the figure it used, and a correction can be followed to everything it changes." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Nothing reaches customers on a disputed figure, and decisions a person made come back to them." },
+      ],
+      related: [
+        { id: "source-attribution", name: "Source Attribution", summary: "Cites each claim where it's made, down to the exact passage." },
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
+        { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
+      ],
+    },
+  },
   // Co-Editing Surface rebuilt on 3 Dec from how agent tools handle several writers on one artifact
   // (Claude Code agent teams lock task claims, not files, and advise one owner per file; Codex gives
   // each task its own worktree; ChatGPT canvas rewrites the whole piece unless text is selected): each
