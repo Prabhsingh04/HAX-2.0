@@ -36,7 +36,7 @@ export function PermissionModePreview({ name }: { name: string }) {
         <>
           {/* a chat window: the conversation, then the prompt box at the bottom; the open menu (290 px)
               overlays the prompt box and the conversation, so the window only needs room for it */}
-          <div className="flex min-h-[340px] flex-col gap-4 sm:min-h-[300px]">
+          <div className="flex min-h-[380px] flex-col gap-4 sm:min-h-[340px]">
             <UserTurn>The payment tests fail since 2.18.5. Fix the timeout and check they pass.</UserTurn>
             <AgentTurn><p className="text-sm leading-6">The timeout dropped from 5s to 2s in 2.18.5. I&apos;ll put it back and run the payment tests.</p></AgentTurn>
             <div className="mt-auto pt-2">
