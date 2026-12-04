@@ -278,7 +278,48 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "agent-memory": { kit: 0 },
+  // Agent Memory (Memory) rebuilt on 4 Dec from how agent tools show memory at the moment they use
+  // it (ChatGPT's Sources under an answer, Claude's past-chat search with links and its editable
+  // memory topics, Codex's Memories switched on or off per chat): each part of the answer is marked
+  // with the memory behind it, a memory that may be stale says why, correcting it or setting it
+  // aside redoes the answer, and memory can be switched off for the chat. Deciding what to save at
+  // the end of a session is Memory Commitment Review. components/hax/v6/agent-memory.
+  "agent-memory": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Settings panel", "State signal"],
+    page: {
+      summary: "When an answer uses what the agent remembers, marks which part each memory changed, flags a memory that may be out of date, and redoes the answer when the person corrects it, sets it aside, or turns memory off for the chat.",
+      solves: [
+        "Agents that remember use it quietly. At best an answer lists the memories behind it somewhere underneath, without saying what each one changed. A memory that has gone out of date keeps shaping answers until the person notices, and correcting it happens in a menu or in Settings, after which the answer that used it stays wrong.",
+        "Memory shows, with the answer, which memories it used and which part of the answer each one changed. A memory that may be out of date says why the agent thinks so. The person can correct a memory right there, which changes it everywhere and redoes the answer; set one aside for this chat; or turn memory off for the chat. The settings list shows the same memories with where each was learned, when it was last used, and what was corrected.",
+      ],
+      steps: [
+        { n: "01", title: "Mark what memory changed", text: "Each part of the answer shows the memories behind it; each memory says what it changed here." },
+        { n: "02", title: "Flag what may be stale", text: "A memory that newer information contradicts says so, and what the agent saw." },
+        { n: "03", title: "Correct it where it's used", text: "The person corrects the memory in place; it changes everywhere, the answer is redone, and the correction can be undone." },
+        { n: "04", title: "Set aside, or switch off", text: "A memory can be left out of this chat only, or memory turned off for the chat: then nothing remembered is used, and nothing from it is saved." },
+        { n: "05", title: "Keep the list honest", text: "Settings lists every memory with where it was learned, when it was last used, what may be stale and what was corrected; any can be forgotten." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees and corrects what the agent remembers about them, where it's used." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "Agents that share a memory mark when they use it, so a correction reaches all of them." },
+        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
+      ],
+      spec: [{"t": "When "}, {"t": "an answer uses what the agent remembers", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person it remembers", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a single-agent setup", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and the settings panel", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to correct a memory, set it aside for the chat, turn memory off, or forget it", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["An answer uses a memory", "Newer information contradicts a memory", "The person corrects, sets aside or forgets a memory, or turns memory off"]}, {"title": "What the agent does", "text": "It marks which part of the answer each memory changed, flags a memory that may be stale and why, redoes the answer after a correction or when a memory is set aside, and uses no memory, and saves nothing, when memory is off for the chat."}, {"title": "What the receiver can do", "text": "See which memory changed what, correct a memory where it's used, set one aside for this chat, turn memory off for the chat, and review or forget any memory in Settings."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "The person corrects, sets aside or switches off memory at the moment it's used." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every part of the answer can be traced to the memory behind it, and every memory to where it was learned." },
+      ],
+      related: [
+        { id: "memory-commitment-review", name: "Memory Commitment Review", summary: "Nothing from a session is remembered until the person saves it." },
+        { id: "source-attribution", name: "Source Attribution", summary: "Cites each claim where it's made, down to the exact passage." },
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
+      ],
+    },
+  },
   "task-creation": { kit: 0 },
   "task-assignment": { kit: 0 },
   // Deferred Detail, rebuilt 1 Dec from how Claude, Codex and ChatGPT plan work and ask for decisions
@@ -976,7 +1017,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
         { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every memory keeps where it was learned and what it replaced." },
       ],
       related: [
-        { id: "agent-memory", name: "Agent Memory", summary: "Shows what an agent remembers and lets a person correct it." },
+        { id: "agent-memory", name: "Agent Memory", summary: "Marks which memory shaped an answer, and lets the person correct it there." },
         { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
         { id: "decision-record", name: "Decision Record", summary: "Keeps each decision with the action: who decided, why, and what it rested on." },
       ],
