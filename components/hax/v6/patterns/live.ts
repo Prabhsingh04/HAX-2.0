@@ -436,7 +436,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       related: [
         { id: "capability-manifest", name: "Capability Manifest", summary: "Shows what an agent can do now: its tools, whether each is allowed, asks first or is blocked, and what's out of reach and why." },
         { id: "convergence-point", name: "Convergence Point", summary: "When agents reach different answers, shows what they agreed, ruled out and still disagree on." },
-        { id: "shared-cognitive-state", name: "Shared Cognitive State", summary: "Keeps goals, assumptions, conflicts, and open questions visible to people and agents working together." },
+        { id: "shared-cognitive-state", name: "Shared Cognitive State", summary: "Keeps what a cross-team effort holds true in one place, with owners, agreement and the version each agent works from." },
       ],
     },
   },
@@ -604,7 +604,48 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  "shared-cognitive-state": { kit: 0 },
+  // Shared Cognitive State rebuilt on 4 Dec from how agent tools keep a shared picture across people
+  // and agents (ChatGPT shared projects' instructions, files and memory, and group chats; Claude
+  // Code agent teams' separate contexts, messages and task list; Codex's AGENTS.md): what the effort
+  // holds true now, each item with its owner, who agreed and the agents that use it; an agent raises
+  // a conflict; a change lands when the owning teams agree; and each agent shows the version it
+  // works from. components/hax/v6/shared-cognitive-state; the page text follows the board spec.
+  "shared-cognitive-state": {
+    kit: 0,
+    m3: true,
+    places: ["Shared UI", "Chat", "State signal"],
+    page: {
+      summary: "Keeps what a cross-team effort holds true in one place, each goal, decision, assumption and question with its owner, who agreed and which agents use it, and shows which version each agent works from.",
+      solves: [
+        "When several teams and their agents work on one effort, each agent works from its own context and each team from its own plan. Agent tools share instructions and files, which anyone with edit access can change, but not what the effort currently believes: who decided it, who agreed, and which agents are relying on it. Two teams' decisions can contradict each other, and an agent can keep working from a belief that changed an hour ago.",
+        "Shared Cognitive State keeps the effort's goal, decisions, assumptions and open questions in one place, each with its owner, the teams that agreed and the agents that use it. An agent that finds two items in conflict raises it with both. A change lands as a new version only when the teams that own it agree, and every agent shows the version it works from, so anyone can see who hasn't caught up.",
+      ],
+      steps: [
+        { n: "01", title: "Hold one picture", text: "The effort's goal, decisions, assumptions and open questions, in one place for every team and agent." },
+        { n: "02", title: "Say whose each item is", text: "Each item names the team that owns it, the teams that agreed, and the agents that use it. An assumption no one has confirmed says so." },
+        { n: "03", title: "Raise conflicts", text: "An agent that finds two items in conflict raises it with both owners, shows both items and pauses the work that depends on them." },
+        { n: "04", title: "Change by agreement", text: "One owner proposes a change; it lands as a new version when the other owner agrees. Until then both items stay as they are, and the proposal can be withdrawn." },
+        { n: "05", title: "Show who has caught up", text: "Each agent shows the version it works from and what that means for its work, until every agent is on the new version." },
+      ],
+      who: [
+        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents only", marker: "applies", applies: true, note: "Agents work from the same shared state, raise conflicts they find in it, and pick up each new version." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "One person owns the shared state and settles what the agents raise." },
+        { label: "Many agents + many people", marker: "primary setting", applies: true, note: "Each team owns its items; a change to one needs the teams it affects to agree, and every team sees which agents have caught up." },
+      ],
+      spec: [{"t": "When "}, {"t": "work spans teams and their agents, or an agent finds two items in conflict", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "coordinates", "slot": "mode"}, {"t": " "}, {"t": "with"}, {"t": " "}, {"t": "the teams that own those items", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system shared by several teams", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared UI and chat", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "one to propose a change and the other to agree before it lands", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Work spans several teams and their agents", "An agent finds two items in the shared state in conflict", "A change is agreed and the agents pick up the new version"]}, {"title": "What the agent does", "text": "It works from the shared state, names the version it works from, raises a conflict with both owners and pauses the work that depends on it, and picks up the new version once both have agreed."}, {"title": "What the receiver can do", "text": "See each item's owner, who agreed and which agents use it, propose a change for their team or agree to one, withdraw a proposal, and see which agents haven't caught up."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Teams and agents work from one picture, and change it only by agreement." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each item shows whose it is and who relies on it, and each agent shows the version it works from." },
+      ],
+      related: [
+        { id: "assumption-surface", name: "Assumption Surface", summary: "Lines up what agents assumed and where it came from." },
+        { id: "lineage-view", name: "Lineage View", summary: "When an agent's output is disputed, shows everything that used it and follows the correction through." },
+        { id: "credential-boundary", name: "Credential Boundary", summary: "Keeps each agent inside its own scope and settles conflicts without pooling access." },
+      ],
+    },
+  },
   "priority-ranking": { kit: 0 },
   "subtask-generation": { kit: 0 },
   // Disclosure Gradient rebuilt on 3 Dec from how agent tools layer the detail behind a result
