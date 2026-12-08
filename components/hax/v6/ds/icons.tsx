@@ -81,6 +81,8 @@ import {
   Scan as LScan,
   AppWindow as LAppWindow,
   Keyboard as LKeyboard,
+  Quote as LQuote,
+  Copy as LCopy,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -195,3 +197,5 @@ export const Paperclip = icon("Paperclip", LPaperclip);
 export const Scan = icon("Scan", LScan);
 export const AppWindow = icon("AppWindow", LAppWindow);
 export const Keyboard = icon("Keyboard", LKeyboard);
+export const Quote = icon("Quote", LQuote);
+export const Copy = icon("Copy", LCopy);

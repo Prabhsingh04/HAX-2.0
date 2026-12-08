@@ -2357,6 +2357,60 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "gesture-input": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people point with a gesture, like selecting part of an answer to ask about it or swiping to quote or hide, with a button for every gesture and nothing sent or deleted by a swipe.",
+      solves: [
+        "Pointing is often quicker than describing: \"this line\", \"that part\". ChatGPT turns selected text into an \"Ask ChatGPT\" chip above the box, Claude's desktop app offers Reply on a selection, and Android's Circle to Search lets people circle what they mean. But gestures are invisible until someone shows them, easy to trigger by accident, and impossible for some people to make. A swipe that sends or deletes can't be taken back, and in a shared space a gesture that changes things for everyone surprises them.",
+        "Gesture Input lets people select part of an answer and ask about it; the part shows as a quote above the box, and can be removed. On touch, a swipe right quotes a message and a swipe left hides a suggestion, with Undo. A swipe never sends or deletes. Every gesture has a button that does the same, and a short tip says once which gestures exist. In a shared channel, a gesture changes only the person's own view.",
+      ],
+      steps: [
+        { n: "01", title: "Point at a part", text: "Selecting text offers Ask about this and Copy." },
+        { n: "02", title: "Show what was picked", text: "The quoted part sits above the box, and can be removed." },
+        { n: "03", title: "Keep swipes light", text: "A swipe only quotes or hides; it never sends or deletes, and hiding has Undo." },
+        { n: "04", title: "A button for every gesture", text: "The same action is one tap away for anyone who can't swipe or select." },
+        { n: "05", title: "Change only your own view", text: "In a shared space, a gesture hides things for you, not for everyone." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person points at what they mean, and sees what was picked before sending." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel, a gesture changes only the person's own view." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone selects, swipes or points at part of the conversation", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "shows what was picked and offers to ask about it, quote it or hide it, with a button for each", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person making the gesture, and no one else", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to ask, remove the quote, undo a hide, or use the button instead", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone selects text in an answer", "They swipe a message or a suggestion on touch", "They hide something in a shared channel"]}, {"title": "What the agent does", "text": "It offers Ask about this on a selection, quotes the part above the box, quotes or hides on a swipe with Undo, never sends or deletes on a gesture, and keeps a button for each."}, {"title": "What the receiver can do", "text": "Ask about a part, copy it, remove the quote, undo a hide, show a hidden reply again, and turn each gesture and its tips on or off."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Gestures only point, quote or hide; nothing is sent or deleted without a deliberate tap." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "What was picked is shown, and every gesture has a visible button." },
+      ],
+      related: [
+        { id: "open-input", name: "Open Input" },
+        { id: "handwriting-input", name: "Handwriting Input" },
+        { id: "nudges", name: "Nudges" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- A selection offers Ask about this; the part is quoted above the box -->
+<div role="toolbar" aria-label="Selected text">
+  <span>“due Tuesday, owned by Priya”</span>
+  <button type="button">Ask about this</button>
+  <button type="button">Copy</button>
+</div>
+<li>The EU payments fix is due Tuesday, owned by Priya.
+  <button type="button" aria-label="Quote: The EU payments fix is due Tuesday, owned by Priya.">❝</button>
+</li>
+<form>
+  <div><span class="sr-only">Quoting: </span>The EU payments fix is due Tuesday, owned by Priya.
+    <button type="button" aria-label="Remove quote">✕</button></div>
+  <label for="msg" class="sr-only">Ask about the quote</label>
+  <textarea id="msg"></textarea>
+</form>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
