@@ -2143,4 +2143,55 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Autocomplete rebuilt on 8 Dec from how products complete text as you type (Gmail's Smart Compose and
+  // GitHub Copilot's grey text, Tab to take it and Esc to drop it, Copilot word by word; @ lists in Claude
+  // Code and chat apps; Gmail's settings to turn it off and to stop personalising): suggestions that
+  // never add anything on their own, facts that say where they're from, and shared places kept private.
+  "autocomplete": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Shows the likely rest of a sentence in grey after what someone has typed; Tab takes it, Esc drops it, a fact says where it's from, and nothing is added until they accept it.",
+      solves: [
+        "Completing text as people type saves effort, but it can put words in their mouth: a completion can state a date or a number they didn't check, a key they pressed for something else can accept it, and in a shared channel a suggestion built from their own mail shouldn't be seen by others. Gmail's Smart Compose and GitHub Copilot show grey text after the caret that Tab takes and Esc drops, Copilot can take it a word at a time, and @ opens a list of people and files.",
+        "Autocomplete shows the rest of a sentence in grey, only at the end of what's typed. Tab takes it all, Ctrl or ⌘ with the right arrow takes one word, Esc drops it, and typing something else drops it too; on touch screens, buttons do the same. A completion that states a fact says where the fact is from. Typing @ opens a list of people and docs worked with the arrow keys. In shared places, only the writer sees suggestions, and people can turn them off or stop them using their own mail and docs.",
+      ],
+      steps: [
+        { n: "01", title: "Suggest after the caret, in grey", text: "Only at the end of what's typed; nothing is added until it's accepted." },
+        { n: "02", title: "Give clear keys and buttons", text: "Tab takes all, Ctrl/⌘+→ one word, Esc drops it; buttons for touch." },
+        { n: "03", title: "Say where a fact is from", text: "A date or number in a completion names its source, to check before sending." },
+        { n: "04", title: "Open a list on @", text: "People and docs, worked with the arrow keys, Enter to pick, Esc to close." },
+        { n: "05", title: "Keep suggestions private", text: "In shared places, only the writer sees them; others see what's sent." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The writer gets help finishing sentences without anything added for them." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel, suggestions are visible only to the writer; others see what's sent." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone is typing and the agent can guess the rest", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers a completion in grey, with the source of any fact", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the writer only", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "direct messages, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to accept it, take a word, dismiss it, or keep typing", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The caret is at the end of what's typed", "The agent has a likely completion", "The writer types @"]}, {"title": "What the agent does", "text": "It shows the rest of the sentence in grey, names the source of any fact in it, drops it when the writer types something else, and lists people and docs after @."}, {"title": "What the receiver can do", "text": "Accept it all or a word at a time, dismiss it, pick from the @ list, turn suggestions off, and stop them using their own mail and docs."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Nothing is added until the writer accepts it, and every suggestion is easy to drop." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "A fact in a completion says where it came from, so it can be checked." },
+      ],
+      related: [
+        { id: "open-input", name: "Open Input" },
+        { id: "searching-filtering", name: "Searching & Filtering" },
+        { id: "suggested-prompts", name: "Suggested Prompts" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Grey text after the caret, described for screen readers; nothing added until accepted -->
+<label for="reply" class="sr-only">Message Priya Shah</label>
+<textarea id="reply" role="combobox" aria-autocomplete="both" aria-expanded="false"
+  aria-describedby="sugg">Hi Priya, thanks for the staging logs. </textarea>
+<span id="sugg" class="sr-only">Suggestion: The launch is now on 12 Dec, so the EU payments fix can ship first.
+  Tab to accept, Control or Command plus Right arrow for one word, Escape to dismiss.</span>
+<p>12 Dec is from the Starter launch plan, updated 5 Dec. Check it before you send.</p>
+<button type="button">Accept</button> <button type="button">Next word</button> <button type="button">Dismiss</button>`,
+      },
+    },
+  },
 };
