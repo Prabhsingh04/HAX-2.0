@@ -1641,4 +1641,65 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Example Gallery rebuilt on 8 Dec from how agent products show what they can do before you start
+  // (Claude's artifact gallery and "Customize", Codex's starter tasks, the GPT store's builder and
+  // actions): each example says what it will touch, whether it reads, changes or sends, how long it
+  // takes and what connection it needs; it opens to show its ask, steps and a sample result; and it
+  // starts as an editable ask on your own data. Replaces the v3 component (v3specs.ts).
+  "example-gallery": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      kind: "general",
+      summary: "Shows finished examples on an empty screen, each saying what the agent will touch and how long it takes, and starts any of them as an editable ask on your own data.",
+      solves: [
+        "Faced with an empty input, people can't always picture what an agent can do, so they ask for too little or don't start. Galleries help: Claude shows finished artifacts with “Customize”, and Codex suggests starter tasks. But an agent's example isn't just a picture of a result. Before starting, people need to know what it will read or send, how long it takes, whether it needs a tool they haven't connected, and that the result they're looking at came from sample data.",
+        "Example Gallery shows a few finished examples on an empty screen, each with what it uses, whether it only reads or also changes or sends, how long it takes, and any missing connection. Opening one shows its ask, the steps the agent took and the result from sample data. “Start with my data” puts the ask in the composer to change, and it runs on the person's own data. Teammates can share their own runs as examples, with private details hidden.",
+      ],
+      steps: [
+        { n: "01", title: "Show examples on an empty screen", text: "A few finished examples, filterable by kind, that go away once work starts." },
+        { n: "02", title: "Say what each will touch", text: "The tools it uses, whether it reads, changes or sends, how long it takes, and any missing connection." },
+        { n: "03", title: "Open to show how it was done", text: "The ask, the agent's steps, and a result marked as sample data." },
+        { n: "04", title: "Start on the person's own data", text: "The ask goes into the composer to change; nothing runs until they send it." },
+        { n: "05", title: "Share runs with private details hidden", text: "Teammates' examples say who shared them and when, without names or amounts." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "A person meets the agent on an empty screen and starts from an example that runs on their own data." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Teammates share runs that worked as examples, with private details hidden." },
+      ],
+      spec: [{"t": "When "}, {"t": "a person opens an empty chat with the agent", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers finished examples", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "that person", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a team gallery and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to open one, start it on their own data, or type their own ask", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A person opens an empty chat", "The result is hard to picture, like a report, a brief or a set of emails", "A teammate shares a run as an example", "Once work starts, the gallery goes"]}, {"title": "What the agent does", "text": "It shows each example with what it uses, its effect, its time and any missing connection; opens one to show its ask, steps and sample result; and puts its ask in the composer to run on the person's own data."}, {"title": "What the receiver can do", "text": "Filter and open examples, connect a missing tool, start an example on their own data and change the ask first, use a teammate's example, or type their own ask."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "People see what an example will touch and how long it takes before they start." },
+        { role: "Also supports", name: "Control", slug: "control", why: "An example only fills the composer; nothing runs until the person changes or sends it." },
+      ],
+      related: [
+        { id: "templates", name: "Templates" },
+        { id: "suggested-prompts", name: "Suggested Prompts" },
+        { id: "iconography", name: "Iconography" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- An example says what it will touch before it's opened -->
+<ul aria-labelledby="gallery-title">
+  <li>
+    <button type="button">
+      <span>Weekly pipeline report</span>
+      <small>Uses Salesforce, Sheets · Reads, then makes a new sheet · About 3 min</small>
+      <small>Needs Salesforce, not connected</small>
+    </button>
+  </li>
+</ul>
+
+<!-- Starting one fills the composer; it runs on the person's own data -->
+<label for="ask">Your ask, from the example. Change anything.</label>
+<textarea id="ask">Brief me before tomorrow's meetings: who's coming, what we last discussed, and anything I promised.</textarea>
+<p>Runs on your data: Calendar, Mail, Drive. Only reads.</p>
+<button type="button">Send</button>`,
+      },
+    },
+  },
 };
