@@ -1417,4 +1417,61 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Name rebuilt on 8 Dec from how agent tools name their agents (ChatGPT and Claude keep one product
+  // name in the header, status lines and "who are you?"; custom GPTs show "By <builder>"; Claude and
+  // Codex comment on GitHub as named bot accounts): one name in every place, a plain answer to "Who
+  // am I talking to?", and a rename checked against teammates, other agents and other companies'
+  // assistants that reaches every place at once with a note.
+  "name": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Gives the agent one name, used everywhere it speaks or acts, that says it's AI and can't be mistaken for a teammate, another agent or another company's assistant.",
+      solves: [
+        "ChatGPT and Claude use one product name in the header, in status lines and when asked who they are, and agents on GitHub comment under named bot accounts. Once an agent works for a company, a vague name like “Assistant”, a name that changes from place to place, or one that matches a teammate makes it hard to know who wrote a message, who scheduled a meeting or who someone just @mentioned.",
+        "Name gives the agent one name used in the chat, status lines, comments, mentions and invites. Asked “Who am I talking to?”, it says its name, that it's AI, who set it up and what it runs on. If people can rename it, the new name is checked as they type and changes everywhere at once, with a note so no one is confused.",
+      ],
+      steps: [
+        { n: "01", title: "Use one name everywhere", text: "The chat header, status lines, comments, mentions and invites all say the same name." },
+        { n: "02", title: "Say who it is when asked", text: "Its name, that it's AI, who set it up, who it works for and what model it runs on." },
+        { n: "03", title: "Keep agents apart from people", text: "Mentions list people and AI agents separately, and agents carry an AI label." },
+        { n: "04", title: "Check a new name as it's typed", text: "Not a teammate's name, not another agent's, not another company's assistant." },
+        { n: "05", title: "Rename everywhere at once", text: "Every place updates together, with a note for others and a way to change it back." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person always knows what the agent is called and that it's AI." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "No two agents share a name, so each message and action has a clear sender." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Names never match a teammate's, and mentions keep people and agents apart." },
+      ],
+      spec: [{"t": "When "}, {"t": "the agent speaks or acts, someone asks who it is, or someone renames it", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "identifies itself by name", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person it works for and everyone who sees its work", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, shared work and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to address it by name, ask who it is, or rename it within the rules", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent speaks, works or acts for someone", "Someone asks who they're talking to", "Someone @mentions it in shared work", "Someone renames it"]}, {"title": "What the agent does", "text": "It uses one name everywhere, says it's AI and who runs it when asked, and takes a new name only if it's free, changing it everywhere at once."}, {"title": "What the receiver can do", "text": "Address it by name, ask who it is, rename it within the rules, and change the name back."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "One name in every place, so people always know who wrote or did something." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Asked who it is, the agent names who set it up, who it works for and what it runs on." },
+      ],
+      related: [
+        { id: "avatar", name: "Avatar" },
+        { id: "personality", name: "Personality" },
+        { id: "disclosure", name: "Disclosure" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- One name, with an AI label, wherever the agent speaks or acts -->
+<header class="agent-header">
+  <span class="agent-mark" aria-hidden="true">A</span>
+  <span class="agent-name">Atlas <span class="badge">AI</span></span>
+  <span class="agent-role">Acme's AI assistant</span>
+</header>
+<p class="agent-status">Atlas checked 3 calendars</p>
+
+<!-- Renaming: checked as it's typed, then changed everywhere at once -->
+<label for="agent-name">Name</label>
+<input id="agent-name" value="Ava" aria-invalid="true" aria-describedby="name-problem">
+<p id="name-problem">Ava Patel is on your team. People could think a message from “Ava” came from Ava Patel, not the agent.</p>
+<button type="button" disabled>Rename everywhere</button>`,
+      },
+    },
+  },
 };
