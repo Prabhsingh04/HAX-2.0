@@ -1702,4 +1702,59 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Templates rebuilt on 8 Dec from how agent tools save a task to reuse (Claude Code's custom slash
+  // commands with $ARGUMENTS, shared through a project; Claude's Skills and Projects; ChatGPT's GPTs
+  // and scheduled Tasks; Codex's AGENTS.md): fields to fill with the ask shown as it fills, what the
+  // template can use fixed and shown, missing fields named before it runs, the version recorded on
+  // each run, and who changed it and what changed.
+  "templates": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Saves a task to reuse, with fields to fill, what the agent may use and do set by the template, and a version on every change so people know what they're running.",
+      solves: [
+        "Teams repeat the same asks, so agent tools let people save them: Claude Code's custom slash commands fill in arguments and can be shared through a project, and ChatGPT's GPTs and Claude's Projects keep instructions to start from. But an agent's template is more than words to fill in. It decides what the agent can read and whether it can send, it's run by people who didn't write it, and it changes over time, so a teammate can run a different task from last week without knowing.",
+        "Templates shows each template's fields, and the ask filling in as they're typed. The template sets what the agent can use and whether it only drafts, and says so. Run names any required field that's still empty. Each run records the version it used, each change makes a new version, and people see who changed a template and what changed since they last ran it.",
+      ],
+      steps: [
+        { n: "01", title: "Pick a template", text: "Each says how many fields to fill, what it does and who owns it." },
+        { n: "02", title: "Fill it in, seeing the ask", text: "The ask updates as fields are filled; optional fields say so." },
+        { n: "03", title: "Name what's missing", text: "Run points to each required field that's still empty, instead of guessing." },
+        { n: "04", title: "Show what it can use", text: "Tools and effect are set by the template; a shared one can't send without asking." },
+        { n: "05", title: "Version every change", text: "Each run records its version, and people see what changed since they last used it." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "The person reruns a task they saved, with the same fields and limits." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "primary setting", applies: true, note: "Teammates run templates others own, see what each can use, and see what changed." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone picks, fills, runs or edits a saved template", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "runs the task within the template's fields and limits", "slot": "mode"}, {"t": " "}, {"t": "for"}, {"t": " "}, {"t": "the person running it and the team that shares it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a team where many people share templates", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a team library and the template editor", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to fill the fields, run it, or save a new version", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone picks a template", "A required field is empty at Run", "A template runs", "The owner edits and saves it"]}, {"title": "What the agent does", "text": "It fills the ask from the fields, names any missing required field, uses only what the template allows, records the version it ran, and shows what changed between versions."}, {"title": "What the receiver can do", "text": "Fill the fields and run, go back to the list, use a team template, and, as its owner, edit the ask and save a new version."}]},
+      principles: [
+        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Teams share tasks that work, and see who owns each one and what changed." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every run records the template version it used." },
+      ],
+      related: [
+        { id: "example-gallery", name: "Example Gallery" },
+        { id: "madlibs", name: "Madlibs" },
+        { id: "iconography", name: "Iconography" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- A template: fields to fill, the ask as it fills, and what the template allows -->
+<form aria-labelledby="tpl-name">
+  <h3 id="tpl-name">Customer follow-up</h3>
+  <p>By Jordan Lee · v3 · updated 5 Dec</p>
+  <output aria-label="The ask">Draft a friendly follow-up email to [customer] about today's 3pm call.</output>
+  <label for="customer">Customer</label>
+  <input id="customer" aria-invalid="true" aria-describedby="customer-error">
+  <p id="customer-error">Add customer to run this template.</p>
+  <p>Set by the template: uses Calendar, call notes, Mail. Drafts; sends only with your OK.</p>
+  <button type="submit">Run</button>
+</form>`,
+      },
+    },
+  },
 };
