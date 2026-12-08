@@ -2520,6 +2520,60 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "madlibs": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Writes a request as one sentence with a few blanks, each with choices and room for your own words, and shows the whole request before it's sent.",
+      solves: [
+        "Some requests come back again and again with only a few words changed: a weekly update for a different team, a summary of a different file. Claude Code's custom commands take arguments, with a hint showing what each one is; Codex's custom prompts fill numbered and named placeholders; ChatGPT has no saved prompts with blanks, and people ask for them on the forum. Done badly, blanks don't say what they take, allow only fixed choices, fill something in silently, send a request with a blank still empty, or lock the person into the template.",
+        "Madlibs writes the request as one natural sentence with up to three blanks. Each blank says what it takes, offers a few choices, and always takes your own words. A blank the agent can tell from context is filled in and says where from. The whole request is shown under the sentence, and Send points out any blank still empty. Edit as text turns it into plain text at any time. A sentence pinned in a shared channel doesn't change for others when someone fills it in.",
+      ],
+      steps: [
+        { n: "01", title: "One sentence, a few blanks", text: "Up to three, in a sentence that reads naturally." },
+        { n: "02", title: "Say what each blank takes", text: "An empty blank shows what goes there, like “who it's for”." },
+        { n: "03", title: "Choices, and your own words", text: "A few options for each blank, and a field for anything else." },
+        { n: "04", title: "Show the whole request", text: "What will be sent, with any empty blank pointed out before sending." },
+        { n: "05", title: "Let it become plain text", text: "Edit as text is always there, for anything the sentence can't say." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person fills in a few blanks and sees the whole request before sending." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A sentence pinned in a channel is shared; what each person fills in stays with them." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone makes a request that follows a familiar shape", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers it as one sentence with a few blanks, each with choices and room for their own words, and shows the whole request before sending", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person filling it in", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to fill each blank, change what was filled in, edit it as text, or send it", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A request comes back often with only a few words changed", "Someone picks a pinned or saved request", "A team shares a request in a channel"]}, {"title": "What the agent does", "text": "It shows the request as one sentence with up to three blanks, says what each takes, offers choices and room for your own words, fills in what it can tell from context and says where from, shows the whole request, and points out any empty blank before sending."}, {"title": "What the receiver can do", "text": "Fill each blank from the choices or in their own words, change a filled-in blank, edit the whole request as text, go back to the blanks, send it, and choose whether blanks start with their last answers."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each blank says what it takes, and the whole request is shown before it's sent." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Every blank takes your own words, and the sentence can become plain text at any time." },
+      ],
+      related: [
+        { id: "structured-input", name: "Structured Input" },
+        { id: "templates", name: "Templates" },
+        { id: "prompt-enhancer", name: "Prompt Enhancer" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- One sentence with blanks; each says what it takes; the whole request shows before Send -->
+<form novalidate>
+  <p>
+    Write a
+    <button type="button" aria-expanded="false" aria-label="how it sounds: empty">how it sounds</button>
+    update for
+    <button type="button" aria-expanded="false" aria-label="who it's for: empty">who it's for</button>
+    about
+    <button type="button" aria-expanded="false" aria-label="what it covers: this week's launch progress">this week's launch progress</button>.
+  </p>
+  <p>Filled in from #launch. Change it if it's wrong.</p>
+  <p>You'll send: Write a [how it sounds] update for [who it's for] about this week's launch progress.</p>
+  <button type="button">Edit as text</button>
+  <button type="submit">Send</button>
+</form>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
