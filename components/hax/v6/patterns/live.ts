@@ -1924,4 +1924,59 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Open Input rebuilt on 8 Dec from how agent products handle the composer (a field that grows, Enter
+  // and Shift+Enter in ChatGPT and Claude; Claude's long pastes as attachments; Stop while a reply is
+  // written; Claude Code reading what you type at its next step; edit and resend keeping the earlier
+  // answer; channel assistants answering only when mentioned).
+  "open-input": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Gives people one free-form field that grows as they write, stays open while the agent works, and lets them change a request after sending it.",
+      solves: [
+        "A free-form field has to handle more than a sentence: long requests, pasted documents, second thoughts while the agent is busy, and messages that need fixing after they're sent. Products handle this in different ways: ChatGPT and Claude grow the field and send on Enter, Claude turns a long paste into an attachment, Send becomes Stop while a reply is written, Claude Code reads what you type while it works at its next step, and a sent message can be edited and resent with the earlier answer kept.",
+        "Open Input gives one field that grows, with the send keys said under it. A long paste becomes an attachment the person can open or remove. While the agent works, they can keep typing: a note is queued for its next step and can be cancelled, and Stop gives the request back to change. A sent message can be edited and resent, and both answers are kept. In a shared channel, the field says whether a message goes to people or to the agent.",
+      ],
+      steps: [
+        { n: "01", title: "Grow with the text", text: "One field that grows to a set height, with the send keys said under it." },
+        { n: "02", title: "Keep long pastes apart", text: "A long paste becomes an attachment that can be opened or removed." },
+        { n: "03", title: "Never block typing", text: "While the agent works, notes queue for its next step; Stop sits beside Send." },
+        { n: "04", title: "Let people fix a request", text: "Edit and resend a sent message; the earlier answer is kept to go back to." },
+        { n: "05", title: "Say who it goes to", text: "In a channel, a message goes to people unless the agent is mentioned." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person can say what they want, in their own words, and change it." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel, the field says whether a message goes to people or to the agent." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone writes a request in their own words", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "takes free-form text, pastes and changes of mind", "slot": "mode"}, {"t": " "}, {"t": "from"}, {"t": " "}, {"t": "the person writing, and says who else will read it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to send, queue a note, stop, or edit and resend", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone types or pastes a request", "They add something while the agent works", "They want to change a request they sent"]}, {"title": "What the agent does", "text": "It grows the field, keeps long pastes apart, reads queued notes at its next step, stops when asked, and writes a new answer to an edited request while keeping the old one."}, {"title": "What the receiver can do", "text": "Send, open or remove a paste, queue or cancel a note, stop the agent, edit and resend, switch between answers, and choose the send keys."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "People can add to, stop, or change a request at any point." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "The field says how to send, what's attached and who a message goes to." },
+      ],
+      related: [
+        { id: "initial-cta", name: "Initial CTA" },
+        { id: "autocomplete", name: "Autocomplete" },
+        { id: "suggested-prompts", name: "Suggested Prompts" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- One growing field, the send keys said, Stop beside Send while the agent works -->
+<form>
+  <div class="attachment">Pasted text · 84 lines
+    <button type="button" aria-expanded="false">View</button>
+    <button type="button" aria-label="Remove pasted text">Remove</button>
+  </div>
+  <label for="msg" class="sr-only">Message Atlas</label>
+  <textarea id="msg" aria-describedby="msg-keys" style="field-sizing: content; max-height: 10rem"></textarea>
+  <p id="msg-keys">Enter to send, Shift+Enter for a new line</p>
+  <button type="button" aria-label="Stop Atlas">Stop</button>
+  <button type="submit" aria-label="Send (Atlas reads it at its next step)">Send</button>
+</form>`,
+      },
+    },
+  },
 };
