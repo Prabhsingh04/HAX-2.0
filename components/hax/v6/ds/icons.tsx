@@ -73,6 +73,9 @@ import {
   Split as LSplit,
   Ban as LBan,
   UserRound as LUserRound,
+  Mic as LMic,
+  MicOff as LMicOff,
+  AudioLines as LAudioLines,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -179,3 +182,6 @@ export const EyeOff = icon("EyeOff", LEyeOff);
 export const Split = icon("Split", LSplit);
 export const Ban = icon("Ban", LBan);
 export const UserRound = icon("UserRound", LUserRound);
+export const Mic = icon("Mic", LMic);
+export const MicOff = icon("MicOff", LMicOff);
+export const AudioLines = icon("AudioLines", LAudioLines);

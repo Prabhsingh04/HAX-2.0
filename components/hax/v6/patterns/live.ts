@@ -2251,6 +2251,57 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   // prompt box rather than running it; shuffle within what you chose; a random article with Back to the
   // last one; group brainstorms showing everyone the same prompt): a visible, steerable pick that only
   // fills the box, from a stated scope, with parts kept, history kept, and no repeats.
+  "voice-input": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people speak instead of type: dictation fills the box to check before sending, and talking out loud is a separate mode that says it speaks back.",
+      solves: [
+        "Some requests are easier to say than type, and some people can't type easily at all. Claude, ChatGPT and Codex all offer two different things here: dictation, which turns speech into text in the message box, and voice mode, a spoken conversation that talks back. When the two blur, people send words they never read, or start a conversation when they only wanted to dictate. Speech also gets names and numbers wrong, and a hidden microphone in a shared space worries everyone.",
+        "Voice Input keeps the two apart. The mic only fills the box: words appear as they're heard, a word the agent is unsure of is marked to check, Stop keeps the text and Cancel throws it away, and nothing sends until the person presses Send. Talk is its own mode that says it speaks back and ends into the chat as text. A blocked microphone says why and offers to type. In a shared huddle, everyone sees when the agent is listening, and anyone can stop it.",
+      ],
+      steps: [
+        { n: "01", title: "Dictation fills, never sends", text: "Speech goes into the box to read and change; only Send sends." },
+        { n: "02", title: "Show the words as they're heard", text: "A clear listening state with a timer, and the text growing in the box." },
+        { n: "03", title: "Mark what to check", text: "A name or number the agent is unsure of is marked, with the likely options." },
+        { n: "04", title: "Keep talking separate", text: "Talk says it speaks back, shows captions, and keeps the conversation as text." },
+        { n: "05", title: "Show listening to everyone", text: "In a shared space, everyone sees the agent is listening, and anyone can stop it." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person speaks, checks the words, and decides when to send." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a huddle, everyone sees the agent is listening and anyone can stop it." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone would rather speak than type", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "turns speech into text in the box, or talks back in a separate voice mode", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person speaking, or everyone in a shared huddle", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared huddle and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to check the words, fix any marked, and send, or stop it at any time", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone presses the mic to dictate", "They choose to talk it through out loud", "A team turns the agent on in a huddle"]}, {"title": "What the agent does", "text": "It shows the words as it hears them, marks any it's unsure of, keeps or throws away the text on Stop or Cancel, speaks back only in Talk, and shows everyone when it's listening."}, {"title": "What the receiver can do", "text": "Stop, cancel, fix a marked word, edit and send; mute or end a voice chat; type instead when the mic is blocked; choose the language, voice and whether recordings are kept."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Speech only fills the box; the person checks it and decides when to send." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Listening, speaking back and unsure words are always shown." },
+      ],
+      related: [
+        { id: "open-input", name: "Open Input" },
+        { id: "structured-input", name: "Structured Input" },
+        { id: "consent", name: "Consent" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Dictation fills the box; only Send sends -->
+<form>
+  <label for="msg" class="sr-only">Message Atlas</label>
+  <textarea id="msg" readonly>Move the Starter launch review to Thursday</textarea>
+  <p><span>Listening</span> <span>0:03 · English</span></p>
+  <button type="button" aria-label="Cancel dictation and clear what was heard">✕</button>
+  <button type="button" aria-label="Stop dictating and keep the words">✓</button>
+</form>
+<div role="group" aria-label="Check a word: did you say Dana or Donna?">
+  <button type="button">Dana</button> <button type="button">Donna</button>
+</div>
+<div aria-live="polite"><!-- "Stopped. The words are in the box to check." --></div>`,
+      },
+    },
+  },
   "randomize": {
     kit: 0,
     m3: true,
