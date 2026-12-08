@@ -1869,4 +1869,59 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Initial CTA rebuilt on 8 Dec from how agent products open an empty chat (ChatGPT's one question over
+  // one composer that moves down once the chat starts; Claude's greeting by name; Codex's repo and branch
+  // beside the composer; outages and limits said where the composer is): one place to start, the scope
+  // and audience shown before sending, a way back for people who return, and a clear "not now".
+  "initial-cta": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Opens an empty chat on one question and one composer, says where the agent will work and who will see the chat, and gets out of the way once the person starts.",
+      solves: [
+        "An empty chat can stall people: they don't know what the agent is for, where it will look, or who will see what they type. Products handle this in different ways: ChatGPT opens on one question over one composer, which moves to the bottom once the chat starts; Claude greets people by name; Codex shows the repo and branch it will work in right beside its composer. When a product can't take a request, it says so where the composer is.",
+        "Initial CTA opens on a question that says what the agent is for, with an example in the field rather than an instruction. Before sending, it shows where the agent will work and who will see the chat. People who return get a way back to unfinished work. Once the chat starts, the empty state goes. If the agent can't take requests right now, it says why and until when, and keeps what the person typed.",
+      ],
+      steps: [
+        { n: "01", title: "Ask one question", text: "Say what the agent is for, with one composer, focused when the chat opens." },
+        { n: "02", title: "Show an example, not an instruction", text: "The field shows the kind of request that works; Send stays off until there's text." },
+        { n: "03", title: "Say where and who", text: "Where the agent will work, and who will see the chat, before the first send." },
+        { n: "04", title: "Offer a way back", text: "People who return can pick up unfinished work under the composer." },
+        { n: "05", title: "Step aside, or say why not", text: "The empty state goes once the chat starts; if it can't start, say until when and keep the text." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person knows what to ask and where the agent will work before sending." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a project chat, the empty state says everyone in the project will see the question and answer." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone opens a new, empty chat", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "invites one request, with the scope shown", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person starting the chat, and the people who'll see it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared project chat and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to type a request, or pick up where they left off", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A new chat opens, the first time or after New chat", "Someone returns with unfinished work", "The agent can't take requests right now"]}, {"title": "What the agent does", "text": "It asks one question over one composer, shows where it will work and who sees the chat, offers unfinished work, and steps aside once the chat starts."}, {"title": "What the receiver can do", "text": "Type and send, pick up unfinished work, keep typing while the agent is unavailable, and choose where new chats start."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "One question says what the agent is for, and the scope is shown before sending." },
+        { role: "Also supports", name: "Control", slug: "control", why: "People choose where new chats start, and their text is kept if the agent can't start." },
+      ],
+      related: [
+        { id: "open-input", name: "Open Input" },
+        { id: "suggested-prompts", name: "Suggested Prompts" },
+        { id: "templates", name: "Templates" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Empty chat: one question, one composer, the scope before sending -->
+<section aria-labelledby="cta-h">
+  <h2 id="cta-h">Good morning, Maya. What should Atlas work on?</h2>
+  <form>
+    <label for="cta-in" class="sr-only">What should Atlas work on?</label>
+    <input id="cta-in" autofocus placeholder="e.g. Draft the weekly status for the Starter launch" />
+    <button type="submit" aria-label="Send" disabled>Send</button>
+  </form>
+  <p>Personal. Uses your mail, calendar and Drive. Only you see this chat.</p>
+  <p>Pick up where you left off</p>
+  <button type="button">Weekly status draft · yesterday</button>
+</section>`,
+      },
+    },
+  },
 };
