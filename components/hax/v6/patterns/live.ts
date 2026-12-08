@@ -1474,4 +1474,61 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Personality rebuilt on 8 Dec from how assistants let people set how they talk (ChatGPT's
+  // personality presets, Claude's styles, and the GPT-4o update OpenAI rolled back for being too
+  // agreeable): a style changes how the agent sounds, not what it says; styles are previewed on a
+  // real answer; bad news comes first in every style; and shared channels use the workspace's style.
+  "personality": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people choose how the agent sounds, while what it says, including bad news and disagreement, stays the same in every style.",
+      solves: [
+        "ChatGPT has personality presets and Claude has styles, so people can make an assistant warmer, shorter or more formal. But tone can bleed into substance: in April 2025 OpenAI rolled back a GPT-4o update that had made ChatGPT flattering and too agreeable. And a style one person likes can follow the agent into a shared channel where the rest of the team didn't choose it.",
+        "Personality lets each person pick a style and preview it on a real answer before using it. Every style gives bad news first, disagrees when the facts call for it and says when it's unsure; asking it to “just say it's fine” doesn't change the answer. In shared channels the agent uses the workspace's style, and says who set it.",
+      ],
+      steps: [
+        { n: "01", title: "Offer a few clear styles", text: "Each with a one-line description; one is the default." },
+        { n: "02", title: "Preview on a real answer", text: "The same answer, rewritten in the style, before it's used." },
+        { n: "03", title: "List what never changes", text: "Bad news first, disagreement when the facts call for it, saying when it's unsure." },
+        { n: "04", title: "Hold the facts under pressure", text: "Asked to just agree, it gives the same facts and offers an honest option." },
+        { n: "05", title: "Keep personal styles personal", text: "Shared channels use the workspace's style, and say who set it." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person chooses how the agent talks to them, without changing what it tells them." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "Each agent keeps its own voice, so the person can tell them apart and trust each one's answers." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In shared channels the agent uses the workspace's style, so it sounds the same to everyone." },
+      ],
+      spec: [{"t": "When "}, {"t": "the agent answers, someone changes its style, or someone pushes for a different answer", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "adapts its tone, not its facts", "slot": "mode"}, {"t": " "}, {"t": "for"}, {"t": " "}, {"t": "the person it's talking to, or the whole team in a shared channel", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, shared channels and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to preview and choose a style, or keep the one they have", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent answers in a person's chat", "Someone previews or changes the style", "Someone asks the agent to just agree", "The agent posts in a shared channel"]}, {"title": "What the agent does", "text": "It words answers in the chosen style, keeps the facts and bad news the same in every style, and uses the workspace's style in shared channels."}, {"title": "What the receiver can do", "text": "Preview a style on a real answer, use it or keep the current one, and push back without changing the facts."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Each person chooses how the agent sounds to them, and sees it before using it." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Bad news and disagreement come through the same in every style." },
+      ],
+      related: [
+        { id: "name", name: "Name" },
+        { id: "avatar", name: "Avatar" },
+        { id: "caveat", name: "Caveat" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- A style changes how the agent sounds, not what it says -->
+<fieldset>
+  <legend>How Atlas talks to you</legend>
+  <label><input type="radio" name="style" value="balanced" checked> Balanced</label>
+  <label><input type="radio" name="style" value="warm"> Warm</label>
+  <label><input type="radio" name="style" value="direct"> Direct</label>
+</fieldset>
+<section aria-label="Preview">
+  <p>No. 2 of 5 checks fail: EU payment test; German pricing page not translated.</p>
+</section>
+<ul aria-label="The same in every style">
+  <li>Bad news and problems come first</li>
+  <li>Disagrees when the facts call for it</li>
+</ul>`,
+      },
+    },
+  },
 };
