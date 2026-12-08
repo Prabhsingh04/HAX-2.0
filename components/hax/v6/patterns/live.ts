@@ -2467,6 +2467,59 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "suggestions": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Offers a few next steps under an answer and in the box: a prompt fills the box to edit, an action says what it will do and asks first, and nothing is sent or done on its own.",
+      solves: [
+        "After an answer, the next step is often clear: compare it, dig into one part, or act on it. Claude Code guesses your next prompt and shows it in grey in the empty box, where Tab puts it in to edit; ChatGPT ends many answers with “Want me to…?” and can show follow-up suggestions; the Codex app offers the next step as a button, like Create PR. Done badly, suggestions run the moment they're tapped or when Enter is pressed by habit, don't say whether they send something or change something, repeat after they've been used, end every answer with a teaser, or keep coming back after they're turned off.",
+        "Suggestions offers up to three next steps, taken from the answer they sit under and set apart from it. A prompt fills the box to edit, and is sent only when the person presses Send. An action says what it will do and who it reaches, asks first, and can be undone. A used suggestion goes away, and the row can be hidden. The grey suggestion in the box takes Tab or a Use it button, never Enter. Turning suggestions off turns them off. In a shared channel, only the person who asked sees them.",
+      ],
+      steps: [
+        { n: "01", title: "Take them from the answer", text: "Up to three next steps, from what was just said, set apart from it." },
+        { n: "02", title: "Say what each one does", text: "A prompt fills the box; an action is marked, and asks first." },
+        { n: "03", title: "Never send on its own", text: "A filled prompt waits for Send; the grey suggestion takes Tab or Use it, not Enter." },
+        { n: "04", title: "Show what an action will do", text: "What changes and who is notified, with Undo after." },
+        { n: "05", title: "Go away when done with", text: "Used ones disappear, the row can be hidden, and off means off." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees a few next steps from the answer, and chooses one or ignores them." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel, only the person who asked sees the next steps, and anything posted asks first." },
+      ],
+      spec: [{"t": "When "}, {"t": "an answer leaves a clear next step", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers up to three next steps: prompts that fill the box and actions that ask first", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person who asked, and no one else", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, the box, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to pick one, edit it, confirm or cancel an action, undo, or hide them", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["An answer leaves a clear next step", "The box is empty after an answer", "Someone asks the agent in a shared channel"]}, {"title": "What the agent does", "text": "It offers up to three next steps from the answer, marks which fill the box and which act, shows what an action will do and who it reaches before running it, removes used ones, and never sends or acts on its own."}, {"title": "What the receiver can do", "text": "Pick a next step, edit what it put in the box, confirm or cancel an action, undo it, use or ignore the grey suggestion, hide the row, and turn each kind of suggestion off."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Nothing is sent or done until the person presses Send or confirms, and off means off." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each next step says whether it fills the box or acts, and what an action will change." },
+      ],
+      related: [
+        { id: "suggested-prompts", name: "Suggested Prompts" },
+        { id: "proactive-suggestions", name: "Proactive Suggestions" },
+        { id: "open-input", name: "Open Input" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Next steps from this answer: a prompt fills the box; an action asks first -->
+<section aria-labelledby="next-h">
+  <h4 id="next-h">Next steps from this answer</h4>
+  <button type="button">Compare with the Pro launch <span>Fills the box</span></button>
+  <button type="button">Create an issue for the export bug <span>Asks first</span></button>
+  <button type="button">Hide</button>
+</section>
+<form>
+  <label for="box" class="sr-only">Message Atlas</label>
+  <!-- the grey suggestion: Tab or "Use it" puts it in the box; Enter never sends it -->
+  <textarea id="box" placeholder="Which customers reported the export bug?" aria-describedby="box-hint"></textarea>
+  <p id="box-hint">Suggested: press Tab or <button type="button">Use it</button> to put it in the box.</p>
+  <button type="submit" aria-label="Send" disabled>Send</button>
+</form>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
