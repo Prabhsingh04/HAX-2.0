@@ -1186,4 +1186,67 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
+  // Disclosure rebuilt on 8 Dec from how agent tools say what is AI (Claude and ChatGPT's one line
+  // under the chat, Claude Code's commit and pull request attribution, the C2PA metadata and SynthID
+  // watermark in ChatGPT, Codex and API images, and the EU AI Act's Article 50): the agent says it's
+  // AI from the first message, the label says how the work was made and who edited it, travels with
+  // it as a visible line and a record, names who the agent writes for, and a direct question always
+  // gets a true answer. A general pattern, so its live component replaces the draft's renderer.
+  // components/hax/v6/disclosure.
+  "disclosure": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Tells people when they're dealing with an AI, and labels what it made, with who edited it, wherever the work goes.",
+      solves: [
+        "Chat apps name the assistant and add one line saying it can make mistakes. But labels on the work are fixed text that ignores human edits, the people who receive it often never see them, and they can be switched off without anyone knowing. People an agent writes to on someone's behalf usually aren't told at all.",
+        "Disclosure says it's AI from the first message. The work carries a visible label and a record of who made it, for whom and who edited it. The label changes when a person edits, a policy can keep it on, and anyone who asks gets a true answer at once.",
+      ],
+      steps: [
+        { n: "01", title: "Say it's AI from the start", text: "The agent's name has an AI mark, and one line says what it is and that it can make mistakes." },
+        { n: "02", title: "Label how the work was made", text: "A draft says “Drafted with AI”; once the person edits it, it adds “edited by Maya”." },
+        { n: "03", title: "Send the label with the work", text: "Recipients see the label, who the agent writes for, and can open a record of how it was made." },
+        { n: "04", title: "Answer truthfully when asked", text: "Asked “am I talking to a bot?”, the agent says yes at once and offers the person." },
+        { n: "05", title: "Let people set the wording", text: "Settings change the wording and the record; a company policy can lock the label on." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "The person always knows which replies and drafts came from the agent." },
+        { label: "Many agents only", marker: "applies", applies: true, note: "The record goes with the work, so the next agent knows which parts were AI-made." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "Each agent signs its own work, so the person can tell who made what." },
+        { label: "Many agents + many people", marker: "primary setting", applies: true, note: "Everyone the agent writes to sees the label and who it writes for, and can ask." },
+      ],
+      spec: [{"t": "When "}, {"t": "an agent starts a conversation, makes something, or writes to someone for a person", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "declares", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person and everyone who receives its work", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with many people", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, the shared work and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to edit, send, ask if it's AI, take over, or set the wording", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A conversation with the agent starts", "The agent makes something that others will see", "The agent writes to someone for a person", "Someone asks whether they're talking to an AI"]}, {"title": "What the agent does", "text": "It marks itself as AI, labels its work by how it was made and who edited it, attaches a record, and answers truthfully when asked."}, {"title": "What the receiver can do", "text": "Edit before sending, open how the work was made, ask if it's AI, take over the thread, and set the label's wording."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Everyone can tell what an AI made, and who it was made for." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "A record of who made it and who edited it stays with the work." },
+      ],
+      related: [
+        { id: "watermark", name: "Watermark" },
+        { id: "caveat", name: "Caveat" },
+        { id: "source-attribution", name: "Source Attribution" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- The label travels with the work: visible line + a record of how it was made -->
+<article class="ai-work" aria-labelledby="subject">
+  <h3 id="subject">Re: Order #4471 is delayed</h3>
+  <p class="ai-work__from">Maya Chen via Atlas <span class="ai-badge">AI</span></p>
+  <div class="ai-label" role="note">
+    <span>Drafted with AI · edited by Maya</span>
+    <details>
+      <summary>How this was made</summary>
+      <dl>
+        <dt>Made by</dt><dd>Atlas, AI assistant</dd>
+        <dt>Written for</dt><dd>Maya Chen, Acme</dd>
+        <dt>Edited by</dt><dd>Maya Chen</dd>
+      </dl>
+    </details>
+  </div>
+  <p>…</p>
+</article>`,
+      },
+    },
+  },
 };

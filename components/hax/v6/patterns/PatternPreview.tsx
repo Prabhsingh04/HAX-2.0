@@ -88,15 +88,31 @@ const LIVE: Record<string, ComponentType<{ name: string }>> = {
   "decision-record": dynamic(() => import("../decision-record/DecisionRecordPreview").then((m) => m.DecisionRecordPreview), { ssr: false, loading: () => <div className="h-[780px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
   "authority-gradient": dynamic(() => import("../authority-gradient/AuthorityGradientPreview").then((m) => m.AuthorityGradientPreview), { ssr: false, loading: () => <div className="h-[1000px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
   "memory-commitment-review": dynamic(() => import("../memory-commitment-review/MemoryCommitmentReviewPreview").then((m) => m.MemoryCommitmentReviewPreview), { ssr: false, loading: () => <div className="h-[1150px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "disclosure": dynamic(() => import("../disclosure/DisclosurePreview").then((m) => m.DisclosurePreview), { ssr: false, loading: () => <div className="h-[760px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
 };
 
 export function PatternPreview({ id, name, preview }: { id: string; name: string; preview: AuthoredPreview | RefPreview }) {
   if (V3_SPECS[id]) return <V3 name={name} spec={V3_SPECS[id]} />;
   // a general pattern with a live component (live.ts) shows it in place of the draft's renderer
   const Live = preview.type === "ref" && LIVE_PREVIEWS[id]?.kit === 0 ? LIVE[id] : undefined;
-  if (Live) return <Live name={name} />;
+  if (Live) return LIVE_PREVIEWS[id]?.m3 ? <GeneralLive Live={Live} name={name} /> : <Live name={name} />;
   if (preview.type === "ref") return <RefView id={id} name={name} p={preview} />;
   return <AuthoredView id={id} name={name} p={preview} />;
+}
+
+// a general pattern's live component marked m3 (live.ts) gets the same shadcn / Material switch
+// as the agentic patterns, since its draft has no kits of its own
+const GENERAL_KITS = ["shadcn", "Material"] as const;
+function GeneralLive({ Live, name }: { Live: ComponentType<{ name: string }>; name: string }) {
+  const [kit, setKit] = useState(0);
+  return (
+    <div className="flex flex-col gap-[20px]">
+      <div role="tablist" aria-label="Component kit" className="flex w-fit gap-[2px] rounded-full border border-[var(--edge-2)] bg-[var(--panel)] p-[3px]">
+        {GENERAL_KITS.map((x, i) => <button key={x} type="button" role="tab" aria-selected={kit === i} className={seg} onClick={() => setKit(i)}>{x}</button>)}
+      </div>
+      <StageKitContext.Provider value={kit === 1 ? "m3" : "shadcn"}><Live name={name} /></StageKitContext.Provider>
+    </div>
+  );
 }
 
 function RefView({ name, p }: { id: string; name: string; p: RefPreview }) {
