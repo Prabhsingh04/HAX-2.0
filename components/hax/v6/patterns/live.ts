@@ -1249,4 +1249,60 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Consent rebuilt on 8 Dec from how agent tools ask to use people's data (Claude's Aug 2025 terms
+  // pop-up, with training on by default and five-year retention bundled in; ChatGPT's "Improve the
+  // model for everyone" switch, which also covers Codex, with Codex environments set elsewhere and
+  // ratings under their own rule): one question per use with nothing pre-selected and equal
+  // buttons, each answer says what it means, the person can decide later, a rating asks before it
+  // sends a conversation, and turning a use off says what it can't undo. components/hax/v6/consent.
+  "consent": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Settings panel", "State signal"],
+    page: {
+      summary: "Asks, one use at a time, whether a person's data may be used beyond answering them, says what each answer means, and lets them change their mind.",
+      solves: [
+        "Assistants often ask once, in a pop-up, with “allow” already switched on beside a big Accept button. One answer can also change how long data is kept. The exceptions, like ratings that send the whole chat, and the fact that turning it off can't undo past use, are written somewhere else.",
+        "Consent asks one question per use, with nothing pre-selected and two equal buttons. Each answer says what happens and how long data is kept. The person can decide later, a rating asks before it sends a conversation, and turning a use off says what it can't undo.",
+      ],
+      steps: [
+        { n: "01", title: "Ask one use at a time", text: "Chats and code are separate questions, with nothing chosen in advance." },
+        { n: "02", title: "Say what each answer means", text: "Each side says what happens and how long data is kept." },
+        { n: "03", title: "Let people decide later", text: "“Decide later” is always there; until then, nothing is used." },
+        { n: "04", title: "Ask again at the moment it matters", text: "Rating a reply asks before the conversation is sent with it." },
+        { n: "05", title: "Change it, honestly", text: "Settings show each answer with its date; turning one off says what it can't undo." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person decides what one assistant may do with their chats and code." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "Every agent follows the same answers; none asks again for something already declined." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Each person answers for their own data; a company can rule out uses for everyone." },
+      ],
+      spec: [{"t": "When "}, {"t": "a person first uses the agent, rates a reply, or changes their mind", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "asks", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person whose data it is", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to allow, decline or decide later, for each use", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A person first uses the agent", "A rating would send a conversation the person hasn't allowed", "The terms of use change", "The person changes an answer"]}, {"title": "What the agent does", "text": "It asks about each use separately, explains both answers, uses nothing until the person decides, asks again before a rating sends a conversation, and dates every choice."}, {"title": "What the receiver can do", "text": "Allow or decline each use, decide later, send a rating with or without the conversation, and turn a use off at any time."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Each use is the person's choice, with nothing chosen for them." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Every answer says what happens, how long data is kept, and what can't be undone." },
+      ],
+      related: [
+        { id: "disclosure", name: "Disclosure" },
+        { id: "data-ownership", name: "Data Ownership" },
+        { id: "incognito-mode", name: "Incognito Mode" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- One question per use: nothing pre-selected, equal buttons, both answers explained -->
+<fieldset class="consent-use">
+  <legend>Use my chats to improve Atlas</legend>
+  <p><b>If you allow:</b> new chats can be used to train future models. Kept up to 2 years.</p>
+  <p><b>If you don't:</b> chats aren't used for training. Kept 30 days, then deleted.</p>
+  <div role="group" aria-label="Use my chats to improve Atlas">
+    <button type="button" aria-pressed="false">Allow</button>
+    <button type="button" aria-pressed="false">Don't allow</button>
+  </div>
+</fieldset>
+<button type="button">Decide later</button>`,
+      },
+    },
+  },
 };
