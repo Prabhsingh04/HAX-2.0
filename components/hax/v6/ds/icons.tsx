@@ -80,6 +80,7 @@ import {
   Paperclip as LPaperclip,
   Scan as LScan,
   AppWindow as LAppWindow,
+  Keyboard as LKeyboard,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -193,3 +194,4 @@ export const ImageIcon = icon("Image", LImage);
 export const Paperclip = icon("Paperclip", LPaperclip);
 export const Scan = icon("Scan", LScan);
 export const AppWindow = icon("AppWindow", LAppWindow);
+export const Keyboard = icon("Keyboard", LKeyboard);

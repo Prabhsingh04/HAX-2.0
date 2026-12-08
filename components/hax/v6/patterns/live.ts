@@ -2307,6 +2307,56 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "handwriting-input": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people write or draw with a pen where they'd type: writing becomes text to check, with the ink kept beside it, and drawings stay drawings.",
+      solves: [
+        "On a tablet, writing with a pen can be quicker and more natural than typing, and some ideas are easier to sketch than to describe. Claude, ChatGPT and Codex don't take pen strokes themselves; they read handwriting from a photo, and iPad's Scribble turns pen writing into typed text in any box. Either way, handwriting is easy to misread, especially dates, numbers and names, and a quick sketch can be flattened into text that loses what it showed. On a shared board, a typed reading can quietly replace what someone actually wrote.",
+        "Handwriting Input lets people write in the message box. When they pause, the agent turns it into text and keeps their ink beside it to compare. Anything it can't read for sure, like a date that could be either way round, is asked about with the likely options. A drawing stays a drawing and is sent as a picture, with the agent saying what it sees. On a shared board, the agent's reading sits beside the note, never in its place, and anyone can correct it.",
+      ],
+      steps: [
+        { n: "01", title: "Write where you'd type", text: "The pen writes in the message box; typing is always one tap away." },
+        { n: "02", title: "Convert when they pause", text: "Turn writing into text after a pause, or only on Convert if they prefer." },
+        { n: "03", title: "Ask what's unclear", text: "A date, number or name it can't read for sure comes with the likely options." },
+        { n: "04", title: "Keep the ink to compare", text: "The original writing stays beside the text until it's sent." },
+        { n: "05", title: "Leave drawings as drawings", text: "A sketch is sent as a picture, and the agent says what it sees." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person checks what the agent read before anything is sent." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "On a shared board, the agent's reading sits beside the note and anyone can correct it." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone writes or draws with a pen", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "turns writing into text to check, asks about anything unclear, and keeps drawings as pictures", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person writing, or everyone on a shared board", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared board and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to compare with their ink, pick the right reading, and send, or correct it", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone writes with a pen in the message box", "They draw a sketch", "A handwritten note is added to a shared board"]}, {"title": "What the agent does", "text": "It turns writing into text when the person pauses, keeps their ink to compare, asks about anything it can't read for sure, sends drawings as pictures, and puts its reading beside a shared note, never in its place."}, {"title": "What the receiver can do", "text": "Compare with their writing, pick the right reading, go back to ink, type instead, send a drawing as is, correct a shared reading, and choose when to convert."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "People check the reading against their own writing before anything is sent." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Unclear words are asked about, and readings are labeled as the agent's." },
+      ],
+      related: [
+        { id: "voice-input", name: "Voice Input" },
+        { id: "visual-input", name: "Visual Input" },
+        { id: "open-input", name: "Open Input" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Handwriting becomes text to check; the ink stays beside it -->
+<form>
+  <label for="msg" class="sr-only">Message Atlas</label>
+  <textarea id="msg">Plan the launch email for Dana, ship by 1/12.</textarea>
+  <div role="group" aria-label="Check a date: is 1/12 1 December or 12 January?">
+    <button type="button">1 December</button> <button type="button">12 January</button>
+  </div>
+  <button type="button" aria-expanded="false" aria-controls="ink">Compare with your writing</button>
+  <div id="ink" hidden><img src="ink.png" alt="Your handwriting: Plan the launch email for Dana, ship by 1/12" /></div>
+  <button type="submit">Send</button>
+</form>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
