@@ -2035,4 +2035,57 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Icons rebuilt on 8 Dec from how products show that AI is present and active (Zoom's AI Companion and
+  // Google Meet's note-taking showing everyone an icon while on; the OS microphone dot; browser agents
+  // marking their tab; collaborators' cursors in docs). Iconography covers effect icons and the sparkle;
+  // this covers presence: the agent's own mark wherever it is, what it's doing now, to everyone affected.
+  "icons": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Shows, with one familiar icon, where the agent is present and what it's doing right now, to everyone affected, with one click to see who it works for and to pause it.",
+      solves: [
+        "People need to know when AI is in the room: in a meeting, a doc or a channel, and whether it's just there or actively reading or changing things. Products have settled on a few familiar signals: Zoom's AI Companion and Google Meet's note-taking show everyone an icon while the AI is on, operating systems show a small dot while the microphone is in use, and docs show who is in them and where their cursor is. Without these, an agent can read or edit shared work while others don't know it's there.",
+        "Icons uses the agent's own mark wherever it's present, with a small second icon for what it's doing right now (reading, editing, paused) and always words beside it. Everyone in the shared space sees it, not only the person the agent works for. One click says who it works for and what it's doing, and that person can pause it there. The mark moves only while the agent is active, and people can turn the motion off.",
+      ],
+      steps: [
+        { n: "01", title: "Use one familiar mark", text: "The agent's own mark wherever it's present, the same everywhere." },
+        { n: "02", title: "Add what it's doing", text: "A small icon for reading, editing or paused, always with words." },
+        { n: "03", title: "Show everyone affected", text: "People in the shared space see it, not only the person it works for." },
+        { n: "04", title: "One click to who and pause", text: "The icon opens who it works for and what it's doing, with Pause for its owner." },
+        { n: "05", title: "Move only while active", text: "Motion only while it reads or edits, and people can turn it off." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees where their agent is and what it's doing, and can pause it." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "Each agent has its own mark, so the person can tell which one is in a doc." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Everyone in a shared doc sees the agent, who it works for and what it's doing." },
+      ],
+      spec: [{"t": "When "}, {"t": "the agent is present in a shared space, or starts or stops working there", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "shows its mark and what it's doing, in words", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "everyone in the space, and the person it works for", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, many-people exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared doc and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to check who it works for, or its owner to pause or resume it", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent is in a shared doc, meeting or channel", "It starts reading or editing there", "Its owner pauses or resumes it"]}, {"title": "What the agent does", "text": "It shows its mark wherever it's present, adds a small icon and words for what it's doing, marks its edits, and stops when paused."}, {"title": "What the receiver can do", "text": "See who it works for and what it's doing, pause or resume it (its owner), and turn off the motion or the title marker."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Everyone can see where the agent is and what it's doing, in a mark and in words." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person it works for can pause it right from the icon." },
+      ],
+      related: [
+        { id: "iconography", name: "Iconography" },
+        { id: "avatar", name: "Avatar" },
+        { id: "disclosure", name: "Disclosure" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Presence: the agent's mark, what it's doing in words, one click to details -->
+<button type="button" aria-expanded="false" aria-controls="atlas-here">
+  <span aria-hidden="true" class="mark">A<span class="badge">✎</span></span>
+  Atlas · Editing
+</button>
+<div id="atlas-here" hidden>
+  <p>Atlas, Maya Chen's assistant. Atlas is editing “Risks” for Maya. Its changes are marked.</p>
+  <p>Everyone in this doc sees this icon.</p>
+  <button type="button">Pause Atlas</button>
+</div>`,
+      },
+    },
+  },
 };
