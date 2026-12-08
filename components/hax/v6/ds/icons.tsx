@@ -76,6 +76,10 @@ import {
   Mic as LMic,
   MicOff as LMicOff,
   AudioLines as LAudioLines,
+  Image as LImage,
+  Paperclip as LPaperclip,
+  Scan as LScan,
+  AppWindow as LAppWindow,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -185,3 +189,7 @@ export const UserRound = icon("UserRound", LUserRound);
 export const Mic = icon("Mic", LMic);
 export const MicOff = icon("MicOff", LMicOff);
 export const AudioLines = icon("AudioLines", LAudioLines);
+export const ImageIcon = icon("Image", LImage);
+export const Paperclip = icon("Paperclip", LPaperclip);
+export const Scan = icon("Scan", LScan);
+export const AppWindow = icon("AppWindow", LAppWindow);
