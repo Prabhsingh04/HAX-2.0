@@ -2247,4 +2247,58 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Randomize rebuilt on 8 Dec from how products offer a random start (DALL·E's "Surprise me" filling the
+  // prompt box rather than running it; shuffle within what you chose; a random article with Back to the
+  // last one; group brainstorms showing everyone the same prompt): a visible, steerable pick that only
+  // fills the box, from a stated scope, with parts kept, history kept, and no repeats.
+  "randomize": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Offers a random starting point built from parts people can see, lets them keep any part and reroll the rest, and only fills the box, so nothing runs until they press Send.",
+      solves: [
+        "A blank page is hard to start from, and a random idea can break the block. Products have offered this in a few ways: DALL·E's “Surprise me” filled the prompt box with a random prompt to change or run, music apps shuffle within what you chose rather than everything, and a random article is one click with Back returning to the last one. A random pick that runs straight away, comes from anywhere, or can't be steered wastes the person's time or does something they didn't mean.",
+        "Randomize builds each pick from parts the person can see (here an angle, a format and an audience), drawn from a stated scope. Any part can be kept while the rest reroll, and earlier picks are a step back. “Use this” only fills the box; nothing runs until they press Send. Picks already used don't come back. In a shared channel, everyone sees the same pick, who rolled it, and the earlier ones.",
+      ],
+      steps: [
+        { n: "01", title: "Build picks from visible parts", text: "Each part shown on its own, so people see why the pick looks the way it does." },
+        { n: "02", title: "Say where picks come from", text: "A stated scope, like ideas for this launch, rather than anything at all." },
+        { n: "03", title: "Keep parts, reroll the rest", text: "Keep what works; earlier picks stay one step back." },
+        { n: "04", title: "Fill, never run", text: "Using a pick fills the box to change; nothing runs or sends until Send." },
+        { n: "05", title: "Share the same pick", text: "In a team space, everyone sees one pick, who rolled it, and the earlier ones." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person gets an unexpected place to start, and steers it before anything runs." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a shared channel, everyone sees the same pick and who rolled it." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone wants a place to start, or asks to be surprised", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers a random pick from a stated scope, built from visible parts", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking, or the team in a shared space", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to keep parts, reroll, go back, or use the pick", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone is stuck on how to start", "They press Surprise me or Roll again", "A team is brainstorming in a shared space"]}, {"title": "What the agent does", "text": "It builds a pick from visible parts within a stated scope, rerolls only the parts not kept, keeps earlier picks, skips used ones, and fills the box when asked."}, {"title": "What the receiver can do", "text": "Keep or release parts, reroll, step back and forward, use a pick and change it, and choose the scope and whether picks repeat."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "People keep what they like, reroll the rest, and nothing runs until they press Send." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each pick shows its parts and where it was drawn from." },
+      ],
+      related: [
+        { id: "suggested-prompts", name: "Suggested Prompts" },
+        { id: "example-gallery", name: "Example Gallery" },
+        { id: "templates", name: "Templates" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- A random pick from visible parts; keep any part; using it only fills the box -->
+<section aria-labelledby="pick-h">
+  <h4 id="pick-h">Pick 2 of 2</h4>
+  <p>Angle: A customer story <button type="button" aria-pressed="false">Keep</button></p>
+  <p>Format: a 3-post thread <button type="button" aria-pressed="false">Keep</button></p>
+  <p>For: small-business owners <button type="button" aria-pressed="true">Kept</button></p>
+  <p>Drawn from ideas for the Starter launch post.</p>
+  <button type="button">Reroll the rest</button>
+  <button type="button">Use this</button>
+</section>
+<div aria-live="polite"><!-- "New pick: …" --></div>`,
+      },
+    },
+  },
 };
