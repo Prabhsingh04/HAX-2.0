@@ -2411,6 +2411,62 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "structured-input": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "When a request is missing details, asks only for those, as labeled choices with Other and a way to answer in words, fills in what it knows, and shows the answers back before it starts.",
+      solves: [
+        "Many requests are missing something the agent needs: who it's for, when, what to include. Asking in open text takes several rounds, and guessing gets it wrong. Claude Code's AskUserQuestion shows each question with choices, one or several, and suggests adding Other; Codex asks structured questions in Plan mode; ChatGPT's deep research may ask clarifying questions and shows a plan to edit before it starts. Done badly, a form asks for things the agent already knows, hides what's optional, flags errors only at the end, or starts work the moment it's filled.",
+        "Structured Input asks only what's missing, as labeled questions with choices, Other for anything else, and a way to answer in words instead. What the agent already knows is filled in, and says where it came from. A missing answer is pointed out right beside its question. The answers are shown back, with what the agent will do, and nothing starts until the person says so. In a shared channel, each detail goes to the person who owns it, and the agent waits rather than guessing.",
+      ],
+      steps: [
+        { n: "01", title: "Ask only what's missing", text: "No questions about things the agent already knows." },
+        { n: "02", title: "Offer choices, and Other", text: "Labeled options, one or several, with Other and a way to answer in words." },
+        { n: "03", title: "Fill in what's known", text: "Prefilled answers say where they came from, and can be changed." },
+        { n: "04", title: "Point at what's missing", text: "An unanswered question is marked beside it, not only at the end." },
+        { n: "05", title: "Show the answers first", text: "Say what the agent will do with them, and wait to start." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person answers a few clear questions and sees the result before work starts." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel, each detail goes to the person who owns it, and the agent waits for them." },
+      ],
+      spec: [{"t": "When "}, {"t": "a request is missing details the agent needs", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "asks only for those, as labeled choices with Other, and shows the answers back before starting", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking, or each owner in a shared channel", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to pick or type answers, review them, and start or change them", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A request leaves out details the agent needs", "Before the agent starts work that's hard to redo", "A task needs details from several people"]}, {"title": "What the agent does", "text": "It asks only what's missing, with choices and Other, fills in what it knows with the source, marks any missing answer beside its question, shows the answers back, and starts only when told."}, {"title": "What the receiver can do", "text": "Pick choices, type Other, answer in words instead, go back, change answers before starting, remind owners in a channel, and choose how questions are asked."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each question is labeled, and the answers are shown back with what the agent will do." },
+        { role: "Also supports", name: "Control", slug: "control", why: "People can answer in words, change answers, and decide when work starts." },
+      ],
+      related: [
+        { id: "open-input", name: "Open Input" },
+        { id: "madlibs", name: "Madlibs" },
+        { id: "templates", name: "Templates" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Only the missing details, as labeled choices with Other; errors sit beside the question -->
+<form novalidate>
+  <fieldset aria-describedby="aud-err">
+    <legend>Who gets it?</legend>
+    <label><input type="radio" name="aud" value="all" /> All customers</label>
+    <label><input type="radio" name="aud" value="trial" /> Trial users</label>
+    <label><input type="radio" name="aud" value="other" /> Other…</label>
+    <p id="aud-err">Pick who gets the email.</p>
+  </fieldset>
+  <fieldset>
+    <legend>When does it go out?</legend>
+    <p>Filled in from the launch plan: the Starter launch is Thu 10 Dec.</p>
+    <label><input type="radio" name="date" value="thu" checked /> Thu 10 Dec</label>
+  </fieldset>
+  <button type="button">Answer in words instead</button>
+  <button type="submit">Continue</button>
+</form>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
