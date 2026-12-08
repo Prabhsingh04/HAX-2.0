@@ -1305,4 +1305,62 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Caveat rebuilt on 8 Dec from how assistants say their output may be wrong (ChatGPT's and
+  // Claude's one line under the prompt box, Gemini's "Double-check response", which highlights each
+  // statement after a search): the quiet line stays, the agent marks the specific claims it isn't
+  // sure of with why and how to check, can check one itself and say what it found or changed, and
+  // lists what is still unchecked at the send, without blocking it. components/hax/v6/caveat.
+  "caveat": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "State signal"],
+    page: {
+      summary: "Marks the parts of an answer the agent isn't sure of, says how to check each, and lists what's still unchecked before the work is used.",
+      solves: [
+        "Assistants show one general warning under the prompt box, like “can make mistakes, check important info”. It's the same for every answer, far from the claim it's about, says nothing about how to check, and is gone by the time the work is sent or published.",
+        "Caveat keeps that one quiet line, and marks the specific claims the agent isn't sure of, each with why it may be wrong and how to check it. The agent can check one itself and say what it found or changed. Before the work goes out, it lists what's still unchecked, without blocking the send.",
+      ],
+      steps: [
+        { n: "01", title: "Keep one quiet line", text: "A short line under the chat says the agent can make mistakes. It's shown once, not on every reply." },
+        { n: "02", title: "Mark the uncertain claims", text: "Figures the agent worked out and projections are marked in the answer itself." },
+        { n: "03", title: "Say why and how to check", text: "Each mark opens why it may be wrong and where to check it." },
+        { n: "04", title: "Check it on request", text: "The agent checks a claim and says it matched, or what it changed and why." },
+        { n: "05", title: "List what's open at the send", text: "Before the work goes out, unchecked lines are listed; sending anyway keeps them marked." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees which of the agent's claims to check before using its work." },
+        { label: "Many agents only", marker: "applies", applies: true, note: "An agent passing work on marks what it didn't verify, so the next one checks it." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "Each agent marks its own uncertain claims, so the person knows whose to check." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "People who receive the work see what went out unchecked." },
+      ],
+      spec: [{"t": "When "}, {"t": "the agent gives an answer with claims it can't confirm, or the work is about to be sent", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "flags", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person who will use the work", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat and the shared work", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to check a claim, ask the agent to check it, or send anyway", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["An answer includes a figure the agent worked out", "An answer includes a projection or a guess", "The work is about to be sent, published or merged"]}, {"title": "What the agent does", "text": "It marks each uncertain claim with why and how to check, checks one when asked and reports the result, and lists what's unchecked at the send."}, {"title": "What the receiver can do", "text": "Open a claim, ask the agent to check it, mark it checked, and send with or without everything checked."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each warning points at one claim and says how to check it." },
+        { role: "Also supports", name: "Control", slug: "control", why: "The person decides what to check and when to send; nothing is blocked." },
+      ],
+      related: [
+        { id: "disclosure", name: "Disclosure" },
+        { id: "citations", name: "Citations" },
+        { id: "confidence-indicators", name: "Confidence Indicators" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Mark the claim itself, not the whole answer -->
+<li>
+  <button type="button" class="claim" aria-expanded="false" aria-controls="why-forecast">
+    Churn should fall below 2% by Q1.
+  </button>
+  <span class="badge badge--warning">Check this</span>
+</li>
+<div id="why-forecast" hidden>
+  <p><b>Why it may be wrong:</b> a projection from one quarter of data.</p>
+  <p><b>How to check:</b> compare it with finance's Q1 forecast.</p>
+  <button type="button">Check it for me</button>
+  <button type="button">I've checked it</button>
+</div>
+<p class="footnote">Atlas can make mistakes. Check important details.</p>`,
+      },
+    },
+  },
 };
