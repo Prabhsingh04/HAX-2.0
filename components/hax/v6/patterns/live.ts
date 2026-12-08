@@ -1584,4 +1584,61 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Color rebuilt on 8 Dec from how AI products use color (Gemini's gradient, Copilot's multicolor
+  // mark, Notion AI's purple, Claude's orange, the Apple Intelligence edge glow): one AI accent,
+  // checked against the status colors, used only for "working now" and "written by the agent, not
+  // reviewed", always with words; warnings keep their color; motion respects reduced-motion.
+  "color": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Uses one AI color for two things only, the agent working now and text it wrote that no one has reviewed, always with words, and never for warnings, errors or success.",
+      solves: [
+        "Gemini, Copilot, Notion AI and Claude each have an AI color, and Apple Intelligence lights the screen edge while Siri listens. Used loosely, the color stops meaning anything: it sits on every AI surface, it can be close enough to orange or red to read as a warning, it's often the only sign that text is AI-written, glows keep moving for people who asked for less motion, and highlights never clear, so reviewed and unreviewed AI text look the same.",
+        "Color gives the agent one accent, checked against the status colors, and uses it for two things: a glow while the agent works, and a highlight on text it wrote until a person reviews it. Each comes with words (“Atlas is writing…”, “Written by Atlas · Not reviewed”). Warnings inside AI text keep the warning color, the glow stays still for reduced motion, and both the highlight and the glow can be turned off.",
+      ],
+      steps: [
+        { n: "01", title: "Pick one AI color", text: "Checked against the warning, error and success colors, so it can't be mistaken for status." },
+        { n: "02", title: "Glow only while it works", text: "With the words “Atlas is writing…”, and still for people who ask for less motion." },
+        { n: "03", title: "Highlight what it wrote", text: "AI-written text keeps the color and a label until someone reviews it." },
+        { n: "04", title: "Keep status colors for status", text: "A warning inside AI text is in the warning color, not the AI color." },
+        { n: "05", title: "Clear it once reviewed", text: "Reviewed text loses the highlight and says who reviewed it." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees when the agent is working and which text still needs their review." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "Each agent's working glow and unreviewed text use the same AI color, with the agent's name in the label." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Teammates in a shared doc see what the agent wrote and who reviewed it." },
+      ],
+      spec: [{"t": "When "}, {"t": "the agent is working, or has written text no one has reviewed", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "marks it in one AI color, with words", "slot": "mode"}, {"t": " "}, {"t": "for"}, {"t": " "}, {"t": "the person it works for and anyone in the shared doc", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, shared docs and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to stop it, review what it wrote, or change how the color shows", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent starts working", "The agent writes into shared work", "The agent flags a problem inside its own text", "A person reviews what it wrote"]}, {"title": "What the agent does", "text": "It glows in the AI color while working, highlights its unreviewed text with a label, keeps warnings in the warning color, and clears the highlight once reviewed."}, {"title": "What the receiver can do", "text": "Stop the agent, mark sections reviewed, choose the AI color within the rules, and turn the highlight or the glow off."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "The AI color means two things only, always with words, and never a status." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Text the agent wrote stays marked until someone reviews it, and then says who did." },
+      ],
+      related: [
+        { id: "iconography", name: "Iconography" },
+        { id: "disclosure", name: "Disclosure" },
+        { id: "avatar", name: "Avatar" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- One AI color, for "working now" and "written by the agent, not reviewed" -->
+<style>
+  :root { --ai: #7c3aed; }
+  .ai-working { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai) 22%, transparent); }
+  @media (prefers-reduced-motion: no-preference) { .ai-working { animation: pulse 2s infinite; } }
+  .ai-unreviewed { border-left: 4px solid var(--ai); }
+</style>
+<p class="ai-working">Atlas is writing "Q3 customer update"…</p>
+<section class="ai-unreviewed" aria-labelledby="s1">
+  <h3 id="s1">Summary</h3>
+  <p>Q3 revenue grew 8% on Q2.</p>
+  <small>Written by Atlas · Not reviewed</small>
+  <button type="button">Mark reviewed</button>
+</section>`,
+      },
+    },
+  },
 };
