@@ -1531,4 +1531,57 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Iconography rebuilt on 8 Dec from how AI products use icons (the sparkle on AI entry points in
+  // Gemini, Copilot and Notion, which loses meaning when it's everywhere; agent tools listing each
+  // read, edit and command): the sparkle only where AI work starts, one icon per effect (reads,
+  // changes, sends, deletes) in every place, status icons apart, and words with every icon.
+  "iconography": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Uses icons that say what the agent's work does: the sparkle only where AI work starts, and one icon each for steps that read, change, send or delete, always with words.",
+      solves: [
+        "The sparkle has become the mark for AI in Gemini, Copilot, Notion and many other products, and it's now on so many buttons that it says little beyond “AI is here”. Agents also do things with very different consequences, from reading a file to emailing a customer, and a row of look-alike icons doesn't show which steps only look and which reach outside.",
+        "Iconography keeps the sparkle for controls that start AI work. Each of the agent's steps gets an icon for its effect (reads, changes, sends, deletes), words for what it touches, and a separate status. The same icons appear in the chat, in shared docs and in the permission settings, steps that send or delete stand out, and a key is one click away.",
+      ],
+      steps: [
+        { n: "01", title: "Keep the sparkle for AI entry points", text: "Only on controls that start AI work, never as decoration." },
+        { n: "02", title: "Give each effect its own icon", text: "Reads, searches, changes, sends and deletes, one icon each." },
+        { n: "03", title: "Put words with every icon", text: "What the step did and what it touches; never an icon alone or only in a tooltip." },
+        { n: "04", title: "Keep status apart from effect", text: "Working, Needs you, Done and Didn't work have their own icons and words." },
+        { n: "05", title: "Use the same icons everywhere", text: "In the chat, in shared docs and in the settings for what the agent can do without asking." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees at a glance which of the agent's steps only read and which change or send something." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "applies", applies: true, note: "Every agent's steps use the same icons, so the person reads them the same way." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Teammates see the same marks on the agent's edits and sends in shared work." },
+      ],
+      spec: [{"t": "When "}, {"t": "the agent offers AI actions or takes steps that read, change, send or delete", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "labels each action by its effect", "slot": "mode"}, {"t": " "}, {"t": "for"}, {"t": " "}, {"t": "the person it works for and anyone in the shared work", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, shared docs and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to check a step, approve what sends, or open the key", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A control starts AI work", "The agent reads, searches or changes something", "A step is about to send or delete", "A step fails or needs the person"]}, {"title": "What the agent does", "text": "It shows each step with an effect icon, words for what it touches and a separate status, using the same icons in every place."}, {"title": "What the receiver can do", "text": "Open the key, approve or stop a step that sends, retry a failed step, and set what the agent may do without asking."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each icon has one meaning, with words, so people can tell reading from sending at a glance." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Steps that send or delete stand out, and the same icons set what the agent may do alone." },
+      ],
+      related: [
+        { id: "color", name: "Color" },
+        { id: "avatar", name: "Avatar" },
+        { id: "name", name: "Name" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- The sparkle only on the control that starts AI work -->
+<button type="button" aria-expanded="false"><svg aria-hidden="true"><!-- sparkle --></svg>Ask Atlas</button>
+
+<!-- Each step: an effect icon, words, and a separate status -->
+<ol aria-label="Atlas's steps">
+  <li data-effect="reads"><svg aria-hidden="true"><!-- eye --></svg>
+    Read the Northwind contract <small>Only reads</small> <span>Done</span></li>
+  <li data-effect="sends"><svg aria-hidden="true"><!-- send --></svg>
+    Email Jordan Lee the summary <small>Sends to Northwind Supply</small> <span>Needs you</span></li>
+</ol>`,
+      },
+    },
+  },
 };
