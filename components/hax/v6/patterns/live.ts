@@ -1811,4 +1811,62 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Disclaimer rebuilt on 8 Dec from how agent products state their limits (the one line under the
+  // composer in ChatGPT and Claude; Claude Code's folder-trust prompt; Codex's choice of how much it may
+  // do alone; both naming a knowledge cutoff): a short first-run card that doesn't block, the full list
+  // one click away, the limit said plainly when it's hit with who can help, changes said once, and a
+  // clear answer in shared channels to people the agent doesn't work for.
+  "disclaimer": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Says what the agent can reach, what it asks first, what it can't do and where it's likely wrong, before it's used and again at the moment a limit matters.",
+      solves: [
+        "People start using an agent without knowing what it can see, what it will do without asking, or where it's likely wrong. Products tell them in different ways: ChatGPT and Claude keep one line under the composer (“can make mistakes”), Claude Code asks whether you trust a folder before it reads it, Codex asks how much it may do on its own, and both name how current their knowledge is. A long list of terms read once doesn't help when someone actually runs into a limit.",
+        "Disclaimer shows a short card the first time: what the agent can reach, what it asks first, what it can't do, where it's most often wrong, how current it is, and who set it up. The card doesn't block typing, and the full list is one click away in Settings. When someone asks for something it can't do, the agent says so plainly, why, and who can help. A change to its limits is said once, and in a shared channel, people it doesn't work for get a clear answer.",
+      ],
+      steps: [
+        { n: "01", title: "Say it short, the first time", text: "Reach, asks first, can't do, likely wrong, how current, who runs it." },
+        { n: "02", title: "Don't block the work", text: "The card sits above the composer; one standing line stays under it." },
+        { n: "03", title: "Say the limit when it's hit", text: "Plainly, with the reason and who can help, not a generic refusal." },
+        { n: "04", title: "Keep the full list one click away", text: "Grouped, with who set it and when it last changed." },
+        { n: "05", title: "Say changes once", text: "A short note when limits change, and a New tag in the list." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person knows what the agent can and can't do before relying on it." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In shared channels, others see who the agent works for, and its asks get a plain answer." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone first uses the agent, hits a limit, or the limits change", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "states what it can and can't do, briefly and in context", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person it works for, and anyone else who asks it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to carry on, read the full list, or ask who can help", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The first time someone opens the agent", "When they ask for something it can't do", "When its limits change"]}, {"title": "What the agent does", "text": "It shows a short first-run card, keeps one line under the composer, says a limit plainly when it's hit with the reason and who can help, and says a change once."}, {"title": "What the receiver can do", "text": "Carry on, read the full list, ask why, see what changed, turn off change notes, and see the first-run card again."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "People know what the agent can reach, what it asks first and where it's likely wrong." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "The list says who set the limits and when they last changed." },
+      ],
+      related: [
+        { id: "disclosure", name: "Disclosure" },
+        { id: "caveat", name: "Caveat" },
+        { id: "consent", name: "Consent" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- First run: short, doesn't block the composer -->
+<section aria-labelledby="first-h">
+  <h3 id="first-h">Before you start with Atlas</h3>
+  <ul>
+    <li>Atlas can read your mail, calendar and Drive, and draft for you. It sends nothing without your OK.</li>
+    <li>It can't see HR or payroll, and it can't buy anything.</li>
+    <li>It can be wrong, most often with numbers and dates. Check before you send.</li>
+    <li>It knows the world up to early 2026. For anything newer it searches the web and says so.</li>
+  </ul>
+  <button type="button">Got it</button>
+  <a href="/settings/atlas">See everything Atlas can and can't do</a>
+</section>
+<!-- The one standing line under the composer -->
+<p>Atlas can make mistakes. Check important details.</p>`,
+      },
+    },
+  },
 };
