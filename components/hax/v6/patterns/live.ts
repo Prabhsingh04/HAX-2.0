@@ -2574,6 +2574,60 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "prompt-enhancer": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Offers a clearer version of a short request, beside the original, with each addition and where it came from; it goes in the box to edit, never out on its own, and Undo brings yours back.",
+      solves: [
+        "Short requests leave out what the agent needs: who it's for, what's true right now, how long. Anthropic's Console has a prompt improver that rewrites a prompt in steps you can watch; DALL·E 3 rewrote every image prompt before drawing, by default, and a study found people didn't know; people ask ChatGPT and Cursor for an Improve button beside Send. Done badly, the rewrite happens silently, replaces what the person wrote, adds details nobody can check, or sends the new version straight away.",
+        "Prompt Enhancer offers to improve a short request, and never rewrites one silently. It shows the person's version and the improved one side by side. Each addition says where it came from, a guess is marked as a guess, and any addition can be left out. Use this puts the improved version in the box to edit, and nothing is sent until the person presses Send; Undo brings theirs back. In a shared channel, the improved version is only for the person writing, until they post.",
+      ],
+      steps: [
+        { n: "01", title: "Offer, don't rewrite", text: "An Improve button beside a short request; nothing changes unless it's used." },
+        { n: "02", title: "Show both versions", text: "Yours and the improved one, side by side." },
+        { n: "03", title: "Say where each addition came from", text: "Mark guesses as guesses, and let each one be left out." },
+        { n: "04", title: "Into the box, not out", text: "Use this fills the box to edit; Send is still the person's." },
+        { n: "05", title: "Keep yours one step away", text: "Keep mine, or Undo after using it." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees a clearer version beside theirs, and chooses which to send." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel, the improved version is only for the person writing; others see only what they post." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone writes a short or unclear request", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers a clearer version beside theirs, with each addition and where it came from", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person writing, and no one else", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the box, chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to use it, leave out parts, keep their own, or undo", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone writes a short request", "A request leaves out details the agent could add", "Someone is about to post a request in a shared channel"]}, {"title": "What the agent does", "text": "It offers to improve the request, shows both versions, lists each addition with its source and marks guesses, puts the chosen version in the box to edit, and never rewrites or sends on its own."}, {"title": "What the receiver can do", "text": "Open the improved version, leave out any addition, use it, edit it in the box, keep their own, undo, post either version in a channel, and turn offers or workspace details off."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Nothing changes or is sent without the person choosing it, and theirs is one step away." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each addition says where it came from, and guesses are marked." },
+      ],
+      related: [
+        { id: "open-input", name: "Open Input" },
+        { id: "madlibs", name: "Madlibs" },
+        { id: "structured-input", name: "Structured Input" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Offer, don't rewrite: both versions side by side; each addition with its source; into the box, not out -->
+<section aria-labelledby="pe-h" tabindex="-1">
+  <h4 id="pe-h">A clearer version of your request</h4>
+  <div><span>Yours</span><p>email about the export bug</p></div>
+  <div><span>Improved</span><p>Write an email to the six customers who reported the CSV export bug…</p></div>
+  <fieldset>
+    <legend>What I added</legend>
+    <label><input type="checkbox" checked /> Send it to the six customers who reported it
+      <small>From the six reports in #support</small></label>
+    <label><input type="checkbox" checked /> Friendly, under 120 words <small>Not from your workspace, so check it</small></label>
+  </fieldset>
+  <p>Use this puts it in the box to edit. Nothing is sent until you press Send.</p>
+  <button type="button">Use this</button>
+  <button type="button">Keep mine</button>
+</section>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
