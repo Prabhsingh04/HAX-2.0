@@ -1,110 +1,143 @@
 "use client";
-import { ChevronRight } from "@/components/hax/v6/ds/icons";
+import { useId } from "react";
+import { ChevronRight, Pause } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { AFTER, DECISIONS, DEPS, SOURCE, path, type Decision, type Dep } from "./model";
 
-// Lineage View (shadcn/ui): when an upstream output is disputed, the view shows what depends on it.
-// The disputed source with the reported count and the conflicting recount, how many items are
-// affected, the list of dependent work (each with its agent and whether it relies on the source
-// directly or through another decision), and, for the selected item, its dependency path and what
-// needs review.
-// Layout and copy follow the draft (public/hax/v6/patterns/authored/lineage-view/0-*): header, the
-// source section, the "3 affected items" line, "Affected work" and the "Dependency path" panel.
+// Lineage View (shadcn/ui): for an agent's output, where it came from and what rests on it.
+// ChatGPT deep research, Claude and Codex cite where a result came from (sources, logs, test
+// output); Claude Code agent teams order tasks by what they wait on; data tools such as dbt and
+// DataHub list everything downstream of a source. Agent tools point upstream only, and nothing
+// follows a correction to an agent's output. Here a disputed figure shows its source and its
+// recount, and every piece of work that used it, directly or through other work, with what each
+// assumed. Anything that leaves the company is held while it's disputed. Once the person accepts
+// the correction, the agents redo what they can and bring the person the decisions that are theirs.
+// Research and spec on the HAX Components board (4 Dec).
 
-export type LineageItem = {
-  id: string;
-  kind: "Decision" | "Artifact";
-  agent: string;
-  title: string;
-  detail: string;
-  reliance: string;
-  /** What the selected item says about its reliance. */
-  explanation: string;
-  path: string[];
-  review: string;
-};
+export type Phase = "disputed" | "checking" | "waiting" | "settled";
 
-export type LineageViewProps = {
-  heading: string;
-  intro: string;
-  source: { label: string; title: string; verified: string; reported: string; dispute: string };
-  summary: { count: string; breakdown: string };
-  items: LineageItem[];
-  selected: string | null;
-  onSelect: (id: string | null) => void;
-  className?: string;
-};
+type Status = { tone: "warning" | "secondary" | "success"; badge: string; text: string; busy?: boolean; ask?: boolean; held?: boolean };
 
-const label = "text-xs font-medium leading-4 text-muted-foreground";
+export function depStatus(d: Dep, phase: Phase, decision: Decision | null): Status {
+  const dec = DECISIONS.find((x) => x.id === decision);
+  if (d.redo === "outgoing") {
+    if (phase === "settled" && dec) return { tone: dec.id === "offer" ? "success" : "secondary", badge: dec.id === "offer" ? "Redrafted" : "Cancelled", text: dec.email };
+    return { tone: "secondary", badge: "Held", held: true, text: phase === "disputed" ? "Held automatically: it goes to customers and rests on the disputed count." : "Held until the promotion is settled." };
+  }
+  if (d.redo === "person") {
+    if (phase === "disputed") return { tone: "warning", badge: `Used ${SOURCE.reported}`, text: d.assumed };
+    if (phase === "settled" && dec) return { tone: dec.id === "offer" ? "success" : "secondary", badge: "Decided", text: dec.result };
+    return { tone: "warning", badge: "Needs you", ask: true, text: `Approved for 100 units; ${SOURCE.corrected} are saleable. Whether it still runs is your call.` };
+  }
+  if (phase === "disputed") return { tone: "warning", badge: `Used ${SOURCE.reported}`, text: d.assumed };
+  if (phase === "checking") return { tone: "secondary", badge: "Re-checking", busy: true, text: `The ${d.agent.toLowerCase()} is redoing it with ${SOURCE.corrected}.` };
+  return { tone: "success", badge: "Updated", text: AFTER[d.id as keyof typeof AFTER] };
+}
 
-export function LineageView({ heading, intro, source, summary, items, selected, onSelect, className }: LineageViewProps) {
-  const active = items.find((i) => i.id === selected);
+export type SourceCardProps = { phase: Phase; onUse: () => void; onUndo: () => void; compact?: boolean };
+
+/** The disputed figure: what was reported, from where, and the recount that disputes it. */
+export function SourceCard({ phase, onUse, onUndo, compact }: SourceCardProps) {
+  const id = useId();
+  const disputed = phase === "disputed";
   return (
-    <div data-pattern="lineage-view" className={cn("flex flex-col gap-4", className)}>
-      <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold leading-6">{heading}</h3>
-        <p className="text-sm leading-5 text-muted-foreground">{intro}</p>
+    <Card size="sm" data-pattern="lineage-view" aria-labelledby={`${id}-h`} className={cn("gap-3 px-3", disputed && "border-warning/50")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p id={`${id}-h`} className="text-sm font-medium leading-5">{SOURCE.item} stock count</p>
+        {disputed ? <Badge variant="warning">Disputed</Badge> : <Badge variant="success">Corrected to {SOURCE.corrected}</Badge>}
       </div>
+      <div className={cn("grid gap-3", !compact && "sm:grid-cols-2")}>
+        <div className="flex flex-col gap-0.5">
+          <p className="text-xs font-medium leading-4 text-muted-foreground">Reported · {SOURCE.agent}, {SOURCE.reportedAt}</p>
+          <p className={cn("text-sm leading-5", !disputed && "text-muted-foreground line-through")}>{SOURCE.reported} available</p>
+          <p className="text-xs leading-4 text-muted-foreground">From: {SOURCE.from}</p>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <p className="text-xs font-medium leading-4 text-muted-foreground">Recount · {SOURCE.recount.by}, {SOURCE.recount.at}</p>
+          <p className="text-sm leading-5">{SOURCE.corrected} saleable</p>
+          <p className="text-xs leading-4 text-muted-foreground">{SOURCE.recount.note}</p>
+        </div>
+      </div>
+      {disputed ? (
+        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+          <Button type="button" size="sm" data-action="use" onClick={onUse}>Use the recount ({SOURCE.corrected})</Button>
+          <p className="text-xs leading-4 text-muted-foreground">Everything below is re-checked. What&apos;s held stays held until it is.</p>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+          <p data-corrected tabIndex={-1} className="text-xs leading-4 text-muted-foreground outline-none">Corrected by you at 10:21. The count of {SOURCE.reported} is kept as version 1.</p>
+          {phase !== "settled" && <Button type="button" size="xs" variant="ghost" onClick={onUndo}>Undo</Button>}
+        </div>
+      )}
+    </Card>
+  );
+}
 
-      <section aria-label="Source count" className="flex flex-col gap-3 rounded-lg border p-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <span className={label}>{source.label}</span>
-            <h4 className="text-sm font-medium leading-5">{source.title}</h4>
-            <p className="text-xs leading-4 text-muted-foreground">{source.verified}</p>
+export type DepRowProps = { d: Dep; phase: Phase; decision: Decision | null; onDecide: (d: Decision | null) => void };
+
+/** One piece of work that used the figure: its path to it, what it assumed, and where it stands now. */
+export function DepRow({ d, phase, decision, onDecide }: DepRowProps) {
+  const id = useId();
+  const s = depStatus(d, phase, decision);
+  const changed = s.tone === "success" || s.badge === "Cancelled";
+  return (
+    <Card asChild size="sm" className={cn("gap-2 px-3", s.ask && "border-warning/50")}>
+      <li data-dep={d.id} aria-labelledby={`${id}-t`}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="text-xs leading-4 text-muted-foreground">{d.kind} · {d.agent}</p>
+            <p id={`${id}-t`} className="text-sm font-medium leading-5">{d.title}</p>
           </div>
-          <Badge variant="outline" className="text-warning">Under dispute</Badge>
+          <Badge variant={s.tone}>{s.busy && <Spinner aria-hidden role="presentation" className="size-3" />}{s.held && <Pause aria-hidden />}{s.badge}</Badge>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-0.5"><span className={label}>Reported count</span><p className="text-sm leading-5">{source.reported}</p></div>
-          <div className="flex flex-col gap-0.5"><span className={label}>Why it is disputed</span><p className="text-sm leading-5">{source.dispute}</p></div>
-        </div>
-      </section>
-
-      <p className="flex flex-wrap items-baseline gap-x-2 text-sm leading-5"><span className="font-medium">{summary.count}</span><span className="text-xs text-muted-foreground">{summary.breakdown}</span></p>
-
-      <section aria-label="Affected work" className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <h4 className="text-sm font-medium leading-5">Affected work</h4>
-          <span className="text-xs leading-4 text-muted-foreground">Select an item to trace its reliance</span>
-        </div>
-        <ul className="flex flex-col gap-2">
-          {items.map((it, n) => (
-            <li key={it.id}>
-              <button type="button" aria-pressed={selected === it.id} aria-controls="lineage-path" onClick={() => onSelect(selected === it.id ? null : it.id)} className="flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:border-foreground aria-pressed:bg-accent">
-                <span aria-hidden className="w-4 text-sm font-medium leading-5 text-muted-foreground">{String(n + 1).padStart(2, "0")}</span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-xs leading-4 text-muted-foreground">{it.kind} · {it.agent}</span>
-                  <span className="text-sm font-medium leading-5">{it.title}</span>
-                  <span className="text-xs leading-4 text-muted-foreground">{it.detail}</span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1 text-xs leading-4 text-muted-foreground">{it.reliance}<ChevronRight aria-hidden className="size-3.5" /></span>
-              </button>
+        <ol aria-label={d.via ? "Used the count through" : "Used the count directly"} className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs leading-4 text-muted-foreground">
+          {path(d).map((p, i, all) => (
+            <li key={p} className="flex items-center gap-1">
+              <span className={cn(i === all.length - 1 && "font-medium text-foreground")}>{p}</span>
+              {i < all.length - 1 && <ChevronRight aria-hidden className="size-3" />}
             </li>
           ))}
-        </ul>
-      </section>
-
-      <aside id="lineage-path" aria-live="polite" aria-label={active ? `Dependency path for ${active.title}` : "Dependency path"} hidden={!active} className="flex flex-col gap-3 rounded-lg border bg-muted p-3">
-        {active && (
-          <>
-            <div className="flex flex-col gap-1">
-              <span className={label}>Dependency path</span>
-              <h4 className="text-sm font-medium leading-5">{active.title}</h4>
-              <p className="text-sm leading-5">{active.explanation}</p>
-            </div>
-            <ol className="flex flex-col gap-1.5">
-              {active.path.map((p, i) => (
-                <li key={p} className="flex items-center gap-2 text-sm leading-5"><span aria-hidden className="w-4 text-xs text-muted-foreground">{i + 1}</span>{p}</li>
-              ))}
-            </ol>
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs font-medium leading-4 text-warning">Review before acting</span>
-              <p className="text-sm leading-5">{active.review}</p>
-            </div>
-          </>
+          <li className="sr-only">{d.via ? "(through other work)" : "(directly)"}</li>
+        </ol>
+        {changed && <p className="text-xs leading-4 text-muted-foreground"><span className="sr-only">Was: </span><del>{d.assumed}</del></p>}
+        <p data-status={d.id} tabIndex={-1} className="text-sm leading-5 outline-none">{s.text}</p>
+        {s.ask && phase === "waiting" && (
+          <div className="flex flex-wrap gap-2 border-t pt-2">
+            {DECISIONS.map((o, i) => <Button key={o.id} type="button" size="sm" variant={i === 0 ? "default" : "outline"} data-decide={o.id} onClick={() => onDecide(o.id)}>{o.label}</Button>)}
+          </div>
         )}
-      </aside>
-    </div>
+        {d.redo === "person" && phase === "settled" && (
+          <Button type="button" size="xs" variant="ghost" className="self-start" onClick={() => onDecide(null)}>Change decision</Button>
+        )}
+      </li>
+    </Card>
+  );
+}
+
+export type DependentsProps = { phase: Phase; decision: Decision | null; onDecide: (d: Decision | null) => void };
+
+export function Dependents({ phase, decision, onDecide }: DependentsProps) {
+  const direct = DEPS.filter((d) => !d.via).length;
+  const counts = DEPS.map((d) => depStatus(d, phase, decision));
+  const ask = counts.filter((c) => c.ask).length;
+  const held = counts.filter((c) => c.held).length;
+  const done = counts.filter((c) => !c.ask && !c.held && !c.busy).length;
+  const summary = phase === "disputed"
+    ? `${DEPS.length} items used this count · ${direct} directly, ${DEPS.length - direct} through other work`
+    : phase === "checking" ? "Re-checking each item with the corrected count…"
+    : done === DEPS.length ? `All ${DEPS.length} items are settled with ${SOURCE.corrected}.`
+    : [`${done} settled`, ask && `${ask} need${ask === 1 ? "s" : ""} you`, held && `${held} held`].filter(Boolean).join(" · ");
+  return (
+    <section data-pattern="lineage-view" aria-label="What used this count" className="flex flex-col gap-2">
+      <h3 className="text-xs font-medium leading-4 text-muted-foreground">What used this count</h3>
+      <p className="text-sm leading-5">{summary}</p>
+      <ul className="flex flex-col gap-2">
+        {DEPS.map((d) => <DepRow key={d.id} d={d} phase={phase} decision={decision} onDecide={onDecide} />)}
+      </ul>
+    </section>
   );
 }

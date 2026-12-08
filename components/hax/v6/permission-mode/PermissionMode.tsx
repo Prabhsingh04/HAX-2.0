@@ -24,15 +24,16 @@ export function Composer({ mode, open, onOpenChange, onPick, onCycle }: {
   const box = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState({ above: 8, shift: 0, width: 340 });
 
-  // sit 8 px above the prompt box (not the button), lined up with the button, as wide as fits and
-  // never past the box's right edge on a narrow screen
+  // open from the mode button, 6 px above it, as an overlay on the prompt box (as Claude's mode menu
+  // does); lined up with the button, as wide as fits and never past the box's right edge on a narrow
+  // screen
   useLayoutEffect(() => {
     if (!open || !trigger.current || !box.current) return;
     const t = trigger.current, b = box.current;
     const measure = () => {
       const width = Math.min(340, b.clientWidth);
       const left = Math.max(0, Math.min(t.offsetLeft, b.clientWidth - width));
-      setPlace({ above: t.offsetTop + 8, shift: left - t.offsetLeft, width });
+      setPlace({ above: 6, shift: left - t.offsetLeft, width });
     };
     measure();
     const ro = new ResizeObserver(measure);

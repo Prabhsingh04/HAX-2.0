@@ -88,15 +88,58 @@ const LIVE: Record<string, ComponentType<{ name: string }>> = {
   "decision-record": dynamic(() => import("../decision-record/DecisionRecordPreview").then((m) => m.DecisionRecordPreview), { ssr: false, loading: () => <div className="h-[780px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
   "authority-gradient": dynamic(() => import("../authority-gradient/AuthorityGradientPreview").then((m) => m.AuthorityGradientPreview), { ssr: false, loading: () => <div className="h-[1000px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
   "memory-commitment-review": dynamic(() => import("../memory-commitment-review/MemoryCommitmentReviewPreview").then((m) => m.MemoryCommitmentReviewPreview), { ssr: false, loading: () => <div className="h-[1150px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "disclosure": dynamic(() => import("../disclosure/DisclosurePreview").then((m) => m.DisclosurePreview), { ssr: false, loading: () => <div className="h-[760px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "visual-input": dynamic(() => import("../visual-input/VisualInputPreview").then((m) => m.VisualInputPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "handwriting-input": dynamic(() => import("../handwriting-input/HandwritingInputPreview").then((m) => m.HandwritingInputPreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "gesture-input": dynamic(() => import("../gesture-input/GestureInputPreview").then((m) => m.GestureInputPreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "structured-input": dynamic(() => import("../structured-input/StructuredInputPreview").then((m) => m.StructuredInputPreview), { ssr: false, loading: () => <div className="h-[720px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "suggestions": dynamic(() => import("../suggestions/SuggestionsPreview").then((m) => m.SuggestionsPreview), { ssr: false, loading: () => <div className="h-[760px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "madlibs": dynamic(() => import("../madlibs/MadlibsPreview").then((m) => m.MadlibsPreview), { ssr: false, loading: () => <div className="h-[700px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "prompt-enhancer": dynamic(() => import("../prompt-enhancer/PromptEnhancerPreview").then((m) => m.PromptEnhancerPreview), { ssr: false, loading: () => <div className="h-[720px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "voice-input": dynamic(() => import("../voice-input/VoiceInputPreview").then((m) => m.VoiceInputPreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "randomize": dynamic(() => import("../randomize/RandomizePreview").then((m) => m.RandomizePreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "proactive-suggestions": dynamic(() => import("../proactive-suggestions/ProactiveSuggestionsPreview").then((m) => m.ProactiveSuggestionsPreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "autocomplete": dynamic(() => import("../autocomplete/AutocompletePreview").then((m) => m.AutocompletePreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "searching-filtering": dynamic(() => import("../searching-filtering/SearchingFilteringPreview").then((m) => m.SearchingFilteringPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "icons": dynamic(() => import("../icons/IconsPreview").then((m) => m.IconsPreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "suggested-prompts": dynamic(() => import("../suggested-prompts/SuggestedPromptsPreview").then((m) => m.SuggestedPromptsPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "open-input": dynamic(() => import("../open-input/OpenInputPreview").then((m) => m.OpenInputPreview), { ssr: false, loading: () => <div className="h-[600px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "initial-cta": dynamic(() => import("../initial-cta/InitialCtaPreview").then((m) => m.InitialCtaPreview), { ssr: false, loading: () => <div className="h-[560px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "disclaimer": dynamic(() => import("../disclaimer/DisclaimerPreview").then((m) => m.DisclaimerPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "nudges": dynamic(() => import("../nudges/NudgesPreview").then((m) => m.NudgesPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "templates": dynamic(() => import("../templates/TemplatesPreview").then((m) => m.TemplatesPreview), { ssr: false, loading: () => <div className="h-[680px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "example-gallery": dynamic(() => import("../example-gallery/ExampleGalleryPreview").then((m) => m.ExampleGalleryPreview), { ssr: false, loading: () => <div className="h-[720px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "color": dynamic(() => import("../color/ColorPreview").then((m) => m.ColorPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "iconography": dynamic(() => import("../iconography/IconographyPreview").then((m) => m.IconographyPreview), { ssr: false, loading: () => <div className="h-[680px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "personality": dynamic(() => import("../personality/PersonalityPreview").then((m) => m.PersonalityPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "name": dynamic(() => import("../name/NamePreview").then((m) => m.NamePreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "avatar": dynamic(() => import("../avatar/AvatarPreview").then((m) => m.AvatarPreview), { ssr: false, loading: () => <div className="h-[620px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "caveat": dynamic(() => import("../caveat/CaveatPreview").then((m) => m.CaveatPreview), { ssr: false, loading: () => <div className="h-[640px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
+  "consent": dynamic(() => import("../consent/ConsentPreview").then((m) => m.ConsentPreview), { ssr: false, loading: () => <div className="h-[820px] rounded-[20px] border border-[var(--edge-2)] bg-white" /> }),
 };
 
 export function PatternPreview({ id, name, preview }: { id: string; name: string; preview: AuthoredPreview | RefPreview }) {
   if (V3_SPECS[id]) return <V3 name={name} spec={V3_SPECS[id]} />;
   // a general pattern with a live component (live.ts) shows it in place of the draft's renderer
   const Live = preview.type === "ref" && LIVE_PREVIEWS[id]?.kit === 0 ? LIVE[id] : undefined;
-  if (Live) return <Live name={name} />;
+  if (Live) return LIVE_PREVIEWS[id]?.m3 ? <GeneralLive Live={Live} name={name} /> : <Live name={name} />;
   if (preview.type === "ref") return <RefView id={id} name={name} p={preview} />;
   return <AuthoredView id={id} name={name} p={preview} />;
+}
+
+// a general pattern's live component marked m3 (live.ts) gets the same shadcn / Material switch
+// as the agentic patterns, since its draft has no kits of its own
+const GENERAL_KITS = ["shadcn", "Material"] as const;
+function GeneralLive({ Live, name }: { Live: ComponentType<{ name: string }>; name: string }) {
+  const [kit, setKit] = useState(0);
+  return (
+    <div className="flex flex-col gap-[20px]">
+      <div role="tablist" aria-label="Component kit" className="flex w-fit gap-[2px] rounded-full border border-[var(--edge-2)] bg-[var(--panel)] p-[3px]">
+        {GENERAL_KITS.map((x, i) => <button key={x} type="button" role="tab" aria-selected={kit === i} className={seg} onClick={() => setKit(i)}>{x}</button>)}
+      </div>
+      <StageKitContext.Provider value={kit === 1 ? "m3" : "shadcn"}><Live name={name} /></StageKitContext.Provider>
+    </div>
+  );
 }
 
 function RefView({ name, p }: { id: string; name: string; p: RefPreview }) {

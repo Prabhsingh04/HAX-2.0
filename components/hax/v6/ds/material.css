@@ -53,6 +53,10 @@
   background: transparent; border: 1px solid var(--input); color: var(--primary);
 }
 .hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="outline"]:hover { background: var(--md-state-primary); color: var(--primary); }
+/* an outlined button asked to be dashed (an empty blank to fill) keeps its dash; one that has opened its
+   panel (aria-expanded) shows as selected and solid, in the tonal secondary container */
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="outline"].border-dashed { border-style: dashed; }
+.hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="outline"].border-dashed[aria-expanded="true"] { background: var(--secondary); border: 1px solid var(--secondary); border-style: solid; color: var(--secondary-foreground); }
 /* text: primary label, no container */
 .hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="ghost"] { color: var(--primary); }
 .hax-v1 [data-ds="shadcn"][data-kit="m3"] [data-slot="button"][data-variant="ghost"]:hover { background: var(--md-state-primary); color: var(--primary); }

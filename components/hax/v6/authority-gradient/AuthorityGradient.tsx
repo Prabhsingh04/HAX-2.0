@@ -1,126 +1,213 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
-import { Check, ShieldAlert } from "@/components/hax/v6/ds/icons";
+import { useEffect, useId, useRef } from "react";
+import { Check, Lock, ShieldAlert, X } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Toggle } from "@/components/ui/toggle";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Item, ItemActions, ItemContent } from "@/components/ui/item";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { ASK, DESK, LEVEL, LEVELS, RISK, RULE_CAPS, rank, ruleName, type Area, type Level, type Risk, type RuleCap } from "./model";
 
-// Authority Gradient (shadcn/ui): how much each agent may decide on its own, set per workflow area
-// to match the risk. Every area shows its risk and who set its level, and has four levels:
-// Suggest, Ask first, Act + review and Act alone. The operator can tighten or loosen a level at
-// any time without pausing the agent; when an agent reaches an area set to Ask first, it stops at
-// the boundary and asks for the decision (AuthorityBoundary).
-// Layout and copy follow the draft (public/hax/v6/patterns/authored/authority-gradient/0-*): the
-// agents' groups, each area with its risk, level and "Set by", the note about adjusting, the
-// footer; the boundary message follows the chat draft (Approve discount, Hold, Ask a question).
+// Authority Gradient (shadcn/ui): how much an agent decides on its own, set per area of work and
+// matched to its risk. Claude Code sets allow / ask / deny per tool and lets an admin's settings
+// override; Claude's connectors set Always allow / Needs approval / Blocked per tool under an
+// organisation role; Codex separates what's possible from when to ask, and at an approval offers a
+// narrow "don't ask again" rule; ChatGPT agent's confirmations are fixed. None sets levels in the
+// terms of the work or says who set each. Here every area of work, grouped by risk, has one of four
+// levels and who set it; an organisation's limit shows where it applies and the looser levels can't
+// be chosen; and when the agent reaches an Ask first area it asks, and can offer a narrower rule the
+// person scopes before it's added. Research and spec on the HAX Components board (4 Dec).
 
-export type AuthorityLevel = "suggest" | "ask" | "review" | "alone";
-export type AuthorityRisk = "Low" | "Mid" | "High";
-export type AuthorityArea = { id: string; agent: string; area: string; risk: AuthorityRisk; level: AuthorityLevel; setBy: "agent" | "operator" };
+const RISK_TONE: Record<Risk, "secondary" | "warning" | "destructive"> = { low: "secondary", medium: "warning", high: "destructive" };
 
-export const AUTHORITY_LEVELS: { id: AuthorityLevel; label: string }[] = [
-  { id: "suggest", label: "Suggest" },
-  { id: "ask", label: "Ask first" },
-  { id: "review", label: "Act + review" },
-  { id: "alone", label: "Act alone" },
-];
+function setByText(a: Area) {
+  if (a.setBy === "policy") return `${a.cap?.by ?? DESK.policy} · ${a.when}`;
+  if (a.setBy === "rule") return `Added by you from the ${ASK.agent.toLowerCase()}'s suggestion · ${a.when}`;
+  if (a.setBy === "default") return `Default, set ${a.when}`;
+  return `Set by you · ${a.when}`;
+}
 
-const RISK_TONE: Record<AuthorityRisk, string> = { Low: "text-success", Mid: "text-warning", High: "text-destructive" };
-
-export type AuthorityGradientProps = {
-  areas: AuthorityArea[];
-  onLevelChange: (id: string, level: AuthorityLevel) => void;
-  note: string;
-  /** Right side of the footer, e.g. "set 4m ago". */
-  updated: string;
-  className?: string;
+export type AreaRowProps = {
+  a: Area;
+  onLevel: (level: Level) => void;
+  /** Just changed or just added: marked New until the next change. */
+  fresh?: boolean;
+  /** A rule added from an approval can be removed. */
+  onRemove?: () => void;
 };
 
-export function AuthorityGradient({ areas, onLevelChange, note, updated, className }: AuthorityGradientProps) {
-  const uid = useId();
-  const agents = Array.from(new Set(areas.map((a) => a.agent)));
+export function AreaRow({ a, onLevel, fresh, onRemove }: AreaRowProps) {
+  const id = useId();
+  const locked = !!a.cap && a.cap.level === "never";
+  const capped = (l: Level) => !!a.cap && rank(l) < rank(a.cap.level);
   return (
-    <div data-pattern="authority-gradient" className={cn("flex flex-col gap-4", className)}>
-      {agents.map((agent) => (
-        <section key={agent} aria-labelledby={`${uid}-${agent}`} className="flex flex-col gap-2">
-          <h3 id={`${uid}-${agent}`} className="text-sm font-semibold leading-5">{agent}</h3>
-          <ul className="flex flex-col gap-2">
-            {areas.filter((a) => a.agent === agent).map((a) => (
-              <li key={a.id} className="flex flex-col gap-2 rounded-lg border p-3 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="flex items-center gap-1.5 text-sm font-medium leading-5">{a.area}<Badge variant="outline" className={RISK_TONE[a.risk]}>{a.risk}</Badge></span>
-                  <span className="text-xs leading-4 text-muted-foreground">Set by: {a.setBy}</span>
-                </div>
-                <div role="group" aria-label={`Autonomy for ${a.area}`} className="flex flex-wrap gap-1">
-                  {AUTHORITY_LEVELS.map((l) => (
-                    <Toggle key={l.id} variant="outline" size="sm" className="px-2.5 text-xs" pressed={a.level === l.id} onPressedChange={(on) => { if (on) onLevelChange(a.id, l.id); }}>{l.label}</Toggle>
-                  ))}
-                </div>
-              </li>
+    <li data-area={a.id} aria-labelledby={`${id}-n`} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-medium leading-5">
+          <span id={`${id}-n`}>{a.name}</span>
+          {fresh && <Badge variant="success">{a.when === "just now" ? "Changed" : "New"}</Badge>}
+        </p>
+        <p className="text-xs leading-4 text-muted-foreground">{a.agents}</p>
+        <p className="flex items-center gap-1 text-xs leading-4 text-muted-foreground">
+          {a.cap && <Lock aria-hidden className="size-3" />}
+          <span>{setByText(a)}</span>
+        </p>
+      </div>
+      <div className="flex shrink-0 flex-col gap-1 sm:w-[13.5rem]">
+        <Select value={a.level} onValueChange={(v) => onLevel(v as Level)} disabled={locked}>
+          <SelectTrigger size="sm" data-level={a.id} aria-label={`How much the agent decides: ${a.name}`} aria-describedby={`${id}-d`} className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LEVELS.map((l) => (
+              <SelectItem key={l} value={l} disabled={capped(l)}>
+                {LEVEL[l].label}{capped(l) && <span className="text-xs text-muted-foreground"> · not allowed by {a.cap!.by}</span>}
+              </SelectItem>
             ))}
-          </ul>
-        </section>
-      ))}
-      <p className="text-xs leading-4 text-muted-foreground">{note}</p>
-      <p className="flex items-center justify-between gap-3 border-t pt-3 text-xs leading-4 text-muted-foreground"><span>Autonomy per area · adjustable anytime</span><span>{updated}</span></p>
-    </div>
+          </SelectContent>
+        </Select>
+        <p id={`${id}-d`} className="text-xs leading-4 text-muted-foreground">
+          {locked ? `${a.cap!.by} doesn't allow this. Only an admin can change it.` : a.cap ? `${LEVEL[a.level].does} ${a.cap.by} keeps it at ${LEVEL[a.cap.level].label} or stricter.` : LEVEL[a.level].does}
+        </p>
+        {onRemove && <Button type="button" size="xs" variant="ghost" className="self-start" onClick={onRemove}>Remove rule</Button>}
+      </div>
+    </li>
   );
 }
 
-export type BoundaryPhase = "waiting" | "approved" | "held" | "asking";
-
-export type AuthorityBoundaryProps = {
-  agent: string;
-  /** What the agent wants to do and why it stopped. */
-  message: string;
-  area: Pick<AuthorityArea, "area" | "risk" | "level" | "setBy">;
-  approveLabel: string;
-  phase: BoundaryPhase;
-  onPhaseChange: (phase: BoundaryPhase) => void;
-  onAsk: (question: string) => void;
-  status: string;
-  className?: string;
+export type AuthoritySettingsProps = {
+  areas: Area[];
+  onLevel: (id: string, level: Level) => void;
+  fresh?: string | null;
+  onRemove?: (id: string) => void;
+  /** Shown above the groups, e.g. the agent waiting at a boundary. */
+  notice?: React.ReactNode;
+  footer: string;
 };
 
-/** The agent reaches an Ask first area and waits for the operator's decision. */
-export function AuthorityBoundary({ agent, message, area, approveLabel, phase, onPhaseChange, onAsk, status, className }: AuthorityBoundaryProps) {
-  const [question, setQuestion] = useState("");
-  const askBtn = useRef<HTMLButtonElement>(null);
-  const closing = useRef(false);
+export function AuthoritySettings({ areas, onLevel, fresh, onRemove, notice, footer }: AuthoritySettingsProps) {
+  const uid = useId();
+  return (
+    <Card data-pattern="authority-gradient" aria-labelledby={`${uid}-t`} className="gap-4 has-[>[data-slot=card-footer]]:pb-0">
+      <CardHeader>
+        <CardTitle id={`${uid}-t`}>What the agents decide alone</CardTitle>
+        <p className="text-sm leading-5 text-muted-foreground">{DESK.name} · set per area of work, sized to its risk. A change applies from the agent&apos;s next action.</p>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        {notice}
+        {(Object.keys(RISK) as Risk[]).map((r) => {
+          const rows = areas.filter((a) => a.risk === r);
+          if (!rows.length) return null;
+          return (
+            <section key={r} aria-labelledby={`${uid}-${r}`} className="flex flex-col gap-3">
+              <h3 id={`${uid}-${r}`} className="flex items-center gap-2 border-b pb-2 text-xs font-medium leading-4 text-muted-foreground">
+                {RISK[r].group}<Badge variant={RISK_TONE[r]}>{RISK[r].label}</Badge>
+              </h3>
+              <ul className="flex flex-col divide-y">
+                {rows.map((a) => <AreaRow key={a.id} a={a} fresh={fresh === a.id} onLevel={(l) => onLevel(a.id, l)} onRemove={a.setBy === "rule" && onRemove ? () => onRemove(a.id) : undefined} />)}
+              </ul>
+            </section>
+          );
+        })}
+      </CardContent>
+      <CardFooter className="border-t py-3">
+        <p className="text-xs leading-4 text-muted-foreground">{footer}</p>
+      </CardFooter>
+    </Card>
+  );
+}
+
+export type AskPhase = "asking" | "rule" | "once" | "added" | "declined";
+
+export type BoundaryAskProps = {
+  phase: AskPhase;
+  area: Area;
+  cap: RuleCap;
+  onCap: (c: RuleCap) => void;
+  onPhase: (p: AskPhase) => void;
+  /** Remove the rule just added (the refund itself can't be undone). */
+  onRemoveRule: () => void;
+};
+
+/** The agent reaches an Ask first area: it asks, and can offer a narrower rule from past approvals. */
+export function BoundaryAsk({ phase, area, cap, onCap, onPhase, onRemoveRule }: BoundaryAskProps) {
+  const uid = useId();
+  const ruleBtn = useRef<HTMLButtonElement>(null);
+  const capRef = useRef<HTMLButtonElement>(null);
+  const result = useRef<HTMLParagraphElement>(null);
+  const prev = useRef(phase);
   useEffect(() => {
-    if (phase === "waiting") {
-      setQuestion("");
-      if (closing.current) askBtn.current?.focus();
-      closing.current = false;
-    }
+    const was = prev.current;
+    prev.current = phase;
+    if (was === phase) return;
+    if (phase === "rule") capRef.current?.focus();
+    else if (phase === "asking" && was === "rule") ruleBtn.current?.focus();
+    else if (phase === "once" || phase === "added" || phase === "declined") result.current?.focus();
   }, [phase]);
-  const level = AUTHORITY_LEVELS.find((l) => l.id === area.level)?.label;
-  const live = phase === "waiting" || phase === "asking";
+  const done = phase === "once" || phase === "added" || phase === "declined";
 
   return (
-    <div data-pattern="authority-gradient" className={cn("flex flex-col gap-3", className)}>
-      <p className="flex items-center gap-1.5 text-xs font-medium leading-4 text-warning"><ShieldAlert aria-hidden className="size-3.5" />{agent} · Human approval gate</p>
-      <p className="text-sm leading-5">{message}</p>
-      <p className="text-xs leading-4 text-muted-foreground">{area.area} · {area.risk} risk · {level} · Set by: {area.setBy}</p>
-      <p role="status" aria-live="polite" className={cn("flex items-center gap-1.5 text-xs leading-4", phase === "approved" ? "text-success" : "text-muted-foreground")}>
-        {phase === "approved" && <Check aria-hidden className="size-3.5" />}
-        {status}
+    <Card size="sm" data-pattern="authority-gradient" aria-labelledby={`${uid}-h`} className={cn("gap-3 px-3", !done && "border-warning/50")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p id={`${uid}-h`} className="flex items-center gap-1.5 text-xs font-medium leading-4"><ShieldAlert aria-hidden className="size-3.5 text-warning" />Refund {ASK.amount} to {ASK.customer}?</p>
+        {done
+          ? <Badge variant={phase === "declined" ? "secondary" : "success"}>{phase === "declined" ? "Not refunded" : "Refunded"}</Badge>
+          : <Badge variant="warning">Waiting for you</Badge>}
+      </div>
+      <p className="text-sm leading-5">{ASK.why}</p>
+      <p className="rounded-md bg-muted px-2.5 py-2 text-xs leading-4">
+        <span className="font-medium">Why I&apos;m asking:</span> &ldquo;{area.name}&rdquo; is set to {LEVEL[area.level].label}, by you on {area.when}.
       </p>
-      {live && (
-        <div role="group" aria-label="Operator response" className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={() => onPhaseChange("approved")}><Check aria-hidden />{approveLabel}</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => onPhaseChange("held")}>Hold</Button>
-          <Button ref={askBtn} type="button" size="sm" variant="outline" aria-expanded={phase === "asking"} onClick={() => { if (phase === "asking") { closing.current = true; onPhaseChange("waiting"); } else onPhaseChange("asking"); }}>Ask a question</Button>
-        </div>
-      )}
+
       {phase === "asking" && (
-        <div className="flex gap-2">
-          <Input aria-label="Your question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What is the expansion exposure?" />
-          <Button type="button" size="sm" variant="outline" className="h-9" disabled={!question.trim()} onClick={() => onAsk(question.trim())}>Send</Button>
-        </div>
+        <>
+          <p className="text-sm leading-5 text-muted-foreground">{ASK.history} I could do these without asking.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" data-action="once" onClick={() => onPhase("once")}><Check aria-hidden />Refund {ASK.amount}</Button>
+            <Button ref={ruleBtn} type="button" size="sm" variant="outline" data-action="rule" aria-expanded={false} onClick={() => onPhase("rule")}>Refund, and don&apos;t ask for these</Button>
+            <Button type="button" size="sm" variant="ghost" data-action="decline" onClick={() => onPhase("declined")}><X aria-hidden />Don&apos;t refund</Button>
+          </div>
+        </>
       )}
-    </div>
+
+      {phase === "rule" && (
+        <section aria-label="The rule I'd add" className="flex flex-col gap-3 rounded-lg border p-3">
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-medium leading-4 text-muted-foreground">The rule I&apos;d add</p>
+            <div className="flex flex-wrap items-center gap-2 text-sm font-medium leading-5">
+              <span>Duplicate-charge refunds up to</span>
+              <Select value={cap} onValueChange={(v) => onCap(v as RuleCap)}>
+                <SelectTrigger ref={capRef} size="sm" aria-label="Up to how much" data-rule-cap><SelectValue /></SelectTrigger>
+                <SelectContent>{RULE_CAPS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <p className="text-sm leading-5">Level: {LEVEL.report.label}. {LEVEL.report.does}</p>
+          </div>
+          <ul className="flex list-disc flex-col gap-1 pl-4 text-xs leading-4 text-muted-foreground">
+            <li>Only a second charge for the same invoice, within a day. Every other refund still asks.</li>
+            <li>Each one is listed in your daily summary, and you can remove the rule any time.</li>
+            <li>Refunds over $1,000 stay at Ask first: {DESK.policy} sets that.</li>
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" data-action="add" onClick={() => onPhase("added")}><Check aria-hidden />Refund and add rule</Button>
+            <Button type="button" size="sm" variant="outline" aria-expanded onClick={() => onPhase("asking")}>Back</Button>
+          </div>
+        </section>
+      )}
+
+      {done && (
+        <Item variant="muted" size="sm" className="px-2.5 py-2">
+          <ItemContent>
+            <p ref={result} tabIndex={-1} data-result className="text-sm leading-5 outline-none">
+              {phase === "once" && <>Refunded {ASK.amount} to {ASK.customer}. Refunds still ask first.</>}
+              {phase === "added" && <>Refunded {ASK.amount} to {ASK.customer}, and added &ldquo;{ruleName(cap)}: {LEVEL.report.label}&rdquo;. Other refunds still ask first.</>}
+              {phase === "declined" && <>Not refunded. I&apos;ve told {ASK.customer} the second charge is under review.</>}
+            </p>
+          </ItemContent>
+          {phase === "added" && <ItemActions><Button type="button" size="xs" variant="ghost" onClick={onRemoveRule}>Remove rule</Button></ItemActions>}
+        </Item>
+      )}
+    </Card>
   );
 }

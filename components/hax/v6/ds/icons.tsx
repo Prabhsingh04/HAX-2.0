@@ -73,6 +73,16 @@ import {
   Split as LSplit,
   Ban as LBan,
   UserRound as LUserRound,
+  Mic as LMic,
+  MicOff as LMicOff,
+  AudioLines as LAudioLines,
+  Image as LImage,
+  Paperclip as LPaperclip,
+  Scan as LScan,
+  AppWindow as LAppWindow,
+  Keyboard as LKeyboard,
+  Quote as LQuote,
+  Copy as LCopy,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -179,3 +189,13 @@ export const EyeOff = icon("EyeOff", LEyeOff);
 export const Split = icon("Split", LSplit);
 export const Ban = icon("Ban", LBan);
 export const UserRound = icon("UserRound", LUserRound);
+export const Mic = icon("Mic", LMic);
+export const MicOff = icon("MicOff", LMicOff);
+export const AudioLines = icon("AudioLines", LAudioLines);
+export const ImageIcon = icon("Image", LImage);
+export const Paperclip = icon("Paperclip", LPaperclip);
+export const Scan = icon("Scan", LScan);
+export const AppWindow = icon("AppWindow", LAppWindow);
+export const Keyboard = icon("Keyboard", LKeyboard);
+export const Quote = icon("Quote", LQuote);
+export const Copy = icon("Copy", LCopy);
