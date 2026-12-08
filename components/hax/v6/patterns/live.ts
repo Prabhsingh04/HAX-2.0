@@ -1979,4 +1979,60 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Suggested Prompts rebuilt on 8 Dec from how agent products suggest asks (starters on an empty chat in
+  // ChatGPT and Claude, Claude's categories, a pick that fills the box rather than sends, follow-ups under
+  // an answer in Perplexity and Copilot): a few grounded prompts that say where they come from, a pick
+  // that fills the box, follow-ups tied to the answer, and shared chats kept to shared content.
+  "suggested-prompts": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Offers a few ready-made asks, grounded in what the person has and saying where they come from; picking one fills the box to change, and nothing is sent until they press Send.",
+      solves: [
+        "People often don't know what an agent can do with what they have, so products suggest asks: ChatGPT and Claude show starters on an empty chat, Claude groups more under a few categories, and Perplexity and Copilot suggest follow-ups under an answer. Generic starters don't help much, a suggestion that sends straight away can start work the person didn't mean, and a suggestion built from someone's calendar can leak it if it shows where others can see.",
+        "Suggested Prompts shows three asks built from what the person has (their calendar, mail and recent asks), each saying where it comes from, with a few categories for more. Picking one fills the box to change; nothing is sent until they press Send. After an answer, follow-ups are tied to it, and one that would act (like posting) says the agent asks first. In a shared chat, suggestions come from shared content only. They're easy to hide or make general.",
+      ],
+      steps: [
+        { n: "01", title: "Offer a few, grounded ones", text: "Three asks built from what the person has, each saying where it comes from." },
+        { n: "02", title: "Group the rest", text: "A few categories open short lists, instead of a wall of ideas." },
+        { n: "03", title: "Fill, don't send", text: "A pick fills the box to change; nothing is sent until Send." },
+        { n: "04", title: "Follow up on the answer", text: "Up to three follow-ups tied to it; any that would act say the agent asks first." },
+        { n: "05", title: "Keep shared chats shared", text: "In a project chat, suggestions use the project only, never anyone's own data." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees useful asks for what they have, and stays in control of what's sent." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a shared chat, suggestions come from shared content, so nobody's calendar or mail shows." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone starts a chat, or gets an answer", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers a few asks, saying where each comes from", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person it works for, or the people in a shared chat", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared project chat and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to pick one and change it, browse a category, or ignore them", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A new chat, before the first message", "Under an answer", "In a shared project chat"]}, {"title": "What the agent does", "text": "It shows three grounded asks with where they come from, opens short lists by category, fills the box on a pick, and suggests follow-ups tied to its answer."}, {"title": "What the receiver can do", "text": "Pick and change an ask, browse a category, hide suggestions, make them general, and turn off follow-ups."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "A pick fills the box to change; nothing is sent until the person presses Send." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each suggestion says where it comes from, and actions say the agent asks first." },
+      ],
+      related: [
+        { id: "initial-cta", name: "Initial CTA" },
+        { id: "proactive-suggestions", name: "Proactive Suggestions" },
+        { id: "example-gallery", name: "Example Gallery" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- A pick fills the box; nothing is sent until Send -->
+<section aria-labelledby="sugg-h">
+  <h4 id="sugg-h">Suggestions</h4>
+  <button type="button">Prep me for my 2 PM with Jordan<small>From your calendar</small></button>
+  <button type="button">Draft the weekly status for the Starter launch<small>You ask for this on Mondays</small></button>
+  <button type="button">What needs a reply from me today?<small>14 unread in your inbox</small></button>
+  <p>Based on your calendar, mail and recent asks. Only you see these.</p>
+  <div role="group" aria-label="More ideas by type">
+    <button type="button" aria-pressed="false">Write</button>
+    <button type="button" aria-pressed="false">Plan</button>
+    <button type="button" aria-pressed="false">Find</button>
+  </div>
+</section>`,
+      },
+    },
+  },
 };
