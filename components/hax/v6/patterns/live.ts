@@ -1363,4 +1363,58 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Avatar rebuilt on 8 Dec from how agent tools show who is speaking (Claude and ChatGPT show their
+  // mark once, not beside each reply, and animate it while working; custom GPTs carry their own
+  // picture; Codex comments on GitHub as a bot account): the mark shows working and "needs you",
+  // per-message avatars appear only once a second agent speaks, agents get shapes and people get
+  // initials, every mark opens a card, and settings keep marks distinct at every size and rule out
+  // photos. components/hax/v6/avatar.
+  "avatar": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Gives each agent one mark, a shape and a letter, that shows what it's doing, tells it apart from other agents and people, and says who runs it.",
+      solves: [
+        "With one assistant, a picture beside every reply adds nothing, so Claude and ChatGPT show their mark once and animate it while they work. Once several agents and people share a thread or a document, marks that differ only in colour, or look like a person, make it hard to tell who said or did what.",
+        "Avatar gives each agent one mark, a shape and a letter, used wherever it speaks or acts. The mark shows when the agent is working or needs an answer. A second agent brings per-message avatars, people keep their initials, and every mark opens a card saying what the agent is, who runs it and what it can do.",
+      ],
+      steps: [
+        { n: "01", title: "Show the mark once", text: "With one agent, its mark sits in the header, not beside every reply." },
+        { n: "02", title: "Let the mark show state", text: "It turns while the agent works, and carries a dot and “Needs you” when it's waiting." },
+        { n: "03", title: "Tell speakers apart", text: "When a second agent speaks, each message gets its sender's mark and name." },
+        { n: "04", title: "Open a card from any mark", text: "What the agent is, who runs it, who it acts for and what it can do." },
+        { n: "05", title: "Keep marks distinct", text: "Settings warn if two agents share a shape, preview every size, and rule out photos." },
+      ],
+      who: [
+        { label: "One agent", marker: "applies", applies: true, note: "One mark in the header shows the agent and what it's doing." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "Each message and comment shows which agent sent it." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Agents' shapes and people's initials keep everyone apart in shared work." },
+      ],
+      spec: [{"t": "When "}, {"t": "an agent speaks, works, waits for an answer, or acts in shared work", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "identifies itself", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "everyone who sees its messages or work", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, shared work and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to open its card, or set how it looks", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent speaks or acts", "The agent is working or waiting for an answer", "A second agent joins the thread", "The agent comments in shared work"]}, {"title": "What the agent does", "text": "It shows one mark that reflects its state, adds per-message avatars once others speak, and opens a card about itself from any mark."}, {"title": "What the receiver can do", "text": "Open the card from any mark, and choose the agent's shape and letter within the rules."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Anyone can tell which agent said or did something, and what it's doing now." },
+        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every mark leads to who runs the agent and what it can do." },
+      ],
+      related: [
+        { id: "name", name: "Name" },
+        { id: "personality", name: "Personality" },
+        { id: "iconography", name: "Iconography" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- An agent's mark: a shape and a letter, a button that opens its card -->
+<button type="button" class="agent-mark" aria-label="Atlas, AI assistant, working"
+        aria-haspopup="dialog" data-status="working">
+  <svg viewBox="0 0 40 40" aria-hidden="true">
+    <circle cx="20" cy="20" r="15" />
+    <text x="20" y="20">A</text>
+  </svg>
+</button>
+<span class="agent-name">Atlas <span class="badge">AI</span> Working…</span>`,
+      },
+    },
+  },
 };
