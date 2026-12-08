@@ -1757,4 +1757,58 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Nudges rebuilt on 8 Dec from how agent tools point people to features (Claude Code's tips under
+  // its spinner, which can be turned off; feature cards in ChatGPT and Claude; Slack's "only visible
+  // to you"; Clippy as the counter-example): a quiet tip only while the agent works; a stronger nudge
+  // only after a task, for something the person repeats, saying why; easy to decline; personal in
+  // shared places; nothing switched on without the person.
+  "nudges": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Points people to something the agent can do, at a moment that doesn't interrupt, says why it's showing, and is as easy to decline as to accept.",
+      solves: [
+        "Agents can do more than people know to ask for, so products point to features: Claude Code shows a tip under its spinner while it works, and ChatGPT and Claude announce new features in cards. Badly timed, these are Clippy: they interrupt work, guess at what someone wants, repeat after being dismissed, or show to a whole team in a shared channel.",
+        "Nudges shows one quiet tip only while the agent is working. A stronger nudge comes only after a task is done, and only for something the person keeps doing, like asking for the same status three Mondays in a row. It says why it's showing, and “Not now” and “Don't suggest this” are as easy as “Set it up”. Nothing switches on until the person sets it up, and in a shared channel the nudge is visible only to them.",
+      ],
+      steps: [
+        { n: "01", title: "Tip only while the agent works", text: "One short line under the working line, never over the person's own typing." },
+        { n: "02", title: "Nudge after the task, not during", text: "Only for something the person repeats, once the work is done." },
+        { n: "03", title: "Say why it's showing", text: "The asks it's based on, and how often suggestions can appear." },
+        { n: "04", title: "Make no as easy as yes", text: "Not now, or don't suggest this again; nothing turns on without setup." },
+        { n: "05", title: "Keep nudges personal", text: "In shared places, only the person it's for can see it." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person finds features when they'd help, without being interrupted." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In shared channels a nudge is visible only to the person it's for." },
+      ],
+      spec: [{"t": "When "}, {"t": "the agent is working, or finishes a task the person keeps repeating", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "suggests a feature, once and with a reason", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person it works for, and no one else", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to set it up, say not now, or stop suggestions like it", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent is working (a quiet tip)", "A task is done and the person has asked for it before", "At most once a day, or once a week"]}, {"title": "What the agent does", "text": "It shows one tip while it works, and after a repeated task offers one thing to set up, saying why; it never turns anything on by itself."}, {"title": "What the receiver can do", "text": "Hide tips, ask why, set it up, say not now, stop suggestions like it, cap how often they appear, and stop what was set up."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Declining is as easy as accepting, and nothing turns on without the person." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each nudge says what it's based on and how often nudges can appear." },
+      ],
+      related: [
+        { id: "proactive-suggestions", name: "Proactive Suggestions" },
+        { id: "suggested-prompts", name: "Suggested Prompts" },
+        { id: "templates", name: "Templates" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- After a repeated task: one offer, the reason, and equal ways to say no -->
+<aside aria-label="Suggestion">
+  <p>You've asked for this status 3 Mondays in a row. Want Atlas to draft it every Monday morning?</p>
+  <details><summary>Why am I seeing this?</summary>
+    <p>You asked on 24 Nov, 1 Dec and 8 Dec. Suggestions like this show at most once a day.</p>
+  </details>
+  <button type="button">Set it up</button>
+  <button type="button">Not now</button>
+  <button type="button">Don't suggest this</button>
+</aside>`,
+      },
+    },
+  },
 };
