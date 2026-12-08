@@ -2194,4 +2194,57 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Proactive Suggestions rebuilt on 8 Dec from how products offer help unasked (Gmail's nudges about
+  // unanswered mail; ChatGPT Pulse's morning updates with feedback on each; calendar clash warnings and
+  // focus modes holding notifications): a real signal with why, one previewed change that waits for a
+  // yes, a heads-up before reaching others, undo, quiet during focus, and feedback that sticks.
+  "proactive-suggestions": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Offers help unasked when the agent notices something real in the person's work, says what and why, previews one change, and does nothing until they accept it.",
+      solves: [
+        "An agent that watches someone's calendar, mail and tickets can spot problems before they do, like a meeting that now clashes with another. Products already do a little of this: Gmail nudges about mail you haven't answered, ChatGPT Pulse brings a short set of updates each morning and asks for feedback on each, and calendars flag clashes while focus modes hold notifications. Done badly, unasked help interrupts, acts without asking, or keeps coming back after it was waved away.",
+        "Proactive Suggestions says what the agent noticed, where, and why it's telling this person. It offers one specific change with a preview, and nothing happens until they accept it; if the change reaches other people, it says so first, and it can be undone. Suggestions wait during focus time unless they're urgent. “Not useful” asks why and remembers it, and topics turned off can be turned back on. In shared places, only the person the suggestion is for sees it.",
+      ],
+      steps: [
+        { n: "01", title: "Start from something real", text: "Say what the agent noticed, where it saw it, and why it's telling this person." },
+        { n: "02", title: "Offer one change, previewed", text: "Show exactly what would change; nothing happens until it's accepted." },
+        { n: "03", title: "Say who else it reaches", text: "Before sending updates to others, and let it be undone after." },
+        { n: "04", title: "Respect focus time", text: "Hold suggestions until focus ends, unless they're urgent." },
+        { n: "05", title: "Learn from no", text: "Not now, or not useful and why; topics turned off can be turned back on." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person gets timely help without anything changing until they say so." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Only the person the suggestion is for sees it; others see a change only if they make it." },
+      ],
+      spec: [{"t": "When "}, {"t": "the agent notices something in the person's work that needs attention", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers one previewed change, saying what it noticed and why", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person it works for, and no one else", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared calendar and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to preview and accept it, say not now, or say it wasn't useful", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Something changes that affects the person's plans", "Outside focus time, unless urgent", "Only from sources the person allowed"]}, {"title": "What the agent does", "text": "It says what it noticed and why, previews one change, says who else it would reach, makes the change only when accepted, and can undo it."}, {"title": "What the receiver can do", "text": "Preview, accept and undo, say not now, say it wasn't useful and why, choose the sources, hold suggestions during focus, and turn topics back on."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Nothing changes until the person accepts it, and every change can be undone." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each suggestion says what was noticed, where, why, and who else it would reach." },
+      ],
+      related: [
+        { id: "nudges", name: "Nudges" },
+        { id: "suggested-prompts", name: "Suggested Prompts" },
+        { id: "consent", name: "Consent" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Unasked help: what was noticed, why, one previewed change -->
+<section aria-labelledby="sugg-h">
+  <h4 id="sugg-h">Atlas noticed, from your calendar</h4>
+  <p>Thursday's launch review now overlaps the EU payments sync, which Priya moved yesterday.</p>
+  <p>Why you're seeing this: you organize the review, and Jordan and Priya are booked for both.</p>
+  <p>Move the launch review to Friday 10:00? All 4 people are free.</p>
+  <button type="button">Preview the change</button>
+  <button type="button">Not now</button>
+  <button type="button">Not useful</button>
+</section>`,
+      },
+    },
+  },
 };
