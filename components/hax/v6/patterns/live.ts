@@ -2088,4 +2088,59 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  // Searching & Filtering rebuilt on 8 Dec from how products turn plain requests into searches
+  // (Atlassian Intelligence turning plain language into JQL you can see and edit; filters as chips in
+  // trackers and mail): visible, changeable filters, ambiguity asked not guessed, a way out of no
+  // results, the query on request, and shared views that show their filters and respect access.
+  "searching-filtering": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Turns a plain request into filters people can see, change and remove one by one, asks about words that could mean more than one thing, and shows the query on request.",
+      solves: [
+        "Asking for results in plain words is easier than building a query, but the agent's reading of the request can be wrong in ways that look right: “my team” could be either of two teams, and “last week” is a date range someone chose. Atlassian Intelligence in Jira turns plain language into a JQL query you can see and edit, and trackers and mail clients show filters as chips you can change one by one.",
+        "Searching & Filtering shows each part of the request as a filter chip that can be removed and added back, with the count updating. A word that could mean more than one thing is asked, not guessed. When nothing matches, it says which filter to drop and how many results that gives. The query is one click away. A saved view shared with a team shows its filters, the request it came from, and only what each person can open.",
+      ],
+      steps: [
+        { n: "01", title: "Show the filters, not a guess", text: "One chip per filter, made from the request, with the count." },
+        { n: "02", title: "Ask about ambiguous words", text: "“My team” or “last week” is asked or spelled out, never hidden in the query." },
+        { n: "03", title: "Make each filter changeable", text: "Remove a chip, add it back, or switch a value; the count updates." },
+        { n: "04", title: "Give a way out of no results", text: "Say which filter to drop, and how many results that gives." },
+        { n: "05", title: "Share views with their filters", text: "Teammates see the filters, where they came from, and only what they can open." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees exactly what was searched and can fix it in a click." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A shared view shows its filters and its source, and each person sees only what they can open." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone asks for results in plain words", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "turns the request into visible filters, asking about anything ambiguous", "slot": "mode"}, {"t": " "}, {"t": "for"}, {"t": " "}, {"t": "the person asking, and anyone they share the view with", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to answer, change or remove filters, or save the view", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone asks for results in plain words", "A word in the request could mean more than one thing", "Nothing matches all the filters"]}, {"title": "What the agent does", "text": "It shows a chip per filter, asks about ambiguous words, updates the count on every change, says which filter to drop when nothing matches, and shows the query on request."}, {"title": "What the receiver can do", "text": "Answer a question, remove or add back filters, switch a value, see the query, and save and share the view."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "People see exactly what was searched, and nothing ambiguous is hidden in the query." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Every filter can be changed or removed, and added back, in one click." },
+      ],
+      related: [
+        { id: "open-input", name: "Open Input" },
+        { id: "autocomplete", name: "Autocomplete" },
+        { id: "suggested-prompts", name: "Suggested Prompts" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Filters made from a plain request: one chip each, removable; ambiguity asked -->
+<div role="group" aria-label="Filters">
+  <span>Text has “checkout” <button type="button" aria-label="Remove filter: Text has checkout">×</button></span>
+  <span>Type: Bug <button type="button" aria-label="Remove filter: Type: Bug">×</button></span>
+  <span>Created 1–7 Dec (last week) <button type="button" aria-label="Remove filter: Created 1–7 Dec">×</button></span>
+</div>
+<p id="team-q">Which team is “my team”? You're on Payments and Growth.</p>
+<div role="radiogroup" aria-labelledby="team-q">
+  <button role="radio" aria-checked="false">Payments</button>
+  <button role="radio" aria-checked="false">Growth</button>
+  <button role="radio" aria-checked="false">Both</button>
+</div>`,
+      },
+    },
+  },
 };
