@@ -578,7 +578,7 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
       related: [
         { id: "capability-manifest", name: "Capability Manifest", summary: "Shows what an agent can do now, and what it can't." },
-        { id: "convergence-point", name: "Convergence Point", summary: "Shows what debating agents agreed, ruled out and still dispute." },
+        { id: "convergence-point", name: "Convergence Point", summary: "Shows how several agents reached an answer so a person can review the evidence and resolve any remaining disagreement." },
         { id: "shared-cognitive-state", name: "Shared Cognitive State", summary: "One shared picture of what a cross-team effort holds true." },
       ],
     },
@@ -617,53 +617,15 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
         { role: "Also supports", name: "Collaboration", slug: "collaboration", why: "The person adds what agents couldn't know; agents redo only what changes." },
       ],
       related: [
-        { id: "convergence-point", name: "Convergence Point", summary: "Shows what debating agents agreed, ruled out and still dispute." },
+        { id: "convergence-point", name: "Convergence Point", summary: "Shows how several agents reached an answer so a person can review the evidence and resolve any remaining disagreement." },
         { id: "source-attribution", name: "Source Attribution", summary: "Cites each claim with the exact passage it rests on." },
         { id: "follow-up", name: "Follow Up", summary: "Asks once for the one fact that changes the outcome." },
       ],
     },
   },
-  // Convergence Point, rebuilt 2 Dec from how Claude Code agent teams debate competing hypotheses
-  // and how Codex and ChatGPT leave the pick between differing answers to the person (research on
-  // the HAX Components board): components/hax/v6/convergence-point. The page text follows the
-  // board's spec; Chat and State signal join the draft's shared record.
-  "convergence-point": {
-    kit: 0,
-    m3: true,
-    places: ["Chat", "Shared record", "State signal"],
-    page: {
-      summary: "When agents disagree, shows what they agreed, ruled out and still dispute, so a person can decide.",
-      solves: [
-        "One agent tends to stop at the first plausible explanation. Several agents fix that but give several answers. A merged summary hides the disagreement; a pile of transcripts hides the result.",
-        "Convergence Point shows what agents agreed and why, what they ruled out and who ruled it out, and what is still split, with each side's backers, evidence and risk. The person adopts a side, sends another round, or leaves it open.",
-      ],
-      steps: [
-        { n: "01", title: "Investigate apart", text: "Each agent works its own theory in its own context, with evidence." },
-        { n: "02", title: "Challenge each other", text: "Agents try to disprove each other's theories; each challenge and its outcome is recorded." },
-        { n: "03", title: "Show where they landed", text: "Agreed points, ruled-out theories with who ruled them out, open splits, and the lead's recommendation." },
-        { n: "04", title: "Decide", text: "The person adopts a side, sends another round, or leaves it open." },
-        { n: "05", title: "Keep the record", text: "The findings doc keeps the consensus, what was ruled out, and who decided. Decisions can reopen." },
-      ],
-      who: [
-        { label: "One agent", marker: "", applies: false, note: "Does not apply here." },
-        { label: "Many agents only", marker: "", applies: true, note: "Agents debate and write the consensus to the findings doc; splits stay open." },
-        { label: "Many agents + one person", marker: "primary setting", applies: true, note: "The person sees the outcome, opens any agent's work, and decides." },
-        { label: "Many agents + many people", marker: "", applies: false, note: "Does not apply here." },
-      ],
-      spec: [{"t": "When "}, {"t": "agents working on the same question reach different answers", "slot": "trigger"}, {"t": ", the lead agent"}, {"t": " "}, {"t": "resolves", "slot": "mode"}, {"t": " "}, {"t": "with"}, {"t": " "}, {"t": "its peer agents and the person operating them", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a multi-agent system with one person in the loop", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "a shared record", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "the person to adopt a side, send another round, or leave it open", "slot": "responses"}, {"t": "."}],
-      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of opening it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Agents finish and their theories differ", "A theory survives or falls to a challenge", "The debate ends with agreement and an open split", "The person decides, sends another round, or reopens"]}, {"title": "What the agent does", "text": "The lead keeps agreed, ruled-out and open points apart, never merges a split into one answer, and names each side's backers. It recommends but waits for the person."}, {"title": "What the receiver can do", "text": "Open an agent's work, adopt a side, send another round, leave it open, or reopen a decision."}]},
-      principles: [
-        { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Agents test each other; the person settles what they couldn't." },
-        { role: "Also supports", name: "Traceability", slug: "traceability", why: "Every point and decision shows who made it and why." },
-      ],
-      related: [
-        { id: "assumption-surface", name: "Assumption Surface", summary: "Shows the one assumption that splits agents' answers." },
-        { id: "pre-action-handshake", name: "Pre-Action Handshake", summary: "Agrees what the agent will do before it changes anything." },
-        { id: "source-attribution", name: "Source Attribution", summary: "Cites each claim with the exact passage it rests on." },
-        { id: "activity-record", name: "Activity Record", summary: "A lasting record of agent work to check, follow up or undo." },
-      ],
-    },
-  },
+  // Convergence Point is back to its 26 Nov version (9 Dec): the draft's shadcn and Material
+  // previews and the catalog's page text. The 2 Dec rebuild (components/hax/v6/convergence-point)
+  // no longer shows on any page.
   // Review as Dialogue rebuilt on 3 Dec from how agent tools take review feedback (Codex's inline
   // comments and "@codex fix", ChatGPT canvas's Suggest edits, Apply, Show changes and version
   // history, "@claude" in a pull request): each comment becomes a thread the agent answers by
