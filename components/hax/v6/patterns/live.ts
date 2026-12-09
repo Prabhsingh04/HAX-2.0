@@ -54,31 +54,9 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       ],
     },
   },
-  // Presence Boundary shows Permission Mode (30 Nov): the user narrowed the pattern to the permission
-  // mode alone, as Claude Code and Codex show it, and renamed it Permission Mode on the HAX
-  // Components board. Its live activity line moved to Stream of Thought and its permission ask to
-  // Pre-Action Handshake. components/hax/v6/permission-mode; the page text follows the board spec.
-  "presence-boundary": {
-    kit: 0,
-    m3: true,
-    page: {
-      summary: "Shows what the agent may do without asking, and lets a person switch modes at any time.",
-      solves: [
-        "A person sets how much the agent may do alone, before or mid-task. The mode stays visible, so they know if it will ask or act.",
-      ],
-      steps: [
-        { n: "01", title: "Show the mode", text: "Keep the mode beside the input, named for what the agent may change without asking." },
-        { n: "02", title: "Switch", text: "One control switches modes, even mid-task. The new mode applies from the next action." },
-        { n: "03", title: "Guard the open end", text: "Hide the no-checks mode until turned on, and say what it allows. Some actions always ask." },
-      ],
-      who: [
-        { label: "One agent", marker: "primary setting", applies: true, note: "The person sets one agent's mode and sees it while it works." },
-        { label: "Many agents only", marker: "", applies: true, note: "Other agents get each agent's mode as data, so none exceeds it." },
-        { label: "Many agents + one person", marker: "", applies: true, note: "The person sees each agent's mode and changes one at a time." },
-        { label: "Many agents + many people", marker: "", applies: true, note: "The team sees each agent's mode and who last changed it." },
-      ],
-    },
-  },
+  // Presence Boundary is back to its 26 Nov version (9 Dec): the draft's shadcn and Material
+  // previews and the catalog's page text. Permission Mode (components/hax/v6/permission-mode)
+  // no longer shows on any page.
   // Inline Rationale, Structured Finding and Source Attribution in shadcn/ui, built in code from how
   // Claude, Claude Code, ElevenLabs and Lovable show them (27 Nov): components/hax/v6/{rationale,
   // finding,attribution}. Their states and variations switch from a side panel
