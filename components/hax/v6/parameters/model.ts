@@ -85,6 +85,7 @@ export type World = {
   def: Params; // settings: start with
   remember: boolean;
   shared: "shown" | "used";
+  panel: boolean; // the settings panel is open
 };
 export const DEFAULT: Params = { length: "medium", detail: "some", creativity: "balanced" };
-export const START: World = { next: DEFAULT, versions: [], shown: 0, def: DEFAULT, remember: false, shared: "shown" };
+export const START: World = { next: DEFAULT, versions: [], shown: 0, def: DEFAULT, remember: false, shared: "shown", panel: false };

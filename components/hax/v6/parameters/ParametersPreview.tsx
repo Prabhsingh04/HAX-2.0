@@ -4,7 +4,8 @@ import { LiveStage } from "../patterns/LiveStage";
 import { ParamsChat, ParamsSettings, ParamsShared, type Acts } from "./Parameters";
 import { START, change, draft, labelOf, tension, words, type Params, type World } from "./model";
 
-// Parameters' live preview on v6 (shadcn/ui). Chat: Length, Detail and Creativity, each saying what it does;
+// Parameters' live preview on v6 (shadcn/ui). Chat: the tune button in the prompt box opens Length, Detail
+// and Creativity, each saying what it does; Adjust on the draft rewrites one step at a time;
 // the first draft is labelled with its settings and word count; changing a setting says what the rewrite
 // will be before it runs; Short with Every spec is named as a tension and answered with a list; earlier
 // drafts stay. Shared UI: Maya's draft in #product-pages carries its settings, and Jordan reuses them.
@@ -12,12 +13,12 @@ import { START, change, draft, labelOf, tension, words, type Params, type World 
 
 const PLACES = ["Chat", "Shared UI", "Settings panel", "State signal"] as const;
 type Place = (typeof PLACES)[number];
-const STATES = ["Choosing settings", "First draft", "Settings changed", "Rewritten"] as const;
+const STATES = ["Choosing settings", "Ready to write", "First draft", "Settings changed", "Rewritten"] as const;
 type State = (typeof STATES)[number];
 const same = (a: Params, b: Params) => a.length === b.length && a.detail === b.detail && a.creativity === b.creativity;
 const stateOf = (w: World): State => {
   const cur = w.versions[w.shown];
-  if (!cur) return "Choosing settings";
+  if (!cur) return w.panel ? "Choosing settings" : "Ready to write";
   if (!same(cur, w.next)) return "Settings changed";
   return w.versions.length > 1 ? "Rewritten" : "First draft";
 };
@@ -32,17 +33,21 @@ export function ParametersPreview({ name }: { name: string }) {
 
   // focus moves only after the person's own action, once the change is on screen (never on a state chip)
   const want = useRef<string | null>(null);
+  // (a tick later, so a closing flyout has let go of focus first)
   useEffect(() => {
     if (!want.current) return;
-    (root.current?.querySelector(want.current) as HTMLElement | null)?.focus();
+    const sel = want.current;
     want.current = null;
+    const id = window.setTimeout(() => (root.current?.querySelector(sel) as HTMLElement | null)?.focus(), 0);
+    return () => window.clearTimeout(id);
   }, [w, place]);
 
   const chip = (s: State) => {
     const base: World = { ...START, def: w.def, remember: w.remember, shared: w.shared, next: w.def };
-    if (s === "Choosing settings") setW(base);
+    if (s === "Choosing settings") setW({ ...base, panel: true });
+    else if (s === "Ready to write") setW(base);
     else if (s === "First draft") setW({ ...base, versions: [w.def], shown: 0 });
-    else if (s === "Settings changed") setW({ ...base, versions: [w.def], shown: 0, next: LONG });
+    else if (s === "Settings changed") setW({ ...base, versions: [w.def], shown: 0, next: LONG, panel: true });
     else setW({ ...base, versions: [w.def, LONG], shown: 1, next: LONG });
   };
 
@@ -53,13 +58,19 @@ export function ParametersPreview({ name }: { name: string }) {
       const t = tension(p);
       setAnnounce(`${labelOf(p)}.${cur && !same(cur, p) ? ` The rewrite: ${change(cur, p)}.` : ""}${t ? ` ${t}` : ""}`);
     },
-    onWrite: () => {
+    onWrite: (p = w.next) => {
       want.current = "[data-draft]";
-      const versions = [...w.versions, w.next];
-      set({ versions, shown: versions.length - 1, ...(w.remember ? { def: w.next } : {}) });
-      setAnnounce(`Draft ${versions.length}: ${labelOf(w.next)}, ${words(w.next)} words.${versions.length > 1 ? " Earlier drafts are kept." : ""}`);
+      const versions = [...w.versions, p];
+      set({ versions, shown: versions.length - 1, next: p, panel: false, ...(w.remember ? { def: p } : {}) });
+      setAnnounce(`Draft ${versions.length}: ${labelOf(p)}, ${words(p)} words.${versions.length > 1 ? " Earlier drafts are kept." : ""}`);
     },
-    onShow: (i) => { set({ shown: i, next: w.versions[i] }); setAnnounce(`Showing draft ${i + 1}: ${labelOf(w.versions[i])}.`); },
+    onShow: (i) => {
+      // focus stays on the arrow, or moves to the other one when this end is reached
+      want.current = i === 0 ? "[data-version-nav=next]" : i === w.versions.length - 1 ? "[data-version-nav=prev]" : null;
+      set({ shown: i, next: w.versions[i] });
+      setAnnounce(`Showing draft ${i + 1} of ${w.versions.length}: ${labelOf(w.versions[i])}.`);
+    },
+    onPanel: (v) => set({ panel: v }),
   };
 
   const cur = w.versions[w.shown] ?? null;

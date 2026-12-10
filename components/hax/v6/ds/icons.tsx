@@ -10,6 +10,7 @@ import {
   CalendarDays as LCalendarDays,
   Check as LCheck,
   ChevronDown as LChevronDown,
+  ChevronLeft as LChevronLeft,
   ChevronRight as LChevronRight,
   ChevronUp as LChevronUp,
   CircleAlert as LCircleAlert,
@@ -135,6 +136,7 @@ export const Brain = icon("Brain", LBrain);
 export const CalendarDays = icon("CalendarDays", LCalendarDays);
 export const Check = icon("Check", LCheck);
 export const ChevronDown = icon("ChevronDown", LChevronDown);
+export const ChevronLeft = icon("ChevronLeft", LChevronLeft);
 export const ChevronRight = icon("ChevronRight", LChevronRight);
 export const ChevronUp = icon("ChevronUp", LChevronUp);
 export const CircleAlert = icon("CircleAlert", LCircleAlert);
