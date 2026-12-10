@@ -4,7 +4,7 @@ import { Ban, Check, ChevronDown, ChevronUp, EyeOff, Pencil, Play, RotateCcw, Se
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { AgentMark } from "../avatar/Avatar";
 import { AGENTS } from "../avatar/model";
@@ -17,7 +17,7 @@ import { ASK, FOUND, PERMS, TOOLS, toolOf, type Perm, type Step, type ToolId, ty
 // shows the tool, its inputs and its effect, and waits to be run, edited or skipped; a blocked tool says so;
 // after it runs it says whether it can be undone; and in a channel the approval goes to the person whose
 // account would act. As in Claude and Codex, tool calls are rows in the chat, each approval docks above
-// the prompt box (Allow once, or Always allow from its menu; Edit; Deny), and each tool's permission is
+// the prompt box (Allow once, Always allow, Edit, Deny), and each tool's permission is
 // set from a Tools flyout in the box, like Claude's Tool access.
 
 export type Acts = {
@@ -77,11 +77,10 @@ function Outcome({ id, w, a }: { id: "move" | "send"; w: World; a: Acts }) {
 }
 
 /** The approval, docked above the box (as Claude and Codex ask before a tool acts): the tool, its inputs,
- *  what will happen and whether it can be undone, then Allow once (or Always allow), Edit, or Deny. */
+ *  what will happen and whether it can be undone, then Allow once, Always allow, Edit, or Deny. */
 function Approval({ id, w, a }: { id: "move" | "send"; w: World; a: Acts }) {
   const t = toolOf(id);
   const uid = useId();
-  const [more, setMore] = useState(false);
   return (
     <section data-approval={id} tabIndex={-1} aria-labelledby={`${uid}-h`} className="flex flex-col gap-2 rounded-2xl border bg-background p-3 shadow-xs outline-offset-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -109,15 +108,8 @@ function Approval({ id, w, a }: { id: "move" | "send"; w: World; a: Acts }) {
       )}
       <p className="text-xs leading-4 text-muted-foreground">Sends data to {t.host}</p>
       <div className="flex flex-wrap items-center gap-1.5 border-t pt-2.5">
-        <span className="flex">
-          <Button type="button" size="sm" className="rounded-r-none" data-run={id} onClick={() => a.onRun(id)}>{id === "send" ? <SendHorizontal aria-hidden /> : <Play aria-hidden />}Allow once</Button>
-          <FlyoutMenu open={more} onOpenChange={setMore} side="top" width={260} label="More ways to allow" returnFocus={false}
-            trigger={<Button type="button" size="sm" className="rounded-l-none border-l border-l-primary-foreground/30 px-1.5" aria-label="More ways to allow" data-action="allow-more"><ChevronDown aria-hidden /></Button>}>
-            <DropdownMenuItem data-always={id} className="items-start py-1.5" onSelect={() => a.onAlways(id)}>
-              <span className="flex flex-col gap-0.5"><span className="text-sm leading-5">Always allow {t.name}</span><span className="text-xs leading-4 text-muted-foreground">Runs without asking next time. Change it in Tools.</span></span>
-            </DropdownMenuItem>
-          </FlyoutMenu>
-        </span>
+        <Button type="button" size="sm" data-run={id} onClick={() => a.onRun(id)}>{id === "send" ? <SendHorizontal aria-hidden /> : <Play aria-hidden />}Allow once</Button>
+        <Button type="button" size="sm" variant="outline" data-always={id} onClick={() => a.onAlways(id)}>Always allow</Button>
         {id === "send" && !w.editing && <Button type="button" size="sm" variant="outline" data-action="edit" onClick={() => a.onEdit(true)}><Pencil aria-hidden />Edit</Button>}
         <Button type="button" size="sm" variant="ghost" data-skip={id} onClick={() => a.onSkip(id)}>Deny</Button>
       </div>

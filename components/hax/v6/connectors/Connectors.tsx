@@ -89,7 +89,7 @@ function PlusMenu({ w, a, box }: { w: World; a: Acts; box: RefObject<HTMLDivElem
         </DropdownMenuSwitchItem>
       ))}
       <DropdownMenuSeparator />
-      <p className="px-2 py-1 text-xs leading-4 text-muted-foreground">Folders and channels are set in Settings.</p>
+      <p data-menu-note className="px-2 py-1 text-xs leading-4 text-muted-foreground">Folders and channels are set in Settings.</p>
     </FlyoutMenu>
   );
 }
