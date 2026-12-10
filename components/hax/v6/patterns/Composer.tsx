@@ -23,7 +23,8 @@ export function ChatShell({ children, composer, minHeight = 460 }: { children: R
   );
 }
 
-/** The prompt box: chips above the text (files, sources, filters), the text, then the controls row. */
+/** The prompt box: chips above the text (files, sources, filters), the text, then the controls row. When
+ *  the text has focus the whole box is outlined, as in a chat app, not the text inside it. */
 export function Composer({ box, value, onChange, onSend, label = "Message Atlas", placeholder = "Message Atlas", sendLabel = "Send", sendAction = "send", canSend, top, tools, end, note }: {
   box: RefObject<HTMLDivElement | null>; value: string; onChange: (v: string) => void; onSend: () => void;
   label?: string; placeholder?: string; sendLabel?: string; sendAction?: string; canSend?: boolean;
@@ -37,11 +38,11 @@ export function Composer({ box, value, onChange, onSend, label = "Message Atlas"
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-1.5">
-      <div ref={box} data-composer-box className="relative flex flex-col gap-1 rounded-2xl border bg-background p-2 shadow-xs">
+      <div ref={box} data-composer-box className="relative flex flex-col gap-1 rounded-2xl border bg-background p-2 shadow-xs [&:has([data-composer]:focus-visible)]:outline-2 [&:has([data-composer]:focus-visible)]:outline-offset-2 [&:has([data-composer]:focus-visible)]:outline-[color:var(--foreground)] [&:has([data-composer]:focus-visible)]:outline">
         {top && <div className="flex flex-wrap gap-1.5 px-1 pt-1">{top}</div>}
         <label htmlFor={id} className="sr-only">{label}</label>
         <textarea id={id} data-composer rows={1} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={onKey} placeholder={placeholder}
-          className="max-h-40 min-h-10 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none [field-sizing:content] placeholder:text-muted-foreground" />
+          className="max-h-40 min-h-10 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none [field-sizing:content] placeholder:text-muted-foreground focus-visible:!outline-none" />
         <div className="flex items-center gap-1">
           {tools}
           <span className="ml-auto flex items-center gap-1">
