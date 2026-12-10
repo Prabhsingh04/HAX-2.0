@@ -41,6 +41,7 @@ export type World = {
   keep: "conversation" | "project"; // settings
   ocr: boolean; // settings: read scanned pages as images
   shared: "draft" | "warn" | "posted" | "posted-nofile";
+  files: boolean; // the conversation's files flyout is open
 };
 export const START: World = {
   attached: ["old", "new", "price", "scan"],
@@ -51,4 +52,5 @@ export const START: World = {
   keep: "conversation",
   ocr: false,
   shared: "draft",
+  files: false,
 };

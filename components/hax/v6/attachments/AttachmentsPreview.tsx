@@ -5,7 +5,7 @@ import { AttachChat, AttachSettings, AttachShared, type Acts } from "./Attachmen
 import { FILES, POINTS, START, fileOf, type World } from "./model";
 
 // Attachments' live preview on v6 (shadcn/ui). Chat: Maya attaches two contracts, a spreadsheet and a
-// scanned addendum; each shows what was read: all of it, 1 of 3 sheets, or nothing (a scan with no text),
+// scanned addendum, shown as chips in the box; each shows what was read: all of it, 1 of 3 sheets, or nothing (a scan with no text),
 // with a way to read the rest. The answer says which file and page each point came from, and says which
 // files weren't read; a removed file isn't used again. Shared UI: posting a file in #vendors says everyone,
 // including a guest, can open it. Settings panel: how long files are kept, and scanned pages. Simulated.
@@ -29,10 +29,13 @@ export function AttachmentsPreview({ name }: { name: string }) {
 
   // focus moves only after the person's own action, once the change is on screen (never on a state chip)
   const want = useRef<string | null>(null);
+  // (a tick later, so a closing flyout has let go of focus first)
   useEffect(() => {
     if (!want.current) return;
-    (root.current?.querySelector(want.current) as HTMLElement | null)?.focus();
+    const sel = want.current;
     want.current = null;
+    const id = window.setTimeout(() => (root.current?.querySelector(sel) as HTMLElement | null)?.focus(), 0);
+    return () => window.clearTimeout(id);
   }, [w, place]);
 
   const fresh = (ocr: boolean): World => ({ ...START, keep: w.keep, ocr, shared: w.shared, read: { ...START.read, scan: ocr ? "all" : "none" } });
@@ -53,9 +56,17 @@ export function AttachmentsPreview({ name }: { name: string }) {
       timer.current = setTimeout(() => { set((x) => ({ read: { ...x.read, [id]: "all" } })); setAnnounce(`${fileOf(id).all}.`); }, 900);
     },
     onRemove: (id) => {
-      if (w.asked) { want.current = `[data-removed=${id}]`; set({ removed: [...w.removed, id] }); }
-      else { want.current = "[data-action=ask]"; set({ attached: w.attached.filter((x) => x !== id) }); }
+      if (w.asked) { want.current = `[data-removed=${id}]`; set({ removed: [...w.removed, id], files: false }); }
+      else { want.current = "[data-composer]"; set({ attached: w.attached.filter((x) => x !== id) }); }
       setAnnounce(w.asked ? `Removed ${fileOf(id).name}. Later answers won't use it.` : `Removed ${fileOf(id).name}.`);
+    },
+    onFiles: (v) => set({ files: v }),
+    onAdd: (id) => {
+      want.current = `[data-remove=${id}]`;
+      const done: World["read"][typeof id] = id === "scan" ? (w.ocr ? "all" : "none") : START.read[id];
+      set((x) => ({ attached: [...x.attached, id], read: { ...x.read, [id]: "reading" } }));
+      setAnnounce(`Adding ${fileOf(id).name}. Reading it…`);
+      timer.current = setTimeout(() => { set((x) => ({ read: { ...x.read, [id]: done } })); setAnnounce(done === "none" ? `${fileOf(id).name}: ${fileOf(id).none}` : `${fileOf(id).name}: ${done === "all" ? fileOf(id).all : fileOf(id).part}.`); }, 900);
     },
     onAsk: () => { want.current = "[data-answer]"; set({ asked: true, used: readNow(w) }); setAnnounce("Answered. Each point says which file and page it came from."); },
   };
