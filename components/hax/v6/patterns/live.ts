@@ -1,4 +1,9 @@
 import type { Page } from "./data";
+import { LIVE as STREAMING_LIVE } from "../streaming/live";
+import { LIVE as TRANSCRIPT_LIVE } from "../transcript/live";
+import { LIVE as PROCESSINGSTEPS_LIVE } from "../processing-steps/live";
+import { LIVE as FOOTPRINTS_LIVE } from "../footprints/live";
+import { LIVE as CONTROLS_LIVE } from "../controls/live";
 
 // v6 patterns whose preview is a live React component instead of the draft's HTML. One component
 // serves both kits: the kit switch changes only the design system it draws in (shadcn/ui or
@@ -13,6 +18,16 @@ import type { Page } from "./data";
 export type Live = { kit: number; page?: Partial<Page>; places?: string[]; m3?: boolean };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
+  // Streaming (10 Dec), its page text in ../streaming/live.ts
+  "streaming": STREAMING_LIVE,
+  // Transcript (10 Dec), its page text in ../transcript/live.ts
+  "transcript": TRANSCRIPT_LIVE,
+  // ProcessingSteps (10 Dec), its page text in ../processing-steps/live.ts
+  "processing-steps": PROCESSINGSTEPS_LIVE,
+  // Footprints (10 Dec), its page text in ../footprints/live.ts
+  "footprints": FOOTPRINTS_LIVE,
+  // Controls (10 Dec), its page text in ../controls/live.ts
+  "controls": CONTROLS_LIVE,
   // Activity Record rebuilt on 1 Dec from how Claude, Codex and ChatGPT keep the record of an agent's
   // work (research and spec on the HAX Components board): the steps fold under the answer, the
   // answer cites them, the transcript and Rewind sit under the turn, and a session list holds work
