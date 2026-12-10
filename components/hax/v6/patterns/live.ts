@@ -2685,6 +2685,61 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "preset-styles": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Offers reusable visual styles, each shown as a picture before anything is made; a reference image gives its style only, every result says which style made it, and a project can lock a style.",
+      solves: [
+        "A style name like “editorial” or “brand” means little until you see it, and a look that drifts makes a set of images feel unrelated. ChatGPT's Images page opens on Templates, a grid of pictures showing each look; Claude's + menu has Design system, which what it builds then follows. Done badly, styles are words with no picture, a reference image copies its people or logo, a new style overwrites the image you had, or a team's look is broken by whoever made the last image.",
+        "Preset Styles shows each style as a picture, with one line on its look, before anything is made. A reference image gives its style only, and says what it took and what it left out. Every result says which style made it; another style makes a new version and keeps the first. A project can lock a style and say who did; an image in another style gets a version in the locked one rather than breaking the set.",
+      ],
+      steps: [
+        { n: "01", title: "Show the style, not just its name", text: "A picture of each look, with one line on it." },
+        { n: "02", title: "Take only the style from a reference", text: "Say what it took, and leave out people and logos." },
+        { n: "03", title: "Label every result", text: "Which style made it, and where that style came from." },
+        { n: "04", title: "Another style, another version", text: "The first one is kept." },
+        { n: "05", title: "Lock a style for a project", text: "Say who locked it; make a version in it rather than break the set." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person picks a style by its picture, and sees which style made each result." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A shared project can lock a style; everyone sees who locked it, and images added come in that style." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone is about to make an image or other visual", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers styles as pictures, and labels each result with the style that made it", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person making it, and the people sharing the project", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared board and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to pick a style, add a reference, or try another and keep both", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone asks for an image or visual", "Someone adds a reference image", "Someone adds an image to a project with a locked style"]}, {"title": "What the agent does", "text": "It shows each style as a picture, takes only the style from a reference and says what it left out, labels each result with its style, makes a new version for another style and keeps the first, and makes a version in a project's locked style rather than break the set."}, {"title": "What the receiver can do", "text": "Pick a style, add or remove a reference image, try another style and keep both, add to a shared board, set the style new images start in, and choose whether reference styles are saved."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each style is shown before it's used, and each result says which style made it." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Another style never overwrites a result, and a reference gives only its style." },
+      ],
+      related: [
+        { id: "voice-and-tone", name: "Voice & Tone" },
+        { id: "variations", name: "Variations" },
+        { id: "inpainting", name: "Inpainting" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Styles as pictures; a reference gives its style only; each result labelled; another style keeps the first -->
+<div role="radiogroup" aria-label="Style">
+  <button type="button" role="radio" aria-checked="true">
+    <img src="brand.png" alt="Brand: our blue and orange, rounded shapes" /> Brand
+  </button>
+  <button type="button" role="radio" aria-checked="false">
+    <img src="flat.png" alt="Flat illustration: bold shapes, no shading" /> Flat illustration
+  </button>
+</div>
+<p>cafe-poster.jpg · Took its style: muted greens and cream, paper grain, wide margins.
+  Left out: the two people in it and the café's logo.</p>
+
+<article aria-label="Version 2, Hand-drawn">
+  <img src="banner-v2.png" alt="Launch banner, hand-drawn" />
+  <p><span>Hand-drawn</span> Version 2 · The earlier version is kept above.</p>
+</article>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
