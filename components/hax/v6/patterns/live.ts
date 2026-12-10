@@ -3081,6 +3081,64 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "parameters": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Exposes generation settings as plain-language controls for length, detail and creativity; each says what it does, a change says what the rewrite will be before it runs, and each draft is labelled with the settings that made it.",
+      solves: [
+        "People want more say over how an output is written without learning model settings. ChatGPT's personalization pairs a base style with plain characteristics instead of temperature; Claude offers response styles and an Effort menu; Codex shows reasoning effort as Low, Medium and High. Done badly, the controls are sliders named after model internals, nobody can tell what a setting will change until it has, two settings quietly fight each other, a rewrite replaces the draft you liked, and a good result can't be reproduced because nobody knows what made it.",
+        "Parameters offers Length, Detail and Creativity in plain words, and each choice says what it does. When a setting changes, the agent says what the rewrite will be before it runs: about how many words, and what it adds or drops. Settings that pull against each other are named, with what the agent will do about it. Each draft is labelled with its settings and word count, and earlier drafts stay. A shared draft carries its settings, so others can reuse them.",
+      ],
+      steps: [
+        { n: "01", title: "Name settings in plain words", text: "Length, Detail, Creativity, each saying what it does." },
+        { n: "02", title: "Say what a change will do", text: "About how many words, and what it adds or drops, before it runs." },
+        { n: "03", title: "Name settings that conflict", text: "And what the agent will do about it." },
+        { n: "04", title: "Label every draft and keep it", text: "With the settings and word count that made it." },
+        { n: "05", title: "Let others reuse the settings", text: "A shared draft carries what made it." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sets length, detail and creativity, and sees what each change will do before the rewrite." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A shared draft names its settings, and anyone can start their own draft from them." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone asks for writing, or changes how it should be written", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers length, detail and creativity in plain words and says what a change will do before rewriting", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking, and anyone the draft is shared with", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to change a setting, rewrite, go back to an earlier draft, or reuse someone's settings", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone asks for a draft", "A setting changes after a draft exists", "Two settings pull against each other", "A draft is shared with others"]}, {"title": "What the agent does", "text": "It names each setting and what it does, says what a rewrite will change before it runs, names conflicting settings and how it will handle them, labels each draft with its settings and word count, keeps earlier drafts, and carries settings onto shared drafts."}, {"title": "What the receiver can do", "text": "Change length, detail or creativity, rewrite with the new settings, go back to an earlier draft, reuse settings from someone's shared draft, and choose what new drafts start with."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "People shape the output with settings they understand, and keep every draft." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each setting says what it does, and each draft says what made it." },
+      ],
+      related: [
+        { id: "filters", name: "Filters" },
+        { id: "preset-styles", name: "Preset Styles" },
+        { id: "model-selection", name: "Model Selection" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Plain-language settings, each saying what it does; the rewrite described before it runs -->
+<fieldset>
+  <legend>Length</legend>
+  <label><input type="radio" name="length" value="short"> Short <small>One sentence.</small></label>
+  <label><input type="radio" name="length" value="medium" checked> Medium <small>A short paragraph.</small></label>
+  <label><input type="radio" name="length" value="long"> Long <small>A full paragraph, with a closing line.</small></label>
+</fieldset>
+<fieldset>
+  <legend>Detail</legend>
+  <label><input type="radio" name="detail" value="every"> Every spec <small>Adds sizes, limits and warranty.</small></label>
+</fieldset>
+<p>The rewrite: about 58 words (now 25), adds sizes and warranty, adds a closing line.</p>
+<button type="button">Rewrite with these</button>
+
+<!-- Each draft says what made it -->
+<article aria-label="Draft 2">
+  <p><span>Draft 2</span> Long · Every spec · Stick to the facts · 58 words</p>
+  <p>The Aero standing desk moves between sitting and standing height…</p>
+</article>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
