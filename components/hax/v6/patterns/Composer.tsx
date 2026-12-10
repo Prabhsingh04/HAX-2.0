@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject } from "react";
-import { ArrowUp } from "@/components/hax/v6/ds/icons";
+import { ArrowUp, Square } from "@/components/hax/v6/ds/icons";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -24,11 +24,14 @@ export function ChatShell({ children, composer, minHeight = 460 }: { children: R
 }
 
 /** The prompt box: chips above the text (files, sources, filters), the text, then the controls row. When
- *  the text has focus the whole box is outlined, as in a chat app, not the text inside it. */
-export function Composer({ box, value, onChange, onSend, label = "Message Atlas", placeholder = "Message Atlas", sendLabel = "Send", sendAction = "send", canSend, top, tools, end, note }: {
+ *  the text has focus the whole box is outlined, as in a chat app, not the text inside it.
+ *  While the agent works (`busy`), Send becomes Stop, as in Claude, ChatGPT and Codex; text typed
+ *  meanwhile can still be sent (queued or steering, as Codex and Claude Code allow), with its own button. */
+export function Composer({ box, value, onChange, onSend, label = "Message Atlas", placeholder = "Message Atlas", sendLabel = "Send", sendAction = "send", canSend, top, tools, end, note, busy, onStop, stopLabel = "Stop" }: {
   box: RefObject<HTMLDivElement | null>; value: string; onChange: (v: string) => void; onSend: () => void;
   label?: string; placeholder?: string; sendLabel?: string; sendAction?: string; canSend?: boolean;
   top?: ReactNode; tools?: ReactNode; end?: ReactNode; note?: ReactNode;
+  busy?: boolean; onStop?: () => void; stopLabel?: string;
 }) {
   const id = useId();
   const ok = canSend ?? !!value.trim();
@@ -47,7 +50,8 @@ export function Composer({ box, value, onChange, onSend, label = "Message Atlas"
           {tools}
           <span className="ml-auto flex items-center gap-1">
             {end}
-            <Button type="submit" size="icon-sm" className="rounded-full" aria-label={sendLabel} data-action={sendAction} disabled={!ok}><ArrowUp aria-hidden /></Button>
+            {(!busy || ok) && <Button type="submit" size="icon-sm" className="rounded-full" aria-label={sendLabel} data-action={sendAction} disabled={!ok}><ArrowUp aria-hidden /></Button>}
+            {busy && <Button type="button" size="icon-sm" className="rounded-full" aria-label={stopLabel} data-action="stop" onClick={onStop}><Square aria-hidden className="fill-current" /></Button>}
           </span>
         </div>
       </div>
