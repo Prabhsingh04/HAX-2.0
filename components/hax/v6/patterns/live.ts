@@ -2626,6 +2626,65 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "voice-and-tone": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Sets the voice of what the agent writes for you to send, from a team voice with rules to your own; every draft says which voice and rules shaped it, and switching voice changes that draft only.",
+      solves: [
+        "What an agent writes for you goes out under your name or your team's, so it has to sound right every time without restating it. ChatGPT has a Base style and tone menu and a switch to reference your writing style from your chats, files and apps; Claude has styles, including custom ones made from writing samples; Codex follows the writing rules in a repository's AGENTS.md. Done badly, the voice is invisible: nobody can tell which rules shaped a draft, who set them, or what was read to learn “your” voice.",
+        "Voice & Tone offers a few named voices, each with a sample sentence. A team voice comes with its rules and says who set them; your own voice learns only from emails you pick, and nothing else. Every draft says which voice wrote it and can show what each rule changed. Another voice rewrites that draft only, and your default stays. In a team channel the team voice applies, and the post says who set it.",
+      ],
+      steps: [
+        { n: "01", title: "Name voices, with a sample", text: "Team voice, My voice, Formal, Plain and short." },
+        { n: "02", title: "Say who set the rules", text: "A team voice lists its rules and who can change them." },
+        { n: "03", title: "Label every draft", text: "Which voice wrote it, and what each rule changed." },
+        { n: "04", title: "Switch for this draft only", text: "Another voice rewrites the draft; the default stays." },
+        { n: "05", title: "Learn only from what's picked", text: "My voice reads the emails chosen, and nothing else." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person picks the voice of what the agent writes for them, and sees which voice shaped each draft." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a team channel the team voice applies, and each post says who set it." },
+      ],
+      spec: [{"t": "When "}, {"t": "the agent writes something for a person to send or post", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "writes it in a named voice and says which voice and rules shaped it", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person sending it, and the people who'll read it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to send it, try another voice, or change their default", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent drafts an email, post or note for someone to send", "Someone posts a draft in a team channel", "Someone sets the voice things they send start in"]}, {"title": "What the agent does", "text": "It writes in the default voice, labels the draft with that voice and who set it, shows what each team rule changed, rewrites only that draft when another voice is picked, uses the team voice in team channels, and learns My voice only from the emails picked."}, {"title": "What the receiver can do", "text": "Send the draft, see what the rules changed, try another voice for this draft, pick the voice for a post, set their default voice, and choose which emails My voice learns from, or turn it off."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each draft says which voice wrote it, who set it, and what its rules changed." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Switching voice changes one draft, and My voice learns only from what the person picks." },
+      ],
+      related: [
+        { id: "personality", name: "Personality" },
+        { id: "preset-styles", name: "Preset Styles" },
+        { id: "modes", name: "Modes" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- A draft labelled with its voice and who set it; what each rule changed; another voice for this draft only -->
+<section aria-labelledby="vt-h" tabindex="-1">
+  <h4 id="vt-h">Email to 6 customers</h4>
+  <p><span>Team voice</span> Set for the workspace by Priya Shah, Marketing</p>
+  <p>Your files are safe. We fixed the bug that cut CSV exports short…</p>
+  <details>
+    <summary>What Team voice changed (4)</summary>
+    <ul>
+      <li>Changed “users” to “customers” twice <small>Rule: Say “customers”, not “users”</small></li>
+      <li>Removed 2 exclamation marks <small>Rule: No exclamation marks</small></li>
+    </ul>
+  </details>
+  <div role="group" aria-label="Voice for this draft">
+    <button type="button" aria-pressed="true">Team voice</button>
+    <button type="button" aria-pressed="false">My voice</button>
+    <button type="button" aria-pressed="false">Formal</button>
+  </div>
+  <p>Changes this draft only. Things you send still start in Team voice.</p>
+  <button type="button">Send to 6 customers</button>
+</section>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
