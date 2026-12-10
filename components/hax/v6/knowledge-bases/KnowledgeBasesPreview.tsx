@@ -4,7 +4,8 @@ import { LiveStage } from "../patterns/LiveStage";
 import { KbChat, KbSettings, KbShared, type Acts } from "./KnowledgeBases";
 import { CLAIMS, GAP, KBS, START, kbOf, type World } from "./model";
 
-// Knowledge Bases' live preview on v6 (shadcn/ui). Chat: Maya asks whether a Starter customer can be
+// Knowledge Bases' live preview on v6 (shadcn/ui). Chat: the collections are a flyout from the prompt box;
+// Maya asks whether a Starter customer can be
 // refunded after 45 days; the answer says which collections it drew on, cites each document, section and
 // last update (marking Legal templates as possibly out of date), and says what none of them cover rather
 // than filling it in. Shared UI: in #support, only collections everyone can open are used, and Maya flags a
@@ -13,10 +14,10 @@ import { CLAIMS, GAP, KBS, START, kbOf, type World } from "./model";
 
 const PLACES = ["Chat", "Shared UI", "Settings panel", "State signal"] as const;
 type Place = (typeof PLACES)[number];
-const STATES = ["Choosing collections", "Answered with sources", "Older source used", "Gap reported"] as const;
+const STATES = ["Choosing collections", "Ready to ask", "Answered with sources", "Older source used", "Gap reported"] as const;
 type State = (typeof STATES)[number];
 const stateOf = (w: World): State =>
-  !w.asked ? "Choosing collections" : w.gapSent ? "Gap reported" : w.used.includes("legal") ? "Older source used" : "Answered with sources";
+  !w.asked ? (w.menu ? "Choosing collections" : "Ready to ask") : w.gapSent ? "Gap reported" : w.used.includes("legal") ? "Older source used" : "Answered with sources";
 
 export function KnowledgeBasesPreview({ name }: { name: string }) {
   const [place, setPlace] = useState<Place>("Chat");
@@ -27,15 +28,19 @@ export function KnowledgeBasesPreview({ name }: { name: string }) {
 
   // focus moves only after the person's own action, once the change is on screen (never on a state chip)
   const want = useRef<string | null>(null);
+  // (a tick later, so a closing flyout has let go of focus first)
   useEffect(() => {
     if (!want.current) return;
-    (root.current?.querySelector(want.current) as HTMLElement | null)?.focus();
+    const sel = want.current;
     want.current = null;
+    const id = window.setTimeout(() => (root.current?.querySelector(sel) as HTMLElement | null)?.focus(), 0);
+    return () => window.clearTimeout(id);
   }, [w, place]);
 
   const chip = (s: State) => {
     const base: World = { ...START, general: w.general, flagged: w.flagged };
-    if (s === "Choosing collections") setW(base);
+    if (s === "Choosing collections") setW({ ...base, menu: true });
+    else if (s === "Ready to ask") setW(base);
     else if (s === "Answered with sources") setW({ ...base, asked: true, used: base.on });
     else if (s === "Older source used") setW({ ...base, on: [...base.on, "legal"], asked: true, used: [...base.on, "legal"] });
     else setW({ ...base, asked: true, used: base.on, gapSent: true });
@@ -43,7 +48,8 @@ export function KnowledgeBasesPreview({ name }: { name: string }) {
 
   const a: Acts = {
     onToggle: (id, on) => { set({ on: on ? KBS.map((k) => k.id).filter((x) => x === id || w.on.includes(x)) : w.on.filter((x) => x !== id) }); setAnnounce(`${kbOf(id).name} ${on ? "on" : "off"} for your next question.`); },
-    onAsk: () => { want.current = "[data-answer]"; set({ asked: true, used: w.on }); setAnnounce(`Answered from ${w.on.map((x) => kbOf(x).name).join(", ")}. One thing isn't covered.`); },
+    onAsk: () => { want.current = "[data-answer]"; set({ menu: false, asked: true, used: w.on }); setAnnounce(`Answered from ${w.on.map((x) => kbOf(x).name).join(", ")}. One thing isn't covered.`); },
+    onMenu: (v) => set({ menu: v }),
     onGap: () => { want.current = "[data-gap-sent]"; set({ gapSent: true }); setAnnounce("Support Ops will see that Starter refunds aren't covered."); },
   };
 

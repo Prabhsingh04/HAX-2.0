@@ -40,5 +40,6 @@ export type World = {
   general: "stop" | "label"; // settings: when collections don't cover it
   flagged: boolean; // the shared answer's source flagged as out of date
   gapSent: boolean;
+  menu: boolean; // the collections flyout is open
 };
-export const START: World = { on: ["policies", "product"], asked: false, used: [], general: "stop", flagged: false, gapSent: false };
+export const START: World = { on: ["policies", "product"], asked: false, used: [], general: "stop", flagged: false, gapSent: false, menu: false };
