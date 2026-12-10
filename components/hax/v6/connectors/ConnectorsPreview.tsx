@@ -4,7 +4,8 @@ import { LiveStage } from "../patterns/LiveStage";
 import { ConnChat, ConnSettings, ConnShared, findingsFor, type Acts } from "./Connectors";
 import { FOLDERS, SOURCES, START, sourceOf, type SourceId, type World } from "./model";
 
-// Connectors' live preview on v6 (shadcn/ui). Chat: Maya asks about the Northwind renewal; Atlas searches
+// Connectors' live preview on v6 (shadcn/ui). Chat: + opens the connectors with a switch for each, as in
+// ChatGPT; Maya asks about the Northwind renewal; Atlas searches
 // Gmail and Slack, and says Google Drive wasn't searched because its sign-in expired, with Reconnect and
 // search. Each point says which service it came from. Shared UI: in #vendors, Jordan's answer sits in
 // Maya's Gmail, so Atlas asks Maya, privately, before sharing one line. Settings panel: each connection's
@@ -12,11 +13,11 @@ import { FOLDERS, SOURCES, START, sourceOf, type SourceId, type World } from "./
 
 const PLACES = ["Chat", "Shared UI", "Settings panel", "State signal"] as const;
 type Place = (typeof PLACES)[number];
-const STATES = ["Ready to look", "One source missing", "All searched", "Folder left out"] as const;
+const STATES = ["Choosing sources", "Ready to look", "One source missing", "All searched", "Folder left out"] as const;
 type State = (typeof STATES)[number];
 const live = (w: World) => SOURCES.filter((s) => w.status[s.id] === "connected").map((s) => s.id);
 const stateOf = (w: World): State =>
-  !w.asked ? "Ready to look" : !w.reached.includes("Contracts") ? "Folder left out" : w.searched.length < SOURCES.length ? "One source missing" : "All searched";
+  !w.asked ? (w.menu ? "Choosing sources" : "Ready to look") : !w.reached.includes("Contracts") ? "Folder left out" : w.searched.length < SOURCES.length ? "One source missing" : "All searched";
 
 export function ConnectorsPreview({ name }: { name: string }) {
   const [place, setPlace] = useState<Place>("Chat");
@@ -27,16 +28,20 @@ export function ConnectorsPreview({ name }: { name: string }) {
 
   // focus moves only after the person's own action, once the change is on screen (never on a state chip)
   const want = useRef<string | null>(null);
+  // (a tick later, so a closing flyout has let go of focus first)
   useEffect(() => {
     if (!want.current) return;
-    (root.current?.querySelector(want.current) as HTMLElement | null)?.focus();
+    const sel = want.current;
     want.current = null;
+    const id = window.setTimeout(() => (root.current?.querySelector(sel) as HTMLElement | null)?.focus(), 0);
+    return () => window.clearTimeout(id);
   }, [w, place]);
 
   const chip = (s: State) => {
     const base: World = { ...START, shared: w.shared };
     const all: World["status"] = { gmail: "connected", slack: "connected", drive: "connected" };
-    if (s === "Ready to look") setW(base);
+    if (s === "Choosing sources") setW({ ...base, menu: true });
+    else if (s === "Ready to look") setW(base);
     else if (s === "One source missing") setW({ ...base, asked: true, searched: live(base), reached: base.folders });
     else if (s === "All searched") setW({ ...base, status: all, asked: true, searched: ["gmail", "slack", "drive"], reached: base.folders });
     else setW({ ...base, status: all, folders: ["Vendors"], reached: ["Vendors"], asked: true, searched: ["gmail", "slack", "drive"] });
@@ -46,14 +51,17 @@ export function ConnectorsPreview({ name }: { name: string }) {
     const status = { ...w.status, [id]: "connected" as const };
     if (w.asked && place === "Chat") {
       want.current = "[data-answer]";
+      set({ menu: false });
       set({ status, searched: [...w.searched, id], reached: w.folders });
       setAnnounce(`Reconnected ${sourceOf(id).name} and searched it.`);
     } else { set({ status }); setAnnounce(`${sourceOf(id).name} reconnected.`); }
   };
 
   const a: Acts = {
-    onAsk: () => { want.current = "[data-answer]"; const s = live(w); set({ asked: true, searched: s, reached: w.folders }); setAnnounce(`Looked in ${s.map((x) => sourceOf(x).name).join(" and ")}.${s.includes("drive") ? "" : " Google Drive wasn't searched."}`); },
+    onAsk: () => { want.current = "[data-answer]"; const s = live(w); set({ menu: false, asked: true, searched: s, reached: w.folders }); setAnnounce(`Looked in ${s.map((x) => sourceOf(x).name).join(" and ")}.${s.includes("drive") ? "" : " Google Drive wasn't searched."}`); },
     onReconnect: reconnect,
+    onToggle: (id, on) => { set({ status: { ...w.status, [id]: on ? "connected" : "off" } }); setAnnounce(`${sourceOf(id).name} ${on ? "on" : "off"}.`); },
+    onMenu: (v) => set({ menu: v }),
   };
 
   const signal = {

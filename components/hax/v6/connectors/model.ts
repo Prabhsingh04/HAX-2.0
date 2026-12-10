@@ -39,6 +39,7 @@ export type World = {
   searched: SourceId[]; // sources actually searched for the answer
   reached: Folder[]; // Drive folders searched then: changing them later doesn't rewrite the answer
   shared: "asked" | "shared" | "kept";
+  menu: boolean; // the + menu, with the connectors, is open
 };
 export const START: World = {
   status: { gmail: "connected", slack: "connected", drive: "expired" },
@@ -47,4 +48,5 @@ export const START: World = {
   searched: [],
   reached: [],
   shared: "asked",
+  menu: false,
 };

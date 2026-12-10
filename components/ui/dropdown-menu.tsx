@@ -104,6 +104,9 @@ function DropdownMenuSubContent({ className, ...props }: React.ComponentProps<ty
   return (
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
+      // like the flyout it opens from: stays open while focus is elsewhere (opened by the page); a click
+      // outside or Escape still closes it
+      onFocusOutside={(e) => e.preventDefault()}
       className={cn("z-30 min-w-[8rem] overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg", className)}
       {...props}
     />
