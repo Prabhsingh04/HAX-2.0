@@ -3024,6 +3024,63 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "filters": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people limit what the assistant searches, reads or returns: common filters sit as chips, the rest are grouped, each change says how the results moved, and what was left out is listed with the reason.",
+      solves: [
+        "Search, research and retrieval answers depend on what the assistant was allowed to look at. ChatGPT's search and deep research, Claude's research, and Codex's file and folder scope all narrow the sources before an answer is written. Done badly, filters are hidden in a settings page, nobody can tell which ones are on, a change silently reshuffles the results, a filter quietly removes the one source that mattered, an empty result just says “no results”, and a shared list looks complete when it was filtered.",
+        "Filters keeps the common ones as chips above the results and groups the rest under More filters, with a count of how many are on. Each change says how the results moved. What the filters left out is one tap away, each with its reason. When nothing matches, it names the filter that removed the most and offers to remove just that one. A shared post carries the filters it used, so others can see what was left out and look without them.",
+      ],
+      steps: [
+        { n: "01", title: "Keep common filters as chips", text: "Group the rest under More filters, with a count of those on." },
+        { n: "02", title: "Say how the results moved", text: "Each change shows the count before and after." },
+        { n: "03", title: "List what was left out", text: "Each source with the filter that removed it." },
+        { n: "04", title: "Loosen one filter, not all", text: "When nothing matches, name the one that removed the most." },
+        { n: "05", title: "Carry filters into shared posts", text: "Others see what was left out and can look without them." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sets the filters and sees what each change left in and out." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A shared post names its filters, and anyone can see what was left out without changing the post." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone searches, or changes a filter", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "shows the filters in use, how the results moved, and what was left out and why", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person searching, and anyone a result is shared with", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to change a filter, remove one, see what was left out, or choose which filters show", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone searches with filters on", "A filter changes after results are shown", "Nothing matches the filters", "Filtered results are shared with others"]}, {"title": "What the agent does", "text": "It shows the filters in use in plain words, the count before and after each change, and each left-out source with its reason; when nothing matches it names the filter that removed the most; and it keeps the filters on any shared post."}, {"title": "What the receiver can do", "text": "Change or clear filters, open More filters, see what was left out, remove the one filter that emptied the results, look at a shared list without its filters, and choose which filters show as chips."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "People set each filter and can loosen one at a time." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Every change shows how the results moved and what was left out." },
+      ],
+      related: [
+        { id: "parameters", name: "Parameters" },
+        { id: "searching-filtering", name: "Searching & Filtering" },
+        { id: "knowledge-bases", name: "Knowledge Bases" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Common filters as chips; the count before and after; what was left out, with reasons -->
+<section aria-label="Filters">
+  <div role="group" aria-label="Type">
+    <button type="button" aria-pressed="true">Studies</button>
+    <button type="button" aria-pressed="false">Reports</button>
+    <button type="button" aria-pressed="false">News</button>
+  </div>
+  <button type="button" aria-expanded="false">More filters (1 on)</button>
+</section>
+<section aria-label="Results">
+  <p><strong>3 of 8 sources</strong> · Filters: Studies · Since 2020 · With studies only: 6 → 3</p>
+  <ul>…</ul>
+  <button type="button" aria-expanded="true">Left out by your filters (5)</button>
+  <ul>
+    <li>Why some firms dropped the four-day week · Left out: news, not studies</li>
+    <li>Shorter hours and burnout in nursing · Left out: from 2019, before 2020</li>
+  </ul>
+</section>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
