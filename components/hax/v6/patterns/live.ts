@@ -2968,6 +2968,62 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "model-selection": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people choose which model answers, with Auto as the default; each model says what it's for and its speed, quality and cost in words, extra cost is asked first, and two answers can be compared side by side.",
+      solves: [
+        "Products now offer several models at once. Claude's model menu gives each one a line on what it's for and marks one as needing usage credits; ChatGPT's starts on Latest and marks an older model as leaving on a date; Codex shares one model picker across its app, CLI and IDE. Done badly, the picker lists version numbers nobody can compare, a costly model runs without warning, nobody can tell which model wrote an answer, a model disappears without notice, and in a shared space people ask for models the workspace doesn't allow and get a silent swap.",
+        "Model Selection defaults to Auto, which says which model it picked and why. Each model says what it's for and gives its speed, quality and cost in words. A model that costs extra asks first, with an estimate and a cheaper choice. Every answer names the model that wrote it, and can be compared side by side with another model's, keeping the one you want. A leaving model says when and what replaces it. In a shared space the workspace's allowed models apply, and a request for another one goes to whoever decides.",
+      ],
+      steps: [
+        { n: "01", title: "Default to Auto, and say why", text: "Name the model Auto picked, and the reason." },
+        { n: "02", title: "Describe each model in words", text: "What it's for; its speed, quality and cost." },
+        { n: "03", title: "Ask before extra cost", text: "With an estimate, and a cheaper choice beside it." },
+        { n: "04", title: "Compare side by side", text: "Two answers to the same question; keep one." },
+        { n: "05", title: "Say when a model is leaving", text: "The date, and what the conversation moves to." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person picks a model or leaves it on Auto, and sees which model wrote each answer." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel the workspace's allowed models apply, and the agent says when it used a different one." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone sends a message, or opens the model menu", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "names the model it used and why, describes each choice in words, and asks before extra cost", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to keep Auto, pick a model, compare two answers, or change the default", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone sends a message on Auto or a chosen model", "A chosen model costs extra", "A model the conversation uses is leaving", "Someone in a channel asks for a model the workspace doesn't allow"]}, {"title": "What the agent does", "text": "It names the model on every answer and, on Auto, why it picked it; describes each model's purpose, speed, quality and cost in words; asks before extra cost with an estimate; shows two answers side by side on request; says when a model leaves and what replaces it; and keeps to the workspace's allowed models in channels."}, {"title": "What the receiver can do", "text": "Keep Auto or pick a model, confirm or decline extra cost, compare and keep one of two answers, move off a leaving model, ask whoever decides to allow another model, and set the default for new conversations."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "People choose the model or leave it to Auto, and extra cost waits for a yes." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each answer names its model, and each model is described in plain words." },
+      ],
+      related: [
+        { id: "modes", name: "Modes" },
+        { id: "parameters", name: "Parameters" },
+        { id: "cost-estimates", name: "Cost Estimates" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- The model menu: Auto first, each model in plain words -->
+<fieldset>
+  <legend>Which model answers</legend>
+  <label><input type="radio" name="model" value="auto" checked> Auto
+    <small>Picks a model for each message, and says which and why.</small></label>
+  <label><input type="radio" name="model" value="orion"> Orion <span>Extra credits</span>
+    <small>For long, hard work · Speed: Slowest · Quality: Most thorough · Cost: Uses extra credits</small></label>
+  <label><input type="radio" name="model" value="vega1"> Vega 1 <span>Leaving 23 Dec</span>
+    <small>The older Vega. Vega replaces it.</small></label>
+</fieldset>
+
+<!-- Every answer names its model -->
+<article aria-label="Vega's answer">
+  <p><span>Vega</span> Picked by Auto: a long document, but a summary · 18 s</p>
+  <p>Three findings need action before launch…</p>
+  <button type="button">Compare with Orion</button>
+</article>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
