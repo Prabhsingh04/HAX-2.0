@@ -2796,6 +2796,65 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "connectors": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Connects approved services so the agent can read current information; each answer says where it looked and what it couldn't search, each connection reaches only what's picked, and a private source asks its owner before sharing.",
+      solves: [
+        "Connected services let an assistant answer from today's email, chat and files instead of guessing. Claude's connector pages say what each can do, which host it can send data to and whether sign-in is required, and split read-only tools from write and delete ones; ChatGPT's + menu offers connected apps such as Gmail. Done badly, an expired sign-in is skipped silently and the answer sounds complete, a connection reaches a whole Drive when one folder was meant, and in a shared channel the agent quotes one person's private email to everyone.",
+        "Connectors makes each answer say where it looked, and names any service it couldn't search and why, with Reconnect and search. Each point says which service it came from. Each connection reaches only the folders, labels and channels picked, and says what it can't see; connections are read only. In a shared channel, when the answer sits in one person's private source, the agent asks that person first and shares only the line they approve.",
+      ],
+      steps: [
+        { n: "01", title: "Say where it looked", text: "Each service searched, with the scope it reached." },
+        { n: "02", title: "Name what it couldn't search", text: "An expired sign-in or a service turned off, with Reconnect." },
+        { n: "03", title: "Point to the source", text: "Each point says which service and item it came from." },
+        { n: "04", title: "Reach only what's picked", text: "Folders, labels and channels, and say what's out of reach." },
+        { n: "05", title: "Ask the owner before sharing", text: "A private source stays private until its owner says otherwise." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees where the agent looked, what it couldn't search, and what each connection can reach." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel, an answer from one person's private source waits for that person to share it." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone asks about information held in a connected service", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "searches only the connected scope, and says where it looked and what it couldn't search", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking, and the owner of any private source", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to reconnect, change the scope, or share or keep a private line", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone asks about something held in a connected service", "A connection's sign-in has expired or it's turned off", "Someone in a channel asks about something in another person's private source"]}, {"title": "What the agent does", "text": "It says which services it will search, searches only the picked folders, labels and channels, cites the service and item for each point, names any service it couldn't search with a way to reconnect, stays read only, and asks a private source's owner before sharing anything from it."}, {"title": "What the receiver can do", "text": "Reconnect and search, turn a connection on or off, pick which folders it reaches, follow each point to its source, and, as the owner, share one line or keep it private."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Each connection reaches only what's picked, and a private source is shared only by its owner." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each answer says where it looked, and what it couldn't search." },
+      ],
+      related: [
+        { id: "attachments", name: "Attachments" },
+        { id: "mcp-connectors", name: "MCP Connectors" },
+        { id: "knowledge-bases", name: "Knowledge Bases" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Each point with its source; where it looked, and what it couldn't search, with Reconnect -->
+<section aria-label="Atlas's answer">
+  <p>Dana at Northwind offered 5% off for a two-year term.
+    <span>Gmail · Email from Dana Ito, 3 Dec</span></p>
+  <p>This may be missing what's in Google Drive.</p>
+  <ul aria-label="Looked in">
+    <li>✓ Gmail · Vendors label</li>
+    <li>✓ Slack · #vendors and #legal</li>
+    <li>! Google Drive · Not searched: the sign-in expired
+      <button type="button">Reconnect and search</button></li>
+  </ul>
+</section>
+
+<fieldset>
+  <legend>Drive folders Atlas can read</legend>
+  <label><input type="checkbox" checked /> Vendors</label>
+  <label><input type="checkbox" checked /> Contracts</label>
+  <label><input type="checkbox" /> HR</label>
+  <p>Atlas can't see HR, Finance, or anything else in your Drive.</p>
+</fieldset>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
