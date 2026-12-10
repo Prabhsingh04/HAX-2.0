@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
-import { Check } from "@/components/hax/v6/ds/icons";
+import { Check, ChevronRight } from "@/components/hax/v6/ds/icons";
 import { cn } from "@/lib/utils";
 
 // shadcn/ui DropdownMenu (Radix) in the Nova style, drawn to "Dropdown Menu - Nova" and its items in the
@@ -79,4 +79,56 @@ function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<"spa
   return <span data-slot="dropdown-menu-shortcut" className={cn("ml-auto text-xs tracking-widest text-muted-foreground", className)} {...props} />;
 }
 
-export { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuShortcut };
+// submenus (Claude's + menu opens Plugins ▸ Connectors this way), rendered in place like the menu itself
+function DropdownMenuSub(props: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
+  return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />;
+}
+
+function DropdownMenuSubTrigger({ className, children, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger>) {
+  return (
+    <DropdownMenuPrimitive.SubTrigger
+      data-slot="dropdown-menu-sub-trigger"
+      className={cn(
+        "flex min-h-7 cursor-default select-none items-center gap-2 rounded-md px-2 py-1 text-sm leading-5 outline-none focus:bg-accent data-[state=open]:bg-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <ChevronRight aria-hidden className="ml-auto size-4 text-muted-foreground" />
+    </DropdownMenuPrimitive.SubTrigger>
+  );
+}
+
+function DropdownMenuSubContent({ className, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
+  return (
+    <DropdownMenuPrimitive.SubContent
+      data-slot="dropdown-menu-sub-content"
+      className={cn("z-30 min-w-[8rem] overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg", className)}
+      {...props}
+    />
+  );
+}
+
+// an item that turns something on or off and stays open, drawn with a switch on the right (Claude's
+// connector list); role menuitemcheckbox, so the state is read out
+function DropdownMenuSwitchItem({ className, children, checked, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem>) {
+  return (
+    <DropdownMenuPrimitive.CheckboxItem
+      data-slot="dropdown-menu-switch-item"
+      checked={checked}
+      className={cn(
+        "relative flex min-h-7 cursor-default select-none items-center gap-2 rounded-md px-2 py-1 text-sm leading-5 outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <span aria-hidden data-state={checked ? "checked" : "unchecked"} className="ml-auto inline-flex h-4 w-7 shrink-0 items-center rounded-full bg-input p-0.5 data-[state=checked]:bg-primary">
+        <span data-state={checked ? "checked" : "unchecked"} className="size-3 rounded-full bg-background shadow-xs data-[state=checked]:translate-x-3" />
+      </span>
+    </DropdownMenuPrimitive.CheckboxItem>
+  );
+}
+
+export { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuSwitchItem };

@@ -4,7 +4,7 @@ import { LiveStage } from "../patterns/LiveStage";
 import { ModesChat, ModesSettings, ModesShared, type Acts } from "./Modes";
 import { ANSWERS, AUTO_PICK, AUTO_WHY, MODES, START, modeOf, type World } from "./model";
 
-// Modes' live preview on v6 (shadcn/ui). Chat: the box shows Balanced; the menu offers Quick, Balanced and
+// Modes' live preview on v6 (shadcn/ui). Chat: the box shows Balanced next to Send; its flyout offers Quick, Balanced and
 // Thorough with what each costs in time and usage, and Auto, which says what it picked and why. Each answer
 // carries its mode, time and sources, and can be asked again in a deeper mode, keeping the first. Shared UI:
 // in #vendors, Jordan's answer was Quick and Maya's is Thorough; her mode is only hers. Settings panel: the
@@ -26,10 +26,13 @@ export function ModesPreview({ name }: { name: string }) {
 
   // focus moves only after the person's own action, once the change is on screen (never on a state chip)
   const want = useRef<string | null>(null);
+  // (a tick later, so a closing flyout has let go of focus first)
   useEffect(() => {
     if (!want.current) return;
-    (root.current?.querySelector(want.current) as HTMLElement | null)?.focus();
+    const sel = want.current;
     want.current = null;
+    const id = window.setTimeout(() => (root.current?.querySelector(sel) as HTMLElement | null)?.focus(), 0);
+    return () => window.clearTimeout(id);
   }, [w, place]);
 
   const chip = (s: State) => {
@@ -41,7 +44,7 @@ export function ModesPreview({ name }: { name: string }) {
   };
 
   const a: Acts = {
-    onOpen: (v) => { want.current = v ? "[data-mode-menu]" : "[data-action=mode]"; set({ open: v }); },
+    onOpen: (v) => set({ open: v }),
     onPick: (m) => {
       if (m === "auto") { set({ auto: true }); setAnnounce("Auto: Atlas picks a mode for each message, and says which."); }
       else { set({ auto: false, mode: m }); setAnnounce(`${modeOf(m).name} for your next message.`); }

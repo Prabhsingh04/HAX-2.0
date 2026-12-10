@@ -1,14 +1,15 @@
 "use client";
-import { useId, type FormEvent } from "react";
-import { Check, ChevronDown, Clock, FileSearch, Lock, RotateCcw, SendHorizontal, Sparkle, Users } from "@/components/hax/v6/ds/icons";
+import { useId, useRef, useState, type RefObject } from "react";
+import { Check, ChevronDown, Clock, FileSearch, Lock, RotateCcw, Sparkle, Users } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { AgentMark } from "../avatar/Avatar";
 import { AGENTS } from "../avatar/model";
+import { ChatShell, Composer, FlyoutMenu, toolClass } from "../patterns/Composer";
 import { ANSWERS, AUTO_WHY, CHANNEL_A_JORDAN, CHANNEL_A_MAYA, CHANNEL_Q_JORDAN, CHANNEL_Q_MAYA, MODES, modeOf, type Answer, type ModeId, type World } from "./model";
 
 // Modes (shadcn/ui): choosing how the assistant responds. Claude puts Effort (Low to Max) under the model
@@ -17,52 +18,50 @@ import { ANSWERS, AUTO_WHY, CHANNEL_A_JORDAN, CHANNEL_A_MAYA, CHANNEL_Q_JORDAN, 
 // you get, each with its time and usage; the current mode on the box; a change applies to the next message
 // only; every answer says which mode gave it; Auto says what it picked and why; any answer can be asked
 // again in another mode, keeping the first; and in a channel each person's mode is their own.
+// As in Claude and ChatGPT, the mode sits in the prompt box next to Send and its menu is a flyout over
+// the conversation; Ask again is a menu on the answer, like Claude's Retry.
 
 export type Acts = {
   onOpen: (v: boolean) => void; onPick: (m: ModeId | "auto") => void; onText: (t: string) => void;
   onSend: () => void; onAgain: (m: ModeId) => void;
 };
 
-/** The modes, each with what it does, how long it takes and what it uses. */
-function ModeMenu({ w, a }: { w: World; a: Acts }) {
-  const uid = useId();
+/** The mode button in the box, and its flyout: each mode with what it does, its time and usage. */
+function ModeMenu({ w, a, box }: { w: World; a: Acts; box: RefObject<HTMLDivElement | null> }) {
+  const current = w.auto ? "Auto" : modeOf(w.mode).name;
   return (
-    <section data-mode-menu tabIndex={-1} aria-labelledby={`${uid}-h`} className="flex flex-col gap-3 rounded-xl border p-3 outline-offset-2">
-      <div className="flex flex-col gap-0.5">
-        <h4 id={`${uid}-h`} className="text-sm font-medium leading-5">How should Atlas answer?</h4>
-        <p className="text-xs leading-4 text-muted-foreground">Applies to your next message. Answers already given keep their mode.</p>
-      </div>
-      <RadioGroup value={w.auto ? "auto" : w.mode} onValueChange={(v) => a.onPick(v as ModeId | "auto")} aria-labelledby={`${uid}-h`} className="gap-1">
+    <FlyoutMenu open={w.open} onOpenChange={a.onOpen} box={box} width={320} label="How Atlas answers"
+      trigger={<Button type="button" size="sm" variant="ghost" data-action="mode" aria-label={`Mode: ${current}. Change`} className={toolClass}>{w.auto && <Sparkle aria-hidden />}{current}<ChevronDown aria-hidden /></Button>}>
+      <DropdownMenuLabel className="flex flex-col gap-0.5 font-normal">
+        <span className="text-xs font-medium leading-4 text-muted-foreground">How Atlas answers</span>
+        <span className="text-xs leading-4 text-muted-foreground">Applies to your next message. Answers already given keep theirs.</span>
+      </DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={w.auto ? "auto" : w.mode} onValueChange={(v) => a.onPick(v as ModeId | "auto")}>
         {MODES.map((m) => (
-          <label key={m.id} htmlFor={`${uid}-${m.id}`} className="flex cursor-pointer items-start gap-2.5 rounded-lg p-2 hover:bg-muted/60">
-            <RadioGroupItem id={`${uid}-${m.id}`} value={m.id} data-mode={m.id} className="mt-0.5" />
-            <span className="flex flex-col gap-0.5">
+          <DropdownMenuRadioItem key={m.id} value={m.id} data-mode={m.id} className="items-start py-1.5">
+            <span className="flex min-w-0 flex-col gap-0.5">
               <span className="flex flex-wrap items-center gap-1.5 text-sm leading-5">{m.name}{m.recommended && <Badge variant="secondary">Recommended</Badge>}</span>
               <span className="text-xs leading-4 text-muted-foreground">{m.what}</span>
               <span className="text-xs leading-4 text-muted-foreground">{m.time} · {m.usage}</span>
             </span>
-          </label>
+          </DropdownMenuRadioItem>
         ))}
-        <label htmlFor={`${uid}-auto`} className="flex cursor-pointer items-start gap-2.5 rounded-lg border-t p-2 pt-3 hover:bg-muted/60">
-          <RadioGroupItem id={`${uid}-auto`} value="auto" data-mode="auto" className="mt-0.5" />
-          <span className="flex flex-col gap-0.5">
-            <span className="text-sm leading-5">Auto</span>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioItem value="auto" data-mode="auto" className="items-start py-1.5">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-1.5 text-sm leading-5"><Sparkle aria-hidden className="size-3.5" />Auto</span>
             <span className="text-xs leading-4 text-muted-foreground">Atlas picks a mode for each message, and says which and why.</span>
           </span>
-        </label>
-      </RadioGroup>
-      <div className="flex justify-end">
-        <Button type="button" size="sm" data-action="done" onClick={() => a.onOpen(false)}>Done</Button>
-      </div>
-    </section>
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+    </FlyoutMenu>
   );
 }
 
-/** One answer, labelled with the mode that gave it, and a way to ask again in another. */
-function Reply({ ans, i, last, a }: { ans: Answer; i: number; last: boolean; a: Acts }) {
+/** One answer, labelled with the mode that gave it, and a Retry menu to ask again in another. */
+function Reply({ ans, last, a, again, setAgain }: { ans: Answer; last: boolean; a: Acts; again: boolean; setAgain: (v: boolean) => void }) {
   const m = modeOf(ans.mode);
   const r = ANSWERS[ans.mode];
-  const deeper = MODES.find((x) => MODES.indexOf(x) > MODES.indexOf(m));
   return (
     <article data-answer={ans.mode} tabIndex={-1} aria-label={`${m.name} answer`} className="flex flex-col gap-2 outline-offset-2">
       {ans.again && <p className="text-xs leading-4 text-muted-foreground">Asked again in {m.name}. The first answer is kept above.</p>}
@@ -73,41 +72,42 @@ function Reply({ ans, i, last, a }: { ans: Answer; i: number; last: boolean; a: 
         <span className="flex items-center gap-1"><FileSearch aria-hidden className="size-3.5" />{r.sources ? `${r.sources} sources read` : "No sources read"}</span>
       </div>
       {last && (
-        <div className="flex flex-wrap gap-1.5">
-          {deeper && <Button type="button" size="sm" variant="outline" data-action="again" data-again={deeper.id} onClick={() => a.onAgain(deeper.id)}><RotateCcw aria-hidden />Ask again in {deeper.name}</Button>}
-          {ans.auto && i === 0 && <Button type="button" size="sm" variant="ghost" data-action="again" data-again="balanced" onClick={() => a.onAgain("balanced")}>Use Balanced instead</Button>}
+        <div className="flex">
+          <FlyoutMenu open={again} onOpenChange={setAgain} side="bottom" width={260} label="Ask again in" returnFocus={false}
+            trigger={<Button type="button" size="sm" variant="ghost" data-action="retry" className={toolClass}><RotateCcw aria-hidden />Ask again<ChevronDown aria-hidden /></Button>}>
+            <DropdownMenuLabel>Ask again in</DropdownMenuLabel>
+            {MODES.filter((x) => x.id !== ans.mode).map((x) => (
+              <DropdownMenuItem key={x.id} data-again={x.id} className="items-start py-1.5" onSelect={() => a.onAgain(x.id)}>
+                <span className="flex flex-col gap-0.5"><span className="text-sm leading-5">{x.name}</span><span className="text-xs leading-4 text-muted-foreground">{x.time} · {x.usage}</span></span>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <p className="px-2 py-1 text-xs leading-4 text-muted-foreground">This answer is kept. The mode on the box stays as it is.</p>
+          </FlyoutMenu>
         </div>
       )}
     </article>
   );
 }
 
-/** Chat: the box with the current mode, the menu, and answers labelled by mode. */
+/** Chat: answers labelled by mode; the box at the bottom, with the mode next to Send. */
 export function ModesChat({ w, a }: { w: World; a: Acts }) {
-  const uid = useId();
-  const current = w.auto ? "Auto" : modeOf(w.mode).name;
+  const box = useRef<HTMLDivElement>(null);
+  const [again, setAgain] = useState(false);
   return (
     <div data-pattern="modes" className="flex flex-col gap-4">
       <div className="flex items-center gap-2 border-b pb-3"><AgentMark agent={AGENTS.atlas} /><span className="flex items-center gap-1.5 text-sm font-medium leading-5">Atlas<Badge variant="secondary">AI</Badge></span></div>
-      {w.asked ? (
-        <>
-          <p data-sent className="max-w-[85%] self-end rounded-2xl bg-muted px-4 py-2.5 text-sm leading-5">{w.asked}</p>
-          {w.answers.map((ans, i) => <Reply key={i} ans={ans} i={i} last={i === w.answers.length - 1} a={a} />)}
-        </>
-      ) : (
-        <p className="text-sm leading-5 text-muted-foreground">What should I look into?</p>
-      )}
-      {w.open && <ModeMenu w={w} a={a} />}
-      <form onSubmit={(e: FormEvent) => { e.preventDefault(); if (w.text.trim()) a.onSend(); }} className="flex flex-col gap-2 rounded-xl border p-2">
-        <label htmlFor={`${uid}-c`} className="sr-only">Message Atlas</label>
-        <Textarea id={`${uid}-c`} data-composer value={w.text} onChange={(e) => a.onText(e.target.value)} placeholder="Message Atlas" className="max-h-40 min-h-10 resize-none border-0 px-1 py-1 shadow-none focus-visible:ring-0" />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" size="sm" variant="ghost" data-action="mode" aria-expanded={w.open} aria-label={`Mode: ${current}. Change`} onClick={() => a.onOpen(!w.open)}>
-            {w.auto && <Sparkle aria-hidden />}{current}<ChevronDown aria-hidden />
-          </Button>
-          <Button type="submit" size="icon" aria-label="Send" data-action="send" disabled={!w.text.trim()}><SendHorizontal aria-hidden /></Button>
-        </div>
-      </form>
+      <ChatShell minHeight={440}
+        composer={<Composer box={box} value={w.text} onChange={a.onText} onSend={a.onSend} end={<ModeMenu w={w} a={a} box={box} />} />}>
+        {w.asked ? (
+          <>
+            <p data-sent className="max-w-[85%] self-end rounded-2xl bg-muted px-4 py-2.5 text-sm leading-5">{w.asked}</p>
+            {w.answers.map((ans, i) => <Reply key={i} ans={ans} last={i === w.answers.length - 1} a={a} again={again} setAgain={setAgain} />)}
+          </>
+        ) : (
+          <p className="text-sm leading-5 text-muted-foreground">What should I look into?</p>
+        )}
+      </ChatShell>
     </div>
   );
 }

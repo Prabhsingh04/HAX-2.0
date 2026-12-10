@@ -78,6 +78,15 @@ import {
   AudioLines as LAudioLines,
   Image as LImage,
   Paperclip as LPaperclip,
+  SlidersHorizontal as LSlidersHorizontal,
+  Palette as LPalette,
+  Plug as LPlug,
+  Folder as LFolder,
+  BookOpen as LBookOpen,
+  Wrench as LWrench,
+  Telescope as LTelescope,
+  Mail as LMail,
+  HardDrive as LHardDrive,
   Scan as LScan,
   AppWindow as LAppWindow,
   Keyboard as LKeyboard,
@@ -199,3 +208,12 @@ export const AppWindow = icon("AppWindow", LAppWindow);
 export const Keyboard = icon("Keyboard", LKeyboard);
 export const Quote = icon("Quote", LQuote);
 export const Copy = icon("Copy", LCopy);
+export const SlidersHorizontal = icon("SlidersHorizontal", LSlidersHorizontal);
+export const Palette = icon("Palette", LPalette);
+export const Plug = icon("Plug", LPlug);
+export const Folder = icon("Folder", LFolder);
+export const BookOpen = icon("BookOpen", LBookOpen);
+export const Wrench = icon("Wrench", LWrench);
+export const Telescope = icon("Telescope", LTelescope);
+export const Mail = icon("Mail", LMail);
+export const HardDrive = icon("HardDrive", LHardDrive);
