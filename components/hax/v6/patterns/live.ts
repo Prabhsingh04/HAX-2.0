@@ -2568,6 +2568,64 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "modes": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people choose how the assistant answers, from quick to thorough, with what each costs in time and usage; every answer says which mode gave it, and Auto says what it picked and why.",
+      solves: [
+        "The same question can need a quick answer or a careful one. Claude puts Effort under the model menu, from Low to Max, with one line on the trade-off and Max flagged as 4× or more usage; ChatGPT has a Chat and Work switch and a Thinking effort slider; Codex sets reasoning effort everywhere and keeps a separate Plan mode. Done badly, modes are named for the machine (low, xhigh), hide what they cost, change answers already given, or switch on their own without saying so.",
+        "Modes offers a few choices named for what you get, each with how long it takes and what it uses. The current mode sits on the box, and a change applies to the next message only. Every answer says which mode gave it, how long it took and what it read. Auto picks for each message and says which and why, and any answer can be asked again in a deeper mode, keeping the first. In a shared channel each person's mode is their own.",
+      ],
+      steps: [
+        { n: "01", title: "Name modes for what you get", text: "Quick, Balanced, Thorough, each with its time and usage." },
+        { n: "02", title: "Show the mode on the box", text: "A change applies to the next message, not to answers already given." },
+        { n: "03", title: "Label every answer", text: "Which mode gave it, how long it took, and what it read." },
+        { n: "04", title: "Auto says what it picked", text: "And why, with a way to use another mode instead." },
+        { n: "05", title: "Ask again in another mode", text: "The new answer goes below; the first one is kept." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person picks how the agent answers, and sees which mode gave each answer." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel each person's mode is their own, and each answer says whose mode gave it." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone is about to ask, or wants a quicker or deeper answer", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers a few modes with their time and usage, and labels each answer with the mode that gave it", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the box, chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to pick a mode, use Auto, or ask again in another", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone is about to send a message", "An answer was quicker or shallower than they needed", "Someone asks the agent in a shared channel"]}, {"title": "What the agent does", "text": "It shows the current mode on the box, offers modes with their time and usage, applies a change to the next message only, labels each answer with its mode, time and sources, says what Auto picked and why, and never changes an answer already given."}, {"title": "What the receiver can do", "text": "Pick a mode, turn Auto on or off, ask again in a deeper mode and keep both answers, use another mode instead of Auto's pick, and set the mode new conversations start in."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "The person picks how the agent answers, and a change never touches answers already given." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each mode says what it costs, and each answer says which mode gave it." },
+      ],
+      related: [
+        { id: "model-selection", name: "Model Selection" },
+        { id: "parameters", name: "Parameters" },
+        { id: "prompt-enhancer", name: "Prompt Enhancer" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Modes named for what you get, with their cost; the change applies to the next message; each answer labelled -->
+<fieldset>
+  <legend>How should Atlas answer?</legend>
+  <p>Applies to your next message. Answers already given keep their mode.</p>
+  <label><input type="radio" name="mode" value="quick" /> Quick
+    <small>A short answer from what Atlas already knows. A few seconds · Uses the least</small></label>
+  <label><input type="radio" name="mode" value="balanced" checked /> Balanced (Recommended)
+    <small>Checks the three contracts, then answers. About 20 seconds</small></label>
+  <label><input type="radio" name="mode" value="thorough" /> Thorough
+    <small>Reads every contract and ticket. 1 to 2 minutes · About 3× more of your plan</small></label>
+  <label><input type="radio" name="mode" value="auto" /> Auto
+    <small>Atlas picks for each message, and says which and why.</small></label>
+</fieldset>
+
+<article aria-label="Balanced answer">
+  <p>Renew Northwind and Fabrikam…</p>
+  <p><span>Balanced</span> · 21 s · 3 sources read</p>
+  <button type="button">Ask again in Thorough</button>
+</article>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
