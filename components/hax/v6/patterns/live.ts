@@ -2911,6 +2911,63 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "knowledge-bases": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Gives the agent maintained collections of approved documents to answer from; each claim cites its document, section and last update, a gap is said rather than filled in, and anyone can flag a source as out of date.",
+      solves: [
+        "Policy and product questions should be answered from the company's own documents, not the model's general knowledge. Claude Projects keep Instructions and Files beside the chat for every conversation in the project; ChatGPT offers Add from library and projects. Done badly, nobody can tell which documents an answer drew on, an old template is quoted as if it were current, a gap in the documents is quietly filled with a plausible guess, and in a shared channel the agent quotes someone's private notes.",
+        "Knowledge Bases shows which collections an answer draws on, and lets people switch them for the next question. Each claim cites its document, section and last update, and older sources are marked. When the collections don't cover something, the agent says so and stops, or adds general knowledge only if allowed, labelled and kept apart. Anyone can flag a source as out of date to its owner, or tell the owner what's missing. In a channel, only collections everyone there can open are used.",
+      ],
+      steps: [
+        { n: "01", title: "Show which collections answer", text: "And let people switch them for the next question." },
+        { n: "02", title: "Cite the document and section", text: "With when it was last updated; mark older ones." },
+        { n: "03", title: "Say what isn't covered", text: "Don't fill a gap from general knowledge without saying so." },
+        { n: "04", title: "Flag sources to their owner", text: "Out of date, or missing, to whoever keeps the collection." },
+        { n: "05", title: "Use only shared collections in channels", text: "Personal notes stay out of shared answers." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person picks the collections, and sees which document and section each claim came from." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel only collections everyone can open are used, and anyone can flag a source to its owner." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone asks a question the company's documents should answer", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "answers from the chosen collections, citing document, section and last update, and names any gap", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking, and each collection's owner", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to switch collections, report a gap, or flag a source as out of date", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone asks about a policy, product or process", "The collections don't cover part of the question", "Someone thinks a cited source is out of date"]}, {"title": "What the agent does", "text": "It names the collections it drew on, cites document, section and last update for each claim, marks older sources, says what isn't covered and doesn't fill it in unless allowed and labelled, passes flags and gaps to each collection's owner, and uses only shared collections in channels."}, {"title": "What the receiver can do", "text": "Switch collections for the next question, follow each claim to its document and section, tell an owner what's missing, flag a source as out of date, and choose what happens when the collections don't cover a question."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each claim says which document, section and update it came from, and gaps are named." },
+        { role: "Also supports", name: "Control", slug: "control", why: "People pick the collections, and decide whether general knowledge may fill a gap." },
+      ],
+      related: [
+        { id: "connectors", name: "Connectors" },
+        { id: "attachments", name: "Attachments" },
+        { id: "citations", name: "Citations" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Which collections answered; each claim with document, section and update; the gap said out loud -->
+<section aria-label="Atlas's answer">
+  <p>Answered from Support policies, Product docs.</p>
+  <p>Monthly plans can be refunded only within 30 days.
+    <span>Refund policy §2.2 · Support policies</span> <small>Updated 2 Dec</small></p>
+  <p>Refund terms must match the customer agreement in force when they bought.
+    <span>Customer agreement template Clause 7 · Legal templates</span>
+    <small>Updated 3 Sep, may be out of date</small></p>
+  <div role="note">
+    <p>Nothing in these collections says whether Starter has its own refund rule.
+      I haven't filled that in from general knowledge.</p>
+    <button type="button">Tell Support Ops it's missing</button>
+  </div>
+</section>
+<div role="group" aria-label="Answer from">
+  <button type="button" aria-pressed="true">Support policies</button>
+  <button type="button" aria-pressed="false">Legal templates · old</button>
+</div>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
