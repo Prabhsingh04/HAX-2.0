@@ -1,6 +1,6 @@
 "use client";
-import { useId } from "react";
-import { Check, ChevronDown, CircleAlert, Lock, SendHorizontal, Users, X } from "@/components/hax/v6/ds/icons";
+import { useId, useRef, useState, type RefObject } from "react";
+import { Check, ChevronDown, ChevronUp, CircleAlert, EyeOff, Lock, SlidersHorizontal, Users, X } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { AgentMark } from "../avatar/Avatar";
 import { AGENTS } from "../avatar/model";
+import { ChatShell, Composer, FlyoutPanel, toolClass } from "../patterns/Composer";
 import { ASK, KINDS, NONE, SINCE, SOURCES, describe, kindLabel, loosen, outBecause, results, type Filters, type Kind, type Region, type Source, type World } from "./model";
 
 // Filters (shadcn/ui): limiting what the assistant searches, reads or returns. The catalog asks for common
@@ -15,9 +16,11 @@ import { ASK, KINDS, NONE, SINCE, SOURCES, describe, kindLabel, loosen, outBecau
 // results, the rest under More filters; every change says how the count moved; what was left out is listed
 // with the reason; when nothing matches, the filter that removed the most is named and can be loosened on its
 // own; and a shared post carries its filters, so others can see what was left out and look without them.
+// As in ChatGPT's and Claude's search, the filters open from a button in the prompt box, over the
+// conversation, and the ones in use sit in the box as chips you can remove.
 
 export type Key = World["chips"][number];
-export type Acts = { onSet: (f: Filters, what: string) => void; onMore: (v: boolean) => void; onShowOut: (v: boolean) => void; onAsk: () => void };
+export type Acts = { onSet: (f: Filters, what: string, focus?: string) => void; onMore: (v: boolean) => void; onShowOut: (v: boolean) => void; onAsk: () => void };
 
 const REGIONS: (Region | "any")[] = ["any", "Europe", "US", "Asia"];
 
@@ -63,65 +66,99 @@ function Row({ s, why }: { s: Source; why?: string }) {
   );
 }
 
-/** Chat: chips above the results, More filters grouped, the count moving, and what was left out. */
+/** The filters in use, as removable chips in the prompt box (as search filters sit in ChatGPT's box). */
+function Active({ f, a }: { f: Filters; a: Acts }) {
+  const on: { key: string; label: string; next: Filters }[] = [];
+  if (f.kinds.length < 3) on.push({ key: "kinds", label: f.kinds.map((k) => KINDS.find((x) => x.id === k)!.label).join(", ") || "No types", next: { ...f, kinds: NONE.kinds } });
+  if (f.since !== "any") on.push({ key: "since", label: `Since ${f.since}`, next: { ...f, since: "any" } });
+  if (f.region !== "any") on.push({ key: "region", label: f.region, next: { ...f, region: "any" } });
+  if (f.open) on.push({ key: "open", label: "Open access", next: { ...f, open: false } });
+  if (!on.length) return null;
+  return (
+    <ul aria-label="Filters in use" className="flex flex-wrap gap-1.5 px-1 pt-1">
+      {on.map((x) => (
+        <li key={x.key} data-active={x.key} className="flex h-7 items-center gap-1 rounded-full border bg-muted/50 pl-2.5 pr-1 text-xs leading-4">
+          {x.label}
+          <Button type="button" size="icon-sm" variant="ghost" className="size-5 rounded-full" aria-label={`Remove ${x.label}`} data-remove-filter={x.key} onClick={() => a.onSet(x.next, `Removed ${x.label}`, "[data-action=filters]")}><X aria-hidden /></Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The filters panel, from the Filters button in the box: the ones set as chips in Settings first, the
+ *  rest under More filters, and Clear. */
+function FiltersPanel({ w, a, box }: { w: World; a: Acts; box: RefObject<HTMLDivElement | null> }) {
+  const more = (["since", "kinds", "region", "open"] as Key[]).filter((k) => !w.chips.includes(k));
+  const n = (["since", "kinds", "region", "open"] as Key[]).filter((k) => isOn(k, w.f)).length;
+  return (
+    <FlyoutPanel open={w.more} onOpenChange={a.onMore} box={box} width={360} label="Filters"
+      trigger={<Button type="button" size="sm" variant="ghost" data-action="filters" aria-label={`Filters: ${n ? `${n} on` : "none"}. Change`} className={toolClass}><SlidersHorizontal aria-hidden />Filters{n ? ` · ${n}` : ""}<ChevronDown aria-hidden /></Button>}>
+      <div data-more className="flex flex-col gap-3">
+        <p className="text-xs leading-4 text-muted-foreground">Atlas only looks at sources that match.{w.asked ? " Changes update the results now." : ""}</p>
+        {w.chips.map((k) => <Control key={k} k={k} f={w.f} a={a} />)}
+        {more.length > 0 && (
+          <div className="flex flex-col gap-3 border-t pt-3">
+            <span className="text-xs font-medium leading-4">More filters</span>
+            {more.map((k) => <Control key={k} k={k} f={w.f} a={a} />)}
+          </div>
+        )}
+        {n > 0 && <Button type="button" size="sm" variant="ghost" className="self-start" data-action="clear" onClick={() => a.onSet(NONE, "Cleared filters", "[data-more] [data-chip]")}><X aria-hidden />Clear filters</Button>}
+      </div>
+    </FlyoutPanel>
+  );
+}
+
+/** Chat: the Filters button and the filters in use in the box; results with the count moving, and what
+ *  was left out, one tap away. */
 export function FiltersChat({ w, a }: { w: World; a: Acts }) {
   const uid = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState(ASK);
+  const [reply, setReply] = useState("");
   const got = results(w.f);
   const out = SOURCES.filter((s) => outBecause(s, w.f));
-  const more = (["since", "kinds", "region", "open"] as Key[]).filter((k) => !w.chips.includes(k));
-  const moreOn = more.filter((k) => isOn(k, w.f)).length;
   const fix = got.length ? null : loosen(w.f);
   return (
     <div data-pattern="filters" className="flex flex-col gap-4">
       <div className="flex items-center gap-2 border-b pb-3"><AgentMark agent={AGENTS.atlas} /><span className="flex items-center gap-1.5 text-sm font-medium leading-5">Atlas<Badge variant="secondary">AI</Badge></span></div>
-      {w.asked && <p className="max-w-[85%] self-end rounded-2xl bg-muted px-4 py-2.5 text-sm leading-5">{ASK}</p>}
-      <section aria-label="Filters" className="flex flex-col gap-2.5 rounded-xl border p-3">
-        {w.chips.map((k) => <Control key={k} k={k} f={w.f} a={a} />)}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {more.length > 0 && (
-            <Button type="button" size="sm" variant="ghost" aria-expanded={w.more} aria-controls={`${uid}-more`} data-action="more" onClick={() => a.onMore(!w.more)}>
-              More filters{moreOn ? ` (${moreOn} on)` : ""}<ChevronDown aria-hidden className={w.more ? "rotate-180" : ""} />
-            </Button>
-          )}
-          {describe(w.f) !== "No filters" && <Button type="button" size="sm" variant="ghost" data-action="clear" onClick={() => a.onSet(NONE, "Cleared filters")}><X aria-hidden />Clear filters</Button>}
-        </div>
-        {w.more && more.length > 0 && (
-          <div id={`${uid}-more`} data-more tabIndex={-1} className="flex flex-col gap-2.5 border-t pt-2.5 outline-offset-2">
-            {more.map((k) => <Control key={k} k={k} f={w.f} a={a} />)}
-          </div>
+      <ChatShell minHeight={480}
+        composer={w.asked ? (
+          <Composer box={box} value={reply} onChange={setReply} onSend={() => {}} canSend={false} placeholder="Reply to Atlas" top={<Active f={w.f} a={a} />} tools={<FiltersPanel w={w} a={a} box={box} />} />
+        ) : (
+          <Composer box={box} value={text} onChange={setText} onSend={a.onAsk} sendAction="ask" top={<Active f={w.f} a={a} />} tools={<FiltersPanel w={w} a={a} box={box} />}
+            note={<span data-plan>{describe(w.f) === "No filters" ? `Atlas will search all ${SOURCES.length} sources.` : `Atlas will search ${got.length} of ${SOURCES.length} sources: ${describe(w.f)}.`}</span>} />
+        )}>
+        {w.asked ? (
+          <>
+            <p className="max-w-[85%] self-end rounded-2xl bg-muted px-4 py-2.5 text-sm leading-5">{ASK}</p>
+            <section data-results tabIndex={-1} aria-label="Results" className="flex flex-col gap-3 outline-offset-2">
+              <p className="flex flex-wrap items-center gap-1.5 text-xs leading-4 text-muted-foreground">
+                <span className="font-medium text-foreground">{got.length} of {SOURCES.length} sources</span>· Filters: {describe(w.f)}
+                {w.last && <span data-change>· {w.last.what}: {w.last.from} → {w.last.to}</span>}
+              </p>
+              {got.length ? (
+                <ul className="flex flex-col gap-2.5">{got.map((s) => <Row key={s.id} s={s} />)}</ul>
+              ) : (
+                <div data-empty className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5">
+                  <p className="flex items-start gap-1.5 text-sm leading-5"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />Nothing matches {describe(w.f)}.{fix && ` Removing ${fix.label} brings back ${fix.count}.`}</p>
+                  {fix && <Button type="button" size="sm" variant="outline" className="self-start" data-action="loosen" onClick={() => a.onSet(fix.next, `Removed ${fix.label}`, "[data-results]")}>Remove {fix.label}</Button>}
+                </div>
+              )}
+              {out.length > 0 && (
+                <div className="flex flex-col gap-1.5">
+                  <Button type="button" size="sm" variant="ghost" className={`self-start ${toolClass}`} aria-expanded={w.showOut} aria-controls={`${uid}-out`} data-action="show-out" onClick={() => a.onShowOut(!w.showOut)}>
+                    <EyeOff aria-hidden />Left out by your filters ({out.length}){w.showOut ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+                  </Button>
+                  {w.showOut && <ul id={`${uid}-out`} data-out className="ml-3 flex flex-col gap-2.5 border-l pl-3">{out.map((s) => <Row key={s.id} s={s} why={outBecause(s, w.f)!} />)}</ul>}
+                </div>
+              )}
+            </section>
+          </>
+        ) : (
+          <p className="text-sm leading-5 text-muted-foreground">What should I look for?</p>
         )}
-      </section>
-      {w.asked ? (
-        <>
-          <section data-results tabIndex={-1} aria-label="Results" className="flex flex-col gap-3 outline-offset-2">
-            <p className="flex flex-wrap items-center gap-1.5 text-xs leading-4 text-muted-foreground">
-              <span className="font-medium text-foreground">{got.length} of {SOURCES.length} sources</span>· Filters: {describe(w.f)}
-              {w.last && <span data-change>· {w.last.what}: {w.last.from} → {w.last.to}</span>}
-            </p>
-            {got.length ? (
-              <ul className="flex flex-col gap-2.5">{got.map((s) => <Row key={s.id} s={s} />)}</ul>
-            ) : (
-              <div data-empty className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5">
-                <p className="flex items-start gap-1.5 text-sm leading-5"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />Nothing matches {describe(w.f)}.{fix && ` Removing ${fix.label} brings back ${fix.count}.`}</p>
-                {fix && <Button type="button" size="sm" variant="outline" className="self-start" data-action="loosen" onClick={() => a.onSet(fix.next, `Removed ${fix.label}`)}>Remove {fix.label}</Button>}
-              </div>
-            )}
-            {out.length > 0 && (
-              <div className="flex flex-col gap-2 border-t pt-2">
-                <Button type="button" size="sm" variant="ghost" className="self-start" aria-expanded={w.showOut} aria-controls={`${uid}-out`} data-action="show-out" onClick={() => a.onShowOut(!w.showOut)}>
-                  Left out by your filters ({out.length})<ChevronDown aria-hidden className={w.showOut ? "rotate-180" : ""} />
-                </Button>
-                {w.showOut && <ul id={`${uid}-out`} data-out className="flex flex-col gap-2.5">{out.map((s) => <Row key={s.id} s={s} why={outBecause(s, w.f)!} />)}</ul>}
-              </div>
-            )}
-          </section>
-        </>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2 pl-3">
-          <span className="text-sm leading-5">{ASK}</span>
-          <Button type="button" size="icon" aria-label="Send" data-action="ask" onClick={a.onAsk}><SendHorizontal aria-hidden /></Button>
-        </div>
-      )}
+      </ChatShell>
     </div>
   );
 }
