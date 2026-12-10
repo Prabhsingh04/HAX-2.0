@@ -2740,6 +2740,62 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "attachments": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people attach files for the task at hand, and says what was read from each, all, part or nothing and why; answers say which file and page each point came from, and a removed file isn't used again.",
+      solves: [
+        "Attaching a file feels like handing it over whole, but an assistant may read only part of it: one sheet of a spreadsheet, the first pages of a long PDF, or nothing at all from a scan with no text. ChatGPT's + menu has Add photos & files, Add from library and Add browser tabs; Claude's has Upload or add files; Codex brings in workspace files with @. Done badly, an answer sounds complete while a file went unread, nobody can tell which file a claim came from, a removed file still shapes later answers, and a file posted in a channel reaches people the poster didn't think of.",
+        "Attachments shows each file by name, type and size, with Remove, and says what was read: all of it, part of it, or nothing and why, with a way to read the rest. Before sending, it says what it will use. The answer says which file and page each point came from, and names any file it didn't read. A removed file isn't used again. Posting a file in a channel first says who can open it, guests included, and offers to post without it.",
+      ],
+      steps: [
+        { n: "01", title: "Show each file, with Remove", text: "Its name, type and size." },
+        { n: "02", title: "Say what was read", text: "All, part, or nothing and why, with a way to read the rest." },
+        { n: "03", title: "Point to the file and page", text: "Every point in the answer says where it came from." },
+        { n: "04", title: "Name what wasn't read", text: "So the answer never sounds more complete than it is." },
+        { n: "05", title: "Say who can open a posted file", text: "Before it goes into a channel, guests included." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees what was read from each file, and where each point in the answer came from." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Before a file is posted in a channel, the poster sees who can open it, and can post without it." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone attaches files to a request", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "says what it read from each file, and which file and page each point came from", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking, and anyone who can open a posted file", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the box, chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to read the rest, remove a file, or post with or without it", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone attaches a file to a request", "A file can be read only in part, or not at all", "Someone posts a file in a shared channel"]}, {"title": "What the agent does", "text": "It shows each file with what was read and why, offers to read the rest, says what it will use before sending, cites the file and page for each point, names files it didn't read, stops using a removed file, and says who can open a file before it's posted."}, {"title": "What the receiver can do", "text": "Remove a file, read the rest of one, send, follow each point to its file and page, post with or without the file, and choose how long files are kept and whether scans are read automatically."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each file says what was read, and each point says which file and page it came from." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Files can be removed, read in full, or kept out of a channel." },
+      ],
+      related: [
+        { id: "visual-input", name: "Visual Input" },
+        { id: "connectors", name: "Connectors" },
+        { id: "knowledge-bases", name: "Knowledge Bases" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Each file with what was read; the answer cites file and page; unread files named -->
+<ul aria-label="Attached files">
+  <li>Northwind-2026-draft.pdf · PDF · 16 pages · Read all 16 pages
+    <button type="button" aria-label="Remove Northwind-2026-draft.pdf">×</button></li>
+  <li>pricing.xlsx · Spreadsheet · 3 sheets · Read 1 of 3 sheets: Renewal.
+    <button type="button">Read all sheets</button>
+    <button type="button" aria-label="Remove pricing.xlsx">×</button></li>
+  <li>signed-addendum.pdf · Couldn't read: it's a scan with no text in it.
+    <button type="button">Read it as images</button></li>
+</ul>
+<p>Atlas will use 4 files: 2 in full, 1 in part, 1 not read.</p>
+
+<section aria-label="Atlas's answer">
+  <p>The notice period doubles, from 30 to 60 days.
+    <span>Northwind-2025.pdf · p. 9</span> <span>Northwind-2026-draft.pdf · p. 10</span></p>
+  <p>signed-addendum.pdf wasn't read, so nothing in it is here.</p>
+</section>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
