@@ -2855,6 +2855,62 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
       },
     },
   },
+  "mcp-connectors": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets connected tools act as well as read: anything that changes or sends shows the tool, its inputs and its effect, and waits to be run, edited or skipped; each tool can be allowed, need approval or be blocked.",
+      solves: [
+        "Once an assistant can act through connected tools, a request like “move the call and tell Dana” turns into calendar changes and emails sent in your name. Claude's connector pages split each server's tools into read-only and write or delete, and set each to Always allow, Needs approval, Always ask or Blocked; they also say which host each connector can send data to. Done badly, actions run before anyone sees them, an approval hides what will actually be sent, a blocked tool is worked around another way, nobody knows what can be undone, and in a shared channel anyone can make the agent act with someone else's account.",
+        "MCP Connectors lets reading run on its own and say so. Anything that changes or sends shows the tool, its inputs, its effect, where data goes and whether it can be undone, and waits to be run, edited or skipped, one action at a time. A blocked tool says it's blocked rather than finding another way. After an action runs, it offers Undo where it can and says plainly where it can't. In a shared channel the approval goes privately to the person whose account would act.",
+      ],
+      steps: [
+        { n: "01", title: "Let reading run, and say so", text: "Read-only tools run on their own, named in the reply." },
+        { n: "02", title: "Show the action before it runs", text: "The tool, its inputs, its effect, and where data goes." },
+        { n: "03", title: "Run, edit or skip each one", text: "One approval per action, not one for the whole plan." },
+        { n: "04", title: "Say what can be undone", text: "Move it back; an email can't be unsent." },
+        { n: "05", title: "Ask the account's owner", text: "In a channel, only the person whose account acts can approve." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees each action before it runs, and approves, edits or skips it." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel, an action with someone's account waits for that person, whoever asked." },
+      ],
+      spec: [{"t": "When "}, {"t": "a request needs a connected tool to change or send something", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "shows the tool, its inputs, its effect and whether it can be undone, and waits", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person whose account would act", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to run, edit or skip it, undo it, or change what each tool may do", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A request needs a tool that changes or sends something", "A tool the request needs is blocked", "Someone in a channel asks for an action with another person's account"]}, {"title": "What the agent does", "text": "It runs read-only tools and names them, previews each change or send with its inputs, effect, data destination and undo, waits for each approval, never works around a blocked tool, offers Undo where it can, and sends approvals to the account's owner."}, {"title": "What the receiver can do", "text": "Run, edit or skip each action, undo one that can be undone, approve or decline an action asked for by someone else, and set each tool to Always allow, Needs approval or Blocked."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Nothing changes or sends until its own approval, and blocked means blocked." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each action shows its inputs, its effect, and whether it can be undone." },
+      ],
+      related: [
+        { id: "connectors", name: "Connectors" },
+        { id: "action-plan", name: "Action Plan" },
+        { id: "chained-action", name: "Chained Action" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- One action: the tool, its inputs, its effect, where data goes, and whether it can be undone -->
+<li aria-label="Calendar: Update event, needs approval">
+  <h5>Calendar: Update event <span>Needs approval</span></h5>
+  <dl>
+    <dt>Time</dt><dd><s>Thu 9 Jan, 10:00</s> → Tue 14 Jan, 10:00</dd>
+    <dt>Effect</dt><dd>Jordan Lee and Dana Ito get an updated invite.</dd>
+    <dt>Undo</dt><dd>Can be moved back.</dd>
+  </dl>
+  <p>Sends data to mcp.calendar.example.com</p>
+  <button type="button">Run</button>
+  <button type="button">Skip</button>
+</li>
+<li aria-label="Gmail: Send email, needs approval">
+  <h5>Gmail: Send email</h5>
+  <dl><dt>To</dt><dd>dana.ito@northwind.example</dd><dt>Undo</dt><dd>Can't be unsent once sent.</dd></dl>
+  <button type="button">Send</button> <button type="button">Edit</button> <button type="button">Skip</button>
+</li>`,
+      },
+    },
+  },
   "voice-input": {
     kit: 0,
     m3: true,
