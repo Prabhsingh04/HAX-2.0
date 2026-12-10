@@ -4,7 +4,8 @@ import { LiveStage } from "../patterns/LiveStage";
 import { StylesChat, StylesSettings, StylesShared, type Acts } from "./PresetStyles";
 import { REF_LEFT, REF_TOOK, START, STYLES, styleOf, type StyleId, type World } from "./model";
 
-// Preset Styles' live preview on v6 (shadcn/ui). Chat: Maya asks for a launch banner; each style shows its
+// Preset Styles' live preview on v6 (shadcn/ui). Chat: the style is a button in the box with a panel of
+// pictures; Maya asks for a launch banner; each style shows its
 // picture before anything is made, and a reference image gives its style only, saying what it took and
 // left. The banner says which style made it; another style makes a new version and keeps the first. Shared
 // UI: the Starter launch board is locked to Brand by Priya; a banner in another style gets a Brand version
@@ -26,15 +27,18 @@ export function PresetStylesPreview({ name }: { name: string }) {
 
   // focus moves only after the person's own action, once the change is on screen (never on a state chip)
   const want = useRef<string | null>(null);
+  // (a tick later, so a closing flyout has let go of focus first)
   useEffect(() => {
     if (!want.current) return;
-    (root.current?.querySelector(want.current) as HTMLElement | null)?.focus();
+    const sel = want.current;
     want.current = null;
+    const id = window.setTimeout(() => (root.current?.querySelector(sel) as HTMLElement | null)?.focus(), 0);
+    return () => window.clearTimeout(id);
   }, [w, place]);
 
   const chip = (s: State) => {
     const base: World = { ...START, fallback: w.fallback, keepRefs: w.keepRefs, style: w.fallback, shared: w.shared };
-    if (s === "Picking a style") setW(base);
+    if (s === "Picking a style") setW({ ...base, panel: true });
     else if (s === "Made in a style") setW({ ...base, asked: true, versions: [base.fallback] });
     else if (s === "From a reference") setW({ ...base, refAdded: true, style: "ref", asked: true, versions: ["ref"] });
     else setW({ ...base, asked: true, style: "sketch", versions: [base.fallback, base.fallback === "sketch" ? "flat" : "sketch"] });
@@ -43,11 +47,12 @@ export function PresetStylesPreview({ name }: { name: string }) {
   const a: Acts = {
     onPick: (s) => { set({ style: s }); setAnnounce(`${styleOf(s).name}: ${styleOf(s).what}.`); },
     onRef: (v) => {
-      want.current = v ? "[data-ref]" : "[data-action=ref]";
-      set({ refAdded: v, style: v ? "ref" : w.style === "ref" ? w.fallback : w.style });
+      want.current = v ? "[data-ref]" : "[data-action=style]";
+      set({ panel: false, refAdded: v, style: v ? "ref" : w.style === "ref" ? w.fallback : w.style });
       setAnnounce(v ? `Reference added. Took its style: ${REF_TOOK.join(", ")}. Left out ${REF_LEFT.join(" and ")}.` : "Reference removed.");
     },
-    onMake: () => { want.current = "[data-version]:last-of-type"; set({ asked: true, versions: [w.style] }); setAnnounce(`Banner made, in ${styleOf(w.style).name}.`); },
+    onPanel: (v) => set({ panel: v }),
+    onMake: () => { want.current = "[data-version]:last-of-type"; set({ asked: true, panel: false, versions: [w.style] }); setAnnounce(`Banner made, in ${styleOf(w.style).name}.`); },
     onAgain: (s) => { want.current = "[data-version]:last-of-type"; set({ versions: [...w.versions, s] }); setAnnounce(`Version ${w.versions.length + 1}, in ${styleOf(s).name}. The earlier ones are kept.`); },
   };
 

@@ -80,6 +80,14 @@ function usePlace(open: boolean, trigger: RefObject<HTMLElement | null>, box: Re
   return place;
 }
 
+
+// Closing a flyout puts focus back on its button, unless the page has already moved focus somewhere
+// on purpose (to a new answer, a new attachment) or the caller asked it not to.
+const keepFocus = (content: HTMLElement | null, returnFocus: boolean) => (e: Event) => {
+  const a = document.activeElement;
+  if (!returnFocus || (a && a !== document.body && !content?.contains(a))) e.preventDefault();
+};
+
 type FlyoutProps = {
   open: boolean; onOpenChange: (open: boolean) => void; trigger: ReactElement; children: ReactNode;
   box?: RefObject<HTMLElement | null>; width?: number; side?: "top" | "bottom"; label: string; className?: string;
@@ -115,7 +123,7 @@ export function FlyoutMenu({ open, onOpenChange, trigger, children, box, width =
       <DropdownMenuTrigger asChild ref={t} onPointerDown={() => { byPointer.current = true; }} onKeyDown={() => { byPointer.current = false; }}>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent ref={menu} aria-label={label} side={side} align="start" sideOffset={6} alignOffset={place.shift}
         style={{ width: place.width }} onFocusOutside={(e) => e.preventDefault()}
-        onCloseAutoFocus={(e) => { if (!returnFocus) e.preventDefault(); }}
+        onCloseAutoFocus={(e) => keepFocus(menu.current, returnFocus)(e)}
         className={cn("max-h-[min(460px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto shadow-lg", className)}>
         {children}
       </DropdownMenuContent>
@@ -130,15 +138,16 @@ export function FlyoutMenu({ open, onOpenChange, trigger, children, box, width =
  */
 export function FlyoutPanel({ open, onOpenChange, trigger, children, box, width = 340, side = "top", label, className, returnFocus = true }: FlyoutProps) {
   const t = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const byUser = useRef(false);
   const place = usePlace(open, t, box, width);
   return (
     <Popover open={open} onOpenChange={(o) => { byUser.current = o; onOpenChange(o); }}>
       <PopoverTrigger asChild ref={t}>{trigger}</PopoverTrigger>
-      <PopoverContent role="dialog" aria-label={label} side={side} align="start" sideOffset={6} alignOffset={place.shift} style={{ width: place.width }}
+      <PopoverContent ref={panel} role="dialog" aria-label={label} side={side} align="start" sideOffset={6} alignOffset={place.shift} style={{ width: place.width }}
         onOpenAutoFocus={(e) => { if (!byUser.current) e.preventDefault(); }}
         onFocusOutside={(e) => e.preventDefault()}
-        onCloseAutoFocus={(e) => { if (!returnFocus) e.preventDefault(); }}
+        onCloseAutoFocus={(e) => keepFocus(panel.current, returnFocus)(e)}
         className={cn("max-h-[min(480px,var(--radix-popover-content-available-height))] overflow-y-auto p-3 shadow-lg", className)}>
         {children}
       </PopoverContent>

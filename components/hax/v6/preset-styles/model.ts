@@ -34,5 +34,6 @@ export type World = {
   fallback: Exclude<StyleId, "ref">; // settings: the style new images start in
   keepRefs: boolean; // settings: save reference styles as presets
   shared: "board" | "offer" | "added";
+  panel: boolean; // the style panel in the box is open
 };
-export const START: World = { style: "brand", asked: false, versions: [], refAdded: false, fallback: "brand", keepRefs: false, shared: "board" };
+export const START: World = { style: "brand", asked: false, versions: [], refAdded: false, fallback: "brand", keepRefs: false, shared: "board", panel: false };
