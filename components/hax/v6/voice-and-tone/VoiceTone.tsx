@@ -1,13 +1,15 @@
 "use client";
-import { useId } from "react";
-import { Check, ChevronDown, ChevronUp, Lock, SendHorizontal, Trash2, Users } from "@/components/hax/v6/ds/icons";
+import { useId, useRef, useState, type RefObject } from "react";
+import { Check, ChevronDown, ChevronUp, Lock, PencilLine, RefreshCw, SendHorizontal, Trash2, Users } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { AgentMark } from "../avatar/Avatar";
 import { AGENTS } from "../avatar/model";
+import { ChatShell, Composer, FlyoutMenu, toolClass } from "../patterns/Composer";
 import { ASK, DRAFTS, NOTE_FOR_TEAM, NOTE_IN_MINE, TEAM_RULES, VOICES, voiceOf, type VoiceId, type World } from "./model";
 
 // Voice & Tone (shadcn/ui): the voice of what the agent writes for you to send. ChatGPT has a Base style and
@@ -15,24 +17,40 @@ import { ASK, DRAFTS, NOTE_FOR_TEAM, NOTE_IN_MINE, TEAM_RULES, VOICES, voiceOf, 
 // writing samples; Codex follows the writing rules in AGENTS.md. Here: named voices, each with a sample
 // sentence; a team voice with rules that says who set it; your own voice learned only from samples you
 // picked; every draft says which voice and rules shaped it; switching voice changes this draft only; and
-// in a team channel the team voice applies, and says so.
+// in a team channel the team voice applies, and says so. As Claude shows a style, the voice is a chip in the
+// prompt box with a flyout of voices; another voice for a draft is a Rewrite menu on it.
 
-export type Acts = { onAsk: () => void; onVoice: (v: VoiceId) => void; onWhy: (v: boolean) => void; onSend: () => void };
+export type Acts = {
+  onAsk: () => void; onVoice: (v: VoiceId) => void; onWhy: (v: boolean) => void; onSend: () => void;
+  onMenu: (v: boolean) => void; onPick: (v: VoiceId) => void; onRewrite: (v: boolean) => void;
+};
 
-/** The voices as a row of choices, for this draft only. */
-function VoicePick({ value, onPick, label, mine }: { value: VoiceId; onPick: (v: VoiceId) => void; label: string; mine: boolean }) {
+/** The voice chip in the box, and its flyout: each voice with who set it and a sample sentence. */
+function VoiceMenu({ w, a, box }: { w: World; a: Acts; box: RefObject<HTMLDivElement | null> }) {
+  const v = voiceOf(w.voice);
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
-      {VOICES.filter((v) => mine || v.id !== "mine").map((v) => (
-        <Button key={v.id} type="button" size="sm" variant={value === v.id ? "secondary" : "ghost"} aria-pressed={value === v.id} data-voice={v.id} onClick={() => onPick(v.id)}>
-          {value === v.id && <Check aria-hidden />}{v.name}
-        </Button>
-      ))}
-    </div>
+    <FlyoutMenu open={w.menu} onOpenChange={a.onMenu} box={box} width={340} label="Voice for this draft"
+      trigger={<Button type="button" size="sm" variant="ghost" data-action="voice" aria-label={`Voice: ${v.name}. Change`} className={toolClass}><PencilLine aria-hidden />{v.name}<ChevronDown aria-hidden /></Button>}>
+      <DropdownMenuLabel className="flex flex-col gap-0.5 font-normal">
+        <span className="text-xs font-medium leading-4 text-muted-foreground">Voice for what Atlas writes for you to send</span>
+        <span className="text-xs leading-4 text-muted-foreground">Not how Atlas talks to you.</span>
+      </DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={w.voice} onValueChange={(x) => a.onPick(x as VoiceId)}>
+        {VOICES.filter((x) => w.learn || x.id !== "mine").map((x) => (
+          <DropdownMenuRadioItem key={x.id} value={x.id} data-voice={x.id} className="items-start py-1.5">
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm leading-5">{x.name}</span>
+              <span className="text-xs leading-4 text-muted-foreground">{x.note}</span>
+              <span className="text-xs italic leading-4 text-muted-foreground">“{x.sample}”</span>
+            </span>
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </FlyoutMenu>
   );
 }
 
-/** The draft, with the voice that wrote it and what that voice changed. */
+/** The draft, with the voice that wrote it, what that voice changed, and Rewrite in another voice. */
 function Draft({ w, a }: { w: World; a: Acts }) {
   const uid = useId();
   const v = voiceOf(w.voice);
@@ -58,42 +76,50 @@ function Draft({ w, a }: { w: World; a: Acts }) {
         </div>
       )}
       {w.voice === "mine" && <p className="text-xs leading-4 text-muted-foreground">Written like the 3 emails you picked in Settings. Nothing else of yours was read.</p>}
-      <div className="flex flex-col gap-1.5 border-t pt-3">
-        <span className="text-xs font-medium leading-4">Try another voice</span>
-        <VoicePick value={w.voice} onPick={a.onVoice} label="Voice for this draft" mine={w.learn} />
-        <p className="text-xs leading-4 text-muted-foreground">Changes this draft only. Things you send still start in {voiceOf(w.fallback).name}.</p>
-      </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 border-t pt-3">
         <Button type="button" size="sm" data-action="send" onClick={a.onSend}><SendHorizontal aria-hidden />Send to 6 customers</Button>
+        <FlyoutMenu open={w.rewrite} onOpenChange={a.onRewrite} side="bottom" width={300} label="Rewrite in"
+          trigger={<Button type="button" size="sm" variant="ghost" data-action="rewrite" className={toolClass}><RefreshCw aria-hidden />Rewrite<ChevronDown aria-hidden /></Button>}>
+          <DropdownMenuLabel>Rewrite in</DropdownMenuLabel>
+          {VOICES.filter((x) => x.id !== w.voice && (w.learn || x.id !== "mine")).map((x) => (
+            <DropdownMenuItem key={x.id} data-again={x.id} className="items-start py-1.5" onSelect={() => a.onVoice(x.id)}>
+              <span className="flex flex-col gap-0.5"><span className="text-sm leading-5">{x.name}</span><span className="text-xs leading-4 text-muted-foreground">{x.note}</span></span>
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuSeparator />
+          <p className="px-2 py-1 text-xs leading-4 text-muted-foreground">Changes this draft only. Things you send still start in {voiceOf(w.fallback).name}.</p>
+        </FlyoutMenu>
       </div>
     </section>
   );
 }
 
-/** Chat: the request, the draft in a named voice, and the switch. */
+/** Chat: the draft in a named voice; the box at the bottom, with the voice as a chip in its row. */
 export function VoiceChat({ w, a }: { w: World; a: Acts }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState(ASK);
+  const [reply, setReply] = useState("");
   return (
     <div data-pattern="voice-and-tone" className="flex flex-col gap-4">
       <div className="flex items-center gap-2 border-b pb-3"><AgentMark agent={AGENTS.atlas} /><span className="flex items-center gap-1.5 text-sm font-medium leading-5">Atlas<Badge variant="secondary">AI</Badge></span></div>
-      {w.asked ? (
-        <>
-          <p className="max-w-[85%] self-end rounded-2xl bg-muted px-4 py-2.5 text-sm leading-5">{ASK}</p>
-          {w.sent ? (
-            <p data-sent tabIndex={-1} className="flex items-center gap-1.5 text-sm leading-5 outline-offset-2"><Check aria-hidden className="size-4" />Sent to 6 customers, in {voiceOf(w.voice).name}.</p>
-          ) : (
-            <Draft w={w} a={a} />
-          )}
-        </>
-      ) : (
-        <div className="flex flex-col gap-3">
+      <ChatShell minHeight={440}
+        composer={w.asked
+          ? <Composer box={box} value={reply} onChange={setReply} onSend={() => {}} canSend={false} placeholder="Reply to Atlas" />
+          : <Composer box={box} value={text} onChange={setText} onSend={a.onAsk} sendAction="ask" tools={<VoiceMenu w={w} a={a} box={box} />}
+              note={`Things Atlas writes for you to send start in ${voiceOf(w.fallback).name}.`} />}>
+        {w.asked ? (
+          <>
+            <p className="max-w-[85%] self-end rounded-2xl bg-muted px-4 py-2.5 text-sm leading-5">{ASK}</p>
+            {w.sent ? (
+              <p data-sent tabIndex={-1} className="flex items-center gap-1.5 text-sm leading-5 outline-offset-2"><Check aria-hidden className="size-4" />Sent to 6 customers, in {voiceOf(w.voice).name}.</p>
+            ) : (
+              <Draft w={w} a={a} />
+            )}
+          </>
+        ) : (
           <p className="text-sm leading-5 text-muted-foreground">What should I write?</p>
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2 pl-3">
-            <span className="text-sm leading-5">{ASK}</span>
-            <Button type="button" size="icon" aria-label="Send" data-action="ask" onClick={a.onAsk}><SendHorizontal aria-hidden /></Button>
-          </div>
-          <p className="text-xs leading-4 text-muted-foreground">Things Atlas writes for you to send start in {voiceOf(w.fallback).name}.</p>
-        </div>
-      )}
+        )}
+      </ChatShell>
     </div>
   );
 }

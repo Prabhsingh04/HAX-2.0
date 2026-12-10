@@ -48,8 +48,10 @@ export type World = {
   samples: string[];
   shared: "draft" | "posted";
   sharedVoice: VoiceId; // in #support: the team voice, unless Maya picks her own for this one
+  menu: boolean; // the voice flyout in the box is open
+  rewrite: boolean; // the Rewrite flyout on the draft is open
 };
-export const START: World = { voice: "team", fallback: "team", asked: false, why: false, sent: false, learn: true, samples: MY_SAMPLES, shared: "draft", sharedVoice: "team" };
+export const START: World = { voice: "team", fallback: "team", asked: false, why: false, sent: false, learn: true, samples: MY_SAMPLES, shared: "draft", sharedVoice: "team", menu: false, rewrite: false };
 
 export const NOTE_FOR_TEAM = "Heads up for anyone on support: the CSV export fix ships Thursday. If a customer asks, they can re-run Export from Reports to get the full file.";
 export const NOTE_IN_MINE = "Heads up: export fix ships Thursday. If anyone asks, just hit Export again in Reports.";
