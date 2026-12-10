@@ -4,7 +4,7 @@ import { LiveStage } from "../patterns/LiveStage";
 import { ModelChat, ModelSettings, ModelShared, type Acts } from "./ModelSelection";
 import { ANSWERS, AUTO_PICK, AUTO_WHY, MODELS, ORION_COST, START, modelOf, type ModelId, type World } from "./model";
 
-// Model Selection's live preview on v6 (shadcn/ui). Chat: Auto is the default; the menu shows each model's
+// Model Selection's live preview on v6 (shadcn/ui). Chat: Auto is the default; the menu beside Send shows each model's
 // purpose, speed, quality and cost in words. Auto picks Vega and says why. Compare with Orion asks first,
 // since it costs extra, then shows both answers side by side to keep one. A conversation on Vega 1 says it
 // leaves on 23 Dec and what replaces it. Shared UI: #security allows only Vega and Lyra, set by IT, and a
@@ -25,10 +25,13 @@ export function ModelSelectionPreview({ name }: { name: string }) {
 
   // focus moves only after the person's own action, once the change is on screen (never on a state chip)
   const want = useRef<string | null>(null);
+  // (a tick later, so a closing flyout has let go of focus first)
   useEffect(() => {
     if (!want.current) return;
-    (root.current?.querySelector(want.current) as HTMLElement | null)?.focus();
+    const sel = want.current;
     want.current = null;
+    const id = window.setTimeout(() => (root.current?.querySelector(sel) as HTMLElement | null)?.focus(), 0);
+    return () => window.clearTimeout(id);
   }, [w, place]);
 
   const chip = (s: State) => {
@@ -51,7 +54,7 @@ export function ModelSelectionPreview({ name }: { name: string }) {
   };
 
   const a: Acts = {
-    onOpen: (v) => { want.current = v ? "[data-model-menu]" : "[data-action=model]"; set({ open: v }); },
+    onOpen: (v) => set({ open: v }),
     onPick: (m) => { set({ pick: m }); setAnnounce(m === "auto" ? "Auto." : `${modelOf(m).name}. ${modelOf(m).what}.`); },
     onSend: () => {
       const m = w.pick === "auto" ? AUTO_PICK : w.pick;
@@ -61,13 +64,13 @@ export function ModelSelectionPreview({ name }: { name: string }) {
     onConfirm: (yes) => {
       const m = yes ? w.confirm! : "vega";
       if (w.asked) compare(m);
-      else answer(m, false);
+      else { if (!yes) set({ pick: "vega" }); answer(m, false); }
     },
     onCompare: (m) => {
       if (modelOf(m).extra && w.askExtra) { want.current = "[data-confirm]"; set({ confirm: m }); setAnnounce(`${modelOf(m).name} uses extra credits: ${ORION_COST}.`); }
       else compare(m);
     },
-    onKeep: (m) => { set({ kept: m }); setAnnounce(`Kept ${modelOf(m).name}'s answer.`); },
+    onKeep: (m) => { want.current = `[data-answer=${m}]`; set({ kept: m }); setAnnounce(`Kept ${modelOf(m).name}'s answer.`); },
     onMove: () => { want.current = "[data-action=model]"; set({ convo: null, pick: "vega" }); setAnnounce("This conversation now uses Vega."); },
   };
 

@@ -1,13 +1,15 @@
 "use client";
-import { useId } from "react";
-import { Check, ChevronDown, CircleAlert, Clock, Lock, SendHorizontal, Sparkle, Split, Users } from "@/components/hax/v6/ds/icons";
+import { useId, useRef, useState, type RefObject } from "react";
+import { Check, ChevronDown, CircleAlert, Clock, Lock, Sparkle, Split, Users } from "@/components/hax/v6/ds/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { AgentMark } from "../avatar/Avatar";
 import { AGENTS } from "../avatar/model";
+import { ChatShell, Composer, FlyoutMenu, toolClass } from "../patterns/Composer";
 import { ANSWERS, ASK, AUTO_WHY, MODELS, ORION_COST, modelOf, type ModelId, type World } from "./model";
 
 // Model Selection (shadcn/ui): picking which model answers. Claude's model menu gives each model one line on
@@ -16,6 +18,8 @@ import { ANSWERS, ASK, AUTO_WHY, MODELS, ORION_COST, modelOf, type ModelId, type
 // Here: Auto by default, saying what it picked and why; each model with what it's for, its speed, quality
 // and cost; extra cost asked first, with an estimate; answers compared side by side, keeping one; a leaving
 // model says when and what replaces it; and in a shared space the workspace's allowed models apply.
+// As in Claude and ChatGPT, the model menu opens from a button beside Send, over the conversation, with
+// More models in a submenu; Compare is a menu on the answer, like Claude's Retry.
 
 export type Acts = {
   onOpen: (v: boolean) => void; onPick: (m: ModelId | "auto") => void; onSend: () => void;
@@ -27,43 +31,85 @@ const Facts = ({ id }: { id: ModelId }) => {
   return <span className="text-xs leading-4 text-muted-foreground">Speed: {m.speed} · Quality: {m.quality} · Cost: {m.cost}</span>;
 };
 
-/** The models, each with what it's for, and speed, quality and cost in words; Auto first. */
-function ModelMenu({ w, a }: { w: World; a: Acts }) {
-  const uid = useId();
+/** One model in the menu: name and badges, what it's for, and speed, quality and cost in words. */
+function ModelItem({ id }: { id: ModelId }) {
+  const m = modelOf(id);
   return (
-    <section data-model-menu tabIndex={-1} aria-labelledby={`${uid}-h`} className="flex flex-col gap-2.5 rounded-xl border p-3 outline-offset-2">
-      <h4 id={`${uid}-h`} className="text-sm font-medium leading-5">Which model answers</h4>
-      <RadioGroup value={w.pick} onValueChange={(v) => a.onPick(v as ModelId | "auto")} aria-labelledby={`${uid}-h`} className="gap-1">
-        <label htmlFor={`${uid}-auto`} className="flex cursor-pointer items-start gap-2.5 rounded-lg p-2 hover:bg-muted/60">
-          <RadioGroupItem id={`${uid}-auto`} value="auto" data-model="auto" className="mt-0.5" />
-          <span className="flex flex-col gap-0.5"><span className="flex items-center gap-1.5 text-sm leading-5">Auto<Badge variant="secondary">Default</Badge></span><span className="text-xs leading-4 text-muted-foreground">Picks a model for each message, and says which and why. Never one that costs extra without asking.</span></span>
-        </label>
-        {MODELS.map((m) => (
-          <label key={m.id} htmlFor={`${uid}-${m.id}`} className={`flex cursor-pointer items-start gap-2.5 rounded-lg p-2 hover:bg-muted/60 ${m.leaving ? "border-t pt-3" : ""}`}>
-            <RadioGroupItem id={`${uid}-${m.id}`} value={m.id} data-model={m.id} className="mt-0.5" />
-            <span className="flex flex-col gap-0.5">
-              <span className="flex flex-wrap items-center gap-1.5 text-sm leading-5">{m.name}{m.extra && <Badge variant="outline">Extra credits</Badge>}{m.leaving && <Badge variant="outline">Leaving {m.leaving}</Badge>}</span>
-              <span className="text-xs leading-4">{m.what}{m.leaving && ". Vega replaces it."}</span>
-              <Facts id={m.id} />
-            </span>
-          </label>
-        ))}
-      </RadioGroup>
-      <div className="flex justify-end"><Button type="button" size="sm" data-action="done" onClick={() => a.onOpen(false)}>Done</Button></div>
-    </section>
+    <DropdownMenuRadioItem value={m.id} data-model={m.id} className="items-start py-1.5">
+      <span className="flex flex-col gap-0.5">
+        <span className="flex flex-wrap items-center gap-1.5 text-sm leading-5">{m.name}{m.recommended && <Badge variant="secondary">Recommended</Badge>}{m.extra && <Badge variant="outline">Extra credits</Badge>}{m.leaving && <Badge variant="outline">Leaving {m.leaving}</Badge>}</span>
+        <span className="text-xs leading-4">{m.what}{m.leaving && ". Vega replaces it."}</span>
+        <Facts id={m.id} />
+      </span>
+    </DropdownMenuRadioItem>
   );
 }
 
-/** Asking before a model that costs extra, with an estimate and a cheaper choice. */
+/** The model menu, as in Claude and ChatGPT: from the model button beside Send, over the conversation.
+ *  Each model says what it's for; Auto is first; one that's leaving sits under More models. */
+function ModelMenu({ w, a, box }: { w: World; a: Acts; box: RefObject<HTMLDivElement | null> }) {
+  const label = w.pick === "auto" ? "Auto" : modelOf(w.pick).name;
+  const pick = (v: string) => a.onPick(v as ModelId | "auto");
+  return (
+    <FlyoutMenu open={w.open} onOpenChange={a.onOpen} box={box} width={340} label="Model"
+      trigger={<Button type="button" size="sm" variant="ghost" data-action="model" aria-label={`Model: ${label}. Change`} className={toolClass}>{w.pick === "auto" && <Sparkle aria-hidden />}{label}<ChevronDown aria-hidden /></Button>}>
+      <DropdownMenuLabel className="flex flex-col gap-0.5 font-normal">
+        <span className="text-xs font-medium leading-4 text-muted-foreground">Model</span>
+        <span className="text-xs leading-4 text-muted-foreground">For your next message. Answers already given keep theirs.</span>
+      </DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={w.pick} onValueChange={pick}>
+        <DropdownMenuRadioItem value="auto" data-model="auto" className="items-start py-1.5">
+          <span className="flex flex-col gap-0.5">
+            <span className="flex items-center gap-1.5 text-sm leading-5"><Sparkle aria-hidden className="size-3.5" />Auto<Badge variant="secondary">Default</Badge></span>
+            <span className="text-xs leading-4 text-muted-foreground">Picks a model for each message, and says which and why. Never one that costs extra without asking.</span>
+          </span>
+        </DropdownMenuRadioItem>
+        <DropdownMenuSeparator />
+        {MODELS.filter((m) => !m.leaving).map((m) => <ModelItem key={m.id} id={m.id} />)}
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger data-action="more-models">More models</DropdownMenuSubTrigger>
+        <DropdownMenuSubContent sideOffset={6} className="w-72">
+          <DropdownMenuRadioGroup value={w.pick} onValueChange={pick}>
+            {MODELS.filter((m) => m.leaving).map((m) => <ModelItem key={m.id} id={m.id} />)}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+    </FlyoutMenu>
+  );
+}
+
+/** Asking before a model that costs extra, docked above the box, with an estimate and a cheaper choice. */
 function Confirm({ m, a }: { m: ModelId; a: Acts }) {
   return (
-    <div data-confirm tabIndex={-1} className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5 outline-offset-2">
+    <div data-confirm tabIndex={-1} className="flex flex-col gap-2 rounded-2xl border bg-background p-3 shadow-xs outline-offset-2">
       <p className="flex items-start gap-1.5 text-sm leading-5"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{modelOf(m).name} uses extra credits: {ORION_COST}.</p>
       <div className="flex flex-wrap gap-1.5">
         <Button type="button" size="sm" data-action="confirm" onClick={() => a.onConfirm(true)}>Use {modelOf(m).name}</Button>
         <Button type="button" size="sm" variant="ghost" data-action="cheaper" onClick={() => a.onConfirm(false)}>Use Vega instead</Button>
       </div>
     </div>
+  );
+}
+
+/** Compare, on the answer, as Claude's Retry menu lists models: another model's answer beside this one. */
+function CompareMenu({ w, a }: { w: World; a: Acts }) {
+  const [open, setOpen] = useState(false);
+  const others = (["vega", "orion", "lyra"] as ModelId[]).filter((x) => x !== w.first);
+  return (
+    <FlyoutMenu open={open} onOpenChange={setOpen} side="bottom" width={280} label="Compare with another model" returnFocus={false}
+      trigger={<Button type="button" size="sm" variant="ghost" data-action="compare" className={`self-start ${toolClass}`}><Split aria-hidden />Compare<ChevronDown aria-hidden /></Button>}>
+      <DropdownMenuLabel className="text-xs font-normal leading-4 text-muted-foreground">Shows another model's answer beside this one. Keep the one you want.</DropdownMenuLabel>
+      {others.map((m) => (
+        <DropdownMenuItem key={m} data-compare-with={m} className="items-start py-1.5" onSelect={() => a.onCompare(m)}>
+          <span className="flex flex-col gap-0.5">
+            <span className="flex flex-wrap items-center gap-1.5 text-sm leading-5">{modelOf(m).name}{modelOf(m).extra && <Badge variant="outline">Extra credits</Badge>}</span>
+            <span className="text-xs leading-4 text-muted-foreground">{modelOf(m).what}</span>
+          </span>
+        </DropdownMenuItem>
+      ))}
+    </FlyoutMenu>
   );
 }
 
@@ -84,50 +130,51 @@ function Answer({ id, auto, w, a, side }: { id: ModelId; auto: boolean; w: World
   );
 }
 
-/** Chat: Auto by default, the answer labelled, compare side by side, and a leaving model. */
+/** Chat: the model button beside Send, the answer labelled with its model, Compare on the answer, and a
+ *  leaving model said at the top. */
 export function ModelChat({ w, a }: { w: World; a: Acts }) {
-  const label = w.pick === "auto" ? "Auto" : modelOf(w.pick).name;
-  const others = (["orion", "lyra", "vega"] as ModelId[]).filter((x) => x !== w.first);
+  const box = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState(ASK);
+  const [reply, setReply] = useState("");
   return (
     <div data-pattern="model-selection" className="flex flex-col gap-4">
       <div className="flex items-center gap-2 border-b pb-3"><AgentMark agent={AGENTS.atlas} /><span className="flex items-center gap-1.5 text-sm font-medium leading-5">Atlas<Badge variant="secondary">AI</Badge></span></div>
-      {w.convo === "vega1" && (
-        <div data-leaving className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5">
-          <p className="text-sm leading-5">This conversation uses Vega 1, which leaves on 23 Dec. After that it carries on with Vega.</p>
-          <Button type="button" size="sm" variant="outline" className="self-start" data-action="move" onClick={a.onMove}>Switch to Vega now</Button>
-        </div>
-      )}
-      {w.asked && w.first && (
-        <>
-          <p className="max-w-[85%] self-end rounded-2xl bg-muted px-4 py-2.5 text-sm leading-5">{ASK}</p>
-          {w.compare ? (
-            <section data-compare tabIndex={-1} aria-label="Two answers, side by side" className="grid gap-2 outline-offset-2 sm:grid-cols-2">
-              <Answer id={w.first} auto={w.firstAuto} w={w} a={a} side />
-              <Answer id={w.compare} auto={false} w={w} a={a} side />
-            </section>
-          ) : (
-            <Answer id={w.first} auto={w.firstAuto} w={w} a={a} />
-          )}
-          {w.confirm ? <Confirm m={w.confirm} a={a} /> : !w.compare && (
-            <div className="flex flex-wrap gap-1.5">
-              {others.map((m) => <Button key={m} type="button" size="sm" variant="ghost" data-compare-with={m} onClick={() => a.onCompare(m)}><Split aria-hidden />Compare with {modelOf(m).name}</Button>)}
-            </div>
-          )}
-        </>
-      )}
-      {!w.asked && (
-        <>
-          {w.open && <ModelMenu w={w} a={a} />}
-          {w.confirm && <Confirm m={w.confirm} a={a} />}
-          <div className="flex flex-col gap-2 rounded-xl border p-2">
-            <p className="px-1 text-sm leading-5">{ASK}</p>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Button type="button" size="sm" variant="ghost" data-action="model" aria-expanded={w.open} aria-label={`Model: ${label}. Change`} onClick={() => a.onOpen(!w.open)}>{w.pick === "auto" && <Sparkle aria-hidden />}{label}<ChevronDown aria-hidden /></Button>
-              <Button type="button" size="icon" aria-label="Send" data-action="send" onClick={a.onSend}><SendHorizontal aria-hidden /></Button>
-            </div>
+      <ChatShell minHeight={460}
+        composer={
+          <div className="flex flex-col gap-2">
+            {w.confirm && <Confirm m={w.confirm} a={a} />}
+            {w.asked ? (
+              <Composer box={box} value={reply} onChange={setReply} onSend={() => {}} canSend={false} placeholder="Reply to Atlas" end={<ModelMenu w={w} a={a} box={box} />} />
+            ) : (
+              <Composer box={box} value={text} onChange={setText} onSend={a.onSend} end={<ModelMenu w={w} a={a} box={box} />} />
+            )}
           </div>
-        </>
-      )}
+        }>
+        {w.convo === "vega1" && (
+          <div data-leaving className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5">
+            <p className="text-sm leading-5">This conversation uses Vega 1, which leaves on 23 Dec. After that it carries on with Vega.</p>
+            <Button type="button" size="sm" variant="outline" className="self-start" data-action="move" onClick={a.onMove}>Switch to Vega now</Button>
+          </div>
+        )}
+        {w.asked && w.first ? (
+          <>
+            <p className="max-w-[85%] self-end rounded-2xl bg-muted px-4 py-2.5 text-sm leading-5">{ASK}</p>
+            {w.compare ? (
+              <section data-compare tabIndex={-1} aria-label="Two answers, side by side" className="grid gap-2 outline-offset-2 sm:grid-cols-2">
+                <Answer id={w.first} auto={w.firstAuto} w={w} a={a} side />
+                <Answer id={w.compare} auto={false} w={w} a={a} side />
+              </section>
+            ) : (
+              <>
+                <Answer id={w.first} auto={w.firstAuto} w={w} a={a} />
+                {!w.confirm && <CompareMenu w={w} a={a} />}
+              </>
+            )}
+          </>
+        ) : !w.convo && (
+          <p className="text-sm leading-5 text-muted-foreground">What can I help with?</p>
+        )}
+      </ChatShell>
     </div>
   );
 }
