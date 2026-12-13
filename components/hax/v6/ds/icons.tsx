@@ -10,6 +10,7 @@ import {
   CalendarDays as LCalendarDays,
   Check as LCheck,
   ChevronDown as LChevronDown,
+  ChevronLeft as LChevronLeft,
   ChevronRight as LChevronRight,
   ChevronUp as LChevronUp,
   CircleAlert as LCircleAlert,
@@ -73,6 +74,25 @@ import {
   Split as LSplit,
   Ban as LBan,
   UserRound as LUserRound,
+  Mic as LMic,
+  MicOff as LMicOff,
+  AudioLines as LAudioLines,
+  Image as LImage,
+  Paperclip as LPaperclip,
+  SlidersHorizontal as LSlidersHorizontal,
+  Palette as LPalette,
+  Plug as LPlug,
+  Folder as LFolder,
+  BookOpen as LBookOpen,
+  Wrench as LWrench,
+  Telescope as LTelescope,
+  Mail as LMail,
+  HardDrive as LHardDrive,
+  Scan as LScan,
+  AppWindow as LAppWindow,
+  Keyboard as LKeyboard,
+  Quote as LQuote,
+  Copy as LCopy,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -116,6 +136,7 @@ export const Brain = icon("Brain", LBrain);
 export const CalendarDays = icon("CalendarDays", LCalendarDays);
 export const Check = icon("Check", LCheck);
 export const ChevronDown = icon("ChevronDown", LChevronDown);
+export const ChevronLeft = icon("ChevronLeft", LChevronLeft);
 export const ChevronRight = icon("ChevronRight", LChevronRight);
 export const ChevronUp = icon("ChevronUp", LChevronUp);
 export const CircleAlert = icon("CircleAlert", LCircleAlert);
@@ -179,3 +200,22 @@ export const EyeOff = icon("EyeOff", LEyeOff);
 export const Split = icon("Split", LSplit);
 export const Ban = icon("Ban", LBan);
 export const UserRound = icon("UserRound", LUserRound);
+export const Mic = icon("Mic", LMic);
+export const MicOff = icon("MicOff", LMicOff);
+export const AudioLines = icon("AudioLines", LAudioLines);
+export const ImageIcon = icon("Image", LImage);
+export const Paperclip = icon("Paperclip", LPaperclip);
+export const Scan = icon("Scan", LScan);
+export const AppWindow = icon("AppWindow", LAppWindow);
+export const Keyboard = icon("Keyboard", LKeyboard);
+export const Quote = icon("Quote", LQuote);
+export const Copy = icon("Copy", LCopy);
+export const SlidersHorizontal = icon("SlidersHorizontal", LSlidersHorizontal);
+export const Palette = icon("Palette", LPalette);
+export const Plug = icon("Plug", LPlug);
+export const Folder = icon("Folder", LFolder);
+export const BookOpen = icon("BookOpen", LBookOpen);
+export const Wrench = icon("Wrench", LWrench);
+export const Telescope = icon("Telescope", LTelescope);
+export const Mail = icon("Mail", LMail);
+export const HardDrive = icon("HardDrive", LHardDrive);
