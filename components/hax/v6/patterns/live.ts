@@ -1,4 +1,17 @@
 import type { Page } from "./data";
+import { LIVE as STRUCTUREDOUTPUT_LIVE } from "../structured-output/live";
+import { LIVE as VARIATIONS_LIVE } from "../variations/live";
+import { LIVE as SUMMARY_LIVE } from "../summary/live";
+import { LIVE as MULTIMODALOUTPUT_LIVE } from "../multimodal-output/live";
+import { LIVE as CITATIONS_LIVE } from "../citations/live";
+import { LIVE as CONFIDENCEINDICATORS_LIVE } from "../confidence-indicators/live";
+import { LIVE as REFERENCES_LIVE } from "../references/live";
+import { LIVE as ERROREMPTYSTATES_LIVE } from "../error-empty-states/live";
+import { LIVE as STREAMING_LIVE } from "../streaming/live";
+import { LIVE as TRANSCRIPT_LIVE } from "../transcript/live";
+import { LIVE as PROCESSINGSTEPS_LIVE } from "../processing-steps/live";
+import { LIVE as FOOTPRINTS_LIVE } from "../footprints/live";
+import { LIVE as CONTROLS_LIVE } from "../controls/live";
 
 // v6 patterns whose preview is a live React component instead of the draft's HTML. One component
 // serves both kits: the kit switch changes only the design system it draws in (shadcn/ui or
@@ -13,6 +26,32 @@ import type { Page } from "./data";
 export type Live = { kit: number; page?: Partial<Page>; places?: string[]; m3?: boolean };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
+  // StructuredOutput (13 Dec), its page text in ../structured-output/live.ts
+  "structured-output": STRUCTUREDOUTPUT_LIVE,
+  // Variations (13 Dec), its page text in ../variations/live.ts
+  "variations": VARIATIONS_LIVE,
+  // Summary (13 Dec), its page text in ../summary/live.ts
+  "summary": SUMMARY_LIVE,
+  // MultimodalOutput (13 Dec), its page text in ../multimodal-output/live.ts
+  "multimodal-output": MULTIMODALOUTPUT_LIVE,
+  // Citations (13 Dec), its page text in ../citations/live.ts
+  "citations": CITATIONS_LIVE,
+  // ConfidenceIndicators (13 Dec), its page text in ../confidence-indicators/live.ts
+  "confidence-indicators": CONFIDENCEINDICATORS_LIVE,
+  // References (13 Dec), its page text in ../references/live.ts
+  "references": REFERENCES_LIVE,
+  // Streaming (10 Dec), its page text in ../streaming/live.ts
+  "streaming": STREAMING_LIVE,
+  // ErrorEmptyStates (13 Dec), its page text in ../error-empty-states/live.ts
+  "error-empty-states": ERROREMPTYSTATES_LIVE,
+  // Transcript (10 Dec), its page text in ../transcript/live.ts
+  "transcript": TRANSCRIPT_LIVE,
+  // ProcessingSteps (10 Dec), its page text in ../processing-steps/live.ts
+  "processing-steps": PROCESSINGSTEPS_LIVE,
+  // Footprints (10 Dec), its page text in ../footprints/live.ts
+  "footprints": FOOTPRINTS_LIVE,
+  // Controls (10 Dec), its page text in ../controls/live.ts
+  "controls": CONTROLS_LIVE,
   // Activity Record rebuilt on 1 Dec from how Claude, Codex and ChatGPT keep the record of an agent's
   // work (research and spec on the HAX Components board): the steps fold under the answer, the
   // answer cites them, the transcript and Rewind sit under the turn, and a session list holds work
@@ -2565,6 +2604,577 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   <button type="button">Use this</button>
   <button type="button">Keep mine</button>
 </section>`,
+      },
+    },
+  },
+  "modes": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people choose how the assistant answers, from quick to thorough, with what each costs in time and usage; every answer says which mode gave it, and Auto says what it picked and why.",
+      solves: [
+        "The same question can need a quick answer or a careful one. Claude puts Effort under the model menu, from Low to Max, with one line on the trade-off and Max flagged as 4× or more usage; ChatGPT has a Chat and Work switch and a Thinking effort slider; Codex sets reasoning effort everywhere and keeps a separate Plan mode. Done badly, modes are named for the machine (low, xhigh), hide what they cost, change answers already given, or switch on their own without saying so.",
+        "Modes offers a few choices named for what you get, each with how long it takes and what it uses. The current mode sits on the box, and a change applies to the next message only. Every answer says which mode gave it, how long it took and what it read. Auto picks for each message and says which and why, and any answer can be asked again in a deeper mode, keeping the first. In a shared channel each person's mode is their own.",
+      ],
+      steps: [
+        { n: "01", title: "Name modes for what you get", text: "Quick, Balanced, Thorough, each with its time and usage." },
+        { n: "02", title: "Show the mode on the box", text: "A change applies to the next message, not to answers already given." },
+        { n: "03", title: "Label every answer", text: "Which mode gave it, how long it took, and what it read." },
+        { n: "04", title: "Auto says what it picked", text: "And why, with a way to use another mode instead." },
+        { n: "05", title: "Ask again in another mode", text: "The new answer goes below; the first one is kept." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person picks how the agent answers, and sees which mode gave each answer." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel each person's mode is their own, and each answer says whose mode gave it." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone is about to ask, or wants a quicker or deeper answer", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers a few modes with their time and usage, and labels each answer with the mode that gave it", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the box, chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to pick a mode, use Auto, or ask again in another", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone is about to send a message", "An answer was quicker or shallower than they needed", "Someone asks the agent in a shared channel"]}, {"title": "What the agent does", "text": "It shows the current mode on the box, offers modes with their time and usage, applies a change to the next message only, labels each answer with its mode, time and sources, says what Auto picked and why, and never changes an answer already given."}, {"title": "What the receiver can do", "text": "Pick a mode, turn Auto on or off, ask again in a deeper mode and keep both answers, use another mode instead of Auto's pick, and set the mode new conversations start in."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "The person picks how the agent answers, and a change never touches answers already given." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each mode says what it costs, and each answer says which mode gave it." },
+      ],
+      related: [
+        { id: "model-selection", name: "Model Selection" },
+        { id: "parameters", name: "Parameters" },
+        { id: "prompt-enhancer", name: "Prompt Enhancer" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Modes named for what you get, with their cost; the change applies to the next message; each answer labelled -->
+<fieldset>
+  <legend>How should Atlas answer?</legend>
+  <p>Applies to your next message. Answers already given keep their mode.</p>
+  <label><input type="radio" name="mode" value="quick" /> Quick
+    <small>A short answer from what Atlas already knows. A few seconds · Uses the least</small></label>
+  <label><input type="radio" name="mode" value="balanced" checked /> Balanced (Recommended)
+    <small>Checks the three contracts, then answers. About 20 seconds</small></label>
+  <label><input type="radio" name="mode" value="thorough" /> Thorough
+    <small>Reads every contract and ticket. 1 to 2 minutes · About 3× more of your plan</small></label>
+  <label><input type="radio" name="mode" value="auto" /> Auto
+    <small>Atlas picks for each message, and says which and why.</small></label>
+</fieldset>
+
+<article aria-label="Balanced answer">
+  <p>Renew Northwind and Fabrikam…</p>
+  <p><span>Balanced</span> · 21 s · 3 sources read</p>
+  <button type="button">Ask again in Thorough</button>
+</article>`,
+      },
+    },
+  },
+  "voice-and-tone": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Sets the voice of what the agent writes for you to send, from a team voice with rules to your own; every draft says which voice and rules shaped it, and switching voice changes that draft only.",
+      solves: [
+        "What an agent writes for you goes out under your name or your team's, so it has to sound right every time without restating it. ChatGPT has a Base style and tone menu and a switch to reference your writing style from your chats, files and apps; Claude has styles, including custom ones made from writing samples; Codex follows the writing rules in a repository's AGENTS.md. Done badly, the voice is invisible: nobody can tell which rules shaped a draft, who set them, or what was read to learn “your” voice.",
+        "Voice & Tone offers a few named voices, each with a sample sentence. A team voice comes with its rules and says who set them; your own voice learns only from emails you pick, and nothing else. Every draft says which voice wrote it and can show what each rule changed. Another voice rewrites that draft only, and your default stays. In a team channel the team voice applies, and the post says who set it.",
+      ],
+      steps: [
+        { n: "01", title: "Name voices, with a sample", text: "Team voice, My voice, Formal, Plain and short." },
+        { n: "02", title: "Say who set the rules", text: "A team voice lists its rules and who can change them." },
+        { n: "03", title: "Label every draft", text: "Which voice wrote it, and what each rule changed." },
+        { n: "04", title: "Switch for this draft only", text: "Another voice rewrites the draft; the default stays." },
+        { n: "05", title: "Learn only from what's picked", text: "My voice reads the emails chosen, and nothing else." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person picks the voice of what the agent writes for them, and sees which voice shaped each draft." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a team channel the team voice applies, and each post says who set it." },
+      ],
+      spec: [{"t": "When "}, {"t": "the agent writes something for a person to send or post", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "writes it in a named voice and says which voice and rules shaped it", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person sending it, and the people who'll read it", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to send it, try another voice, or change their default", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["The agent drafts an email, post or note for someone to send", "Someone posts a draft in a team channel", "Someone sets the voice things they send start in"]}, {"title": "What the agent does", "text": "It writes in the default voice, labels the draft with that voice and who set it, shows what each team rule changed, rewrites only that draft when another voice is picked, uses the team voice in team channels, and learns My voice only from the emails picked."}, {"title": "What the receiver can do", "text": "Send the draft, see what the rules changed, try another voice for this draft, pick the voice for a post, set their default voice, and choose which emails My voice learns from, or turn it off."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each draft says which voice wrote it, who set it, and what its rules changed." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Switching voice changes one draft, and My voice learns only from what the person picks." },
+      ],
+      related: [
+        { id: "personality", name: "Personality" },
+        { id: "preset-styles", name: "Preset Styles" },
+        { id: "modes", name: "Modes" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- A draft labelled with its voice and who set it; what each rule changed; another voice for this draft only -->
+<section aria-labelledby="vt-h" tabindex="-1">
+  <h4 id="vt-h">Email to 6 customers</h4>
+  <p><span>Team voice</span> Set for the workspace by Priya Shah, Marketing</p>
+  <p>Your files are safe. We fixed the bug that cut CSV exports short…</p>
+  <details>
+    <summary>What Team voice changed (4)</summary>
+    <ul>
+      <li>Changed “users” to “customers” twice <small>Rule: Say “customers”, not “users”</small></li>
+      <li>Removed 2 exclamation marks <small>Rule: No exclamation marks</small></li>
+    </ul>
+  </details>
+  <div role="group" aria-label="Voice for this draft">
+    <button type="button" aria-pressed="true">Team voice</button>
+    <button type="button" aria-pressed="false">My voice</button>
+    <button type="button" aria-pressed="false">Formal</button>
+  </div>
+  <p>Changes this draft only. Things you send still start in Team voice.</p>
+  <button type="button">Send to 6 customers</button>
+</section>`,
+      },
+    },
+  },
+  "preset-styles": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Offers reusable visual styles, each shown as a picture before anything is made; a reference image gives its style only, every result says which style made it, and a project can lock a style.",
+      solves: [
+        "A style name like “editorial” or “brand” means little until you see it, and a look that drifts makes a set of images feel unrelated. ChatGPT's Images page opens on Templates, a grid of pictures showing each look; Claude's + menu has Design system, which what it builds then follows. Done badly, styles are words with no picture, a reference image copies its people or logo, a new style overwrites the image you had, or a team's look is broken by whoever made the last image.",
+        "Preset Styles shows each style as a picture, with one line on its look, before anything is made. A reference image gives its style only, and says what it took and what it left out. Every result says which style made it; another style makes a new version and keeps the first. A project can lock a style and say who did; an image in another style gets a version in the locked one rather than breaking the set.",
+      ],
+      steps: [
+        { n: "01", title: "Show the style, not just its name", text: "A picture of each look, with one line on it." },
+        { n: "02", title: "Take only the style from a reference", text: "Say what it took, and leave out people and logos." },
+        { n: "03", title: "Label every result", text: "Which style made it, and where that style came from." },
+        { n: "04", title: "Another style, another version", text: "The first one is kept." },
+        { n: "05", title: "Lock a style for a project", text: "Say who locked it; make a version in it rather than break the set." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person picks a style by its picture, and sees which style made each result." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A shared project can lock a style; everyone sees who locked it, and images added come in that style." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone is about to make an image or other visual", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers styles as pictures, and labels each result with the style that made it", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person making it, and the people sharing the project", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared board and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to pick a style, add a reference, or try another and keep both", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone asks for an image or visual", "Someone adds a reference image", "Someone adds an image to a project with a locked style"]}, {"title": "What the agent does", "text": "It shows each style as a picture, takes only the style from a reference and says what it left out, labels each result with its style, makes a new version for another style and keeps the first, and makes a version in a project's locked style rather than break the set."}, {"title": "What the receiver can do", "text": "Pick a style, add or remove a reference image, try another style and keep both, add to a shared board, set the style new images start in, and choose whether reference styles are saved."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each style is shown before it's used, and each result says which style made it." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Another style never overwrites a result, and a reference gives only its style." },
+      ],
+      related: [
+        { id: "voice-and-tone", name: "Voice & Tone" },
+        { id: "variations", name: "Variations" },
+        { id: "inpainting", name: "Inpainting" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Styles as pictures; a reference gives its style only; each result labelled; another style keeps the first -->
+<div role="radiogroup" aria-label="Style">
+  <button type="button" role="radio" aria-checked="true">
+    <img src="brand.png" alt="Brand: our blue and orange, rounded shapes" /> Brand
+  </button>
+  <button type="button" role="radio" aria-checked="false">
+    <img src="flat.png" alt="Flat illustration: bold shapes, no shading" /> Flat illustration
+  </button>
+</div>
+<p>cafe-poster.jpg · Took its style: muted greens and cream, paper grain, wide margins.
+  Left out: the two people in it and the café's logo.</p>
+
+<article aria-label="Version 2, Hand-drawn">
+  <img src="banner-v2.png" alt="Launch banner, hand-drawn" />
+  <p><span>Hand-drawn</span> Version 2 · The earlier version is kept above.</p>
+</article>`,
+      },
+    },
+  },
+  "attachments": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people attach files for the task at hand, and says what was read from each, all, part or nothing and why; answers say which file and page each point came from, and a removed file isn't used again.",
+      solves: [
+        "Attaching a file feels like handing it over whole, but an assistant may read only part of it: one sheet of a spreadsheet, the first pages of a long PDF, or nothing at all from a scan with no text. ChatGPT's + menu has Add photos & files, Add from library and Add browser tabs; Claude's has Upload or add files; Codex brings in workspace files with @. Done badly, an answer sounds complete while a file went unread, nobody can tell which file a claim came from, a removed file still shapes later answers, and a file posted in a channel reaches people the poster didn't think of.",
+        "Attachments shows each file by name, type and size, with Remove, and says what was read: all of it, part of it, or nothing and why, with a way to read the rest. Before sending, it says what it will use. The answer says which file and page each point came from, and names any file it didn't read. A removed file isn't used again. Posting a file in a channel first says who can open it, guests included, and offers to post without it.",
+      ],
+      steps: [
+        { n: "01", title: "Show each file, with Remove", text: "Its name, type and size." },
+        { n: "02", title: "Say what was read", text: "All, part, or nothing and why, with a way to read the rest." },
+        { n: "03", title: "Point to the file and page", text: "Every point in the answer says where it came from." },
+        { n: "04", title: "Name what wasn't read", text: "So the answer never sounds more complete than it is." },
+        { n: "05", title: "Say who can open a posted file", text: "Before it goes into a channel, guests included." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees what was read from each file, and where each point in the answer came from." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "Before a file is posted in a channel, the poster sees who can open it, and can post without it." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone attaches files to a request", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "says what it read from each file, and which file and page each point came from", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking, and anyone who can open a posted file", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "the box, chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to read the rest, remove a file, or post with or without it", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone attaches a file to a request", "A file can be read only in part, or not at all", "Someone posts a file in a shared channel"]}, {"title": "What the agent does", "text": "It shows each file with what was read and why, offers to read the rest, says what it will use before sending, cites the file and page for each point, names files it didn't read, stops using a removed file, and says who can open a file before it's posted."}, {"title": "What the receiver can do", "text": "Remove a file, read the rest of one, send, follow each point to its file and page, post with or without the file, and choose how long files are kept and whether scans are read automatically."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each file says what was read, and each point says which file and page it came from." },
+        { role: "Also supports", name: "Control", slug: "control", why: "Files can be removed, read in full, or kept out of a channel." },
+      ],
+      related: [
+        { id: "visual-input", name: "Visual Input" },
+        { id: "connectors", name: "Connectors" },
+        { id: "knowledge-bases", name: "Knowledge Bases" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Each file with what was read; the answer cites file and page; unread files named -->
+<ul aria-label="Attached files">
+  <li>Northwind-2026-draft.pdf · PDF · 16 pages · Read all 16 pages
+    <button type="button" aria-label="Remove Northwind-2026-draft.pdf">×</button></li>
+  <li>pricing.xlsx · Spreadsheet · 3 sheets · Read 1 of 3 sheets: Renewal.
+    <button type="button">Read all sheets</button>
+    <button type="button" aria-label="Remove pricing.xlsx">×</button></li>
+  <li>signed-addendum.pdf · Couldn't read: it's a scan with no text in it.
+    <button type="button">Read it as images</button></li>
+</ul>
+<p>Atlas will use 4 files: 2 in full, 1 in part, 1 not read.</p>
+
+<section aria-label="Atlas's answer">
+  <p>The notice period doubles, from 30 to 60 days.
+    <span>Northwind-2025.pdf · p. 9</span> <span>Northwind-2026-draft.pdf · p. 10</span></p>
+  <p>signed-addendum.pdf wasn't read, so nothing in it is here.</p>
+</section>`,
+      },
+    },
+  },
+  "connectors": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Connects approved services so the agent can read current information; each answer says where it looked and what it couldn't search, each connection reaches only what's picked, and a private source asks its owner before sharing.",
+      solves: [
+        "Connected services let an assistant answer from today's email, chat and files instead of guessing. Claude's connector pages say what each can do, which host it can send data to and whether sign-in is required, and split read-only tools from write and delete ones; ChatGPT's + menu offers connected apps such as Gmail. Done badly, an expired sign-in is skipped silently and the answer sounds complete, a connection reaches a whole Drive when one folder was meant, and in a shared channel the agent quotes one person's private email to everyone.",
+        "Connectors makes each answer say where it looked, and names any service it couldn't search and why, with Reconnect and search. Each point says which service it came from. Each connection reaches only the folders, labels and channels picked, and says what it can't see; connections are read only. In a shared channel, when the answer sits in one person's private source, the agent asks that person first and shares only the line they approve.",
+      ],
+      steps: [
+        { n: "01", title: "Say where it looked", text: "Each service searched, with the scope it reached." },
+        { n: "02", title: "Name what it couldn't search", text: "An expired sign-in or a service turned off, with Reconnect." },
+        { n: "03", title: "Point to the source", text: "Each point says which service and item it came from." },
+        { n: "04", title: "Reach only what's picked", text: "Folders, labels and channels, and say what's out of reach." },
+        { n: "05", title: "Ask the owner before sharing", text: "A private source stays private until its owner says otherwise." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees where the agent looked, what it couldn't search, and what each connection can reach." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel, an answer from one person's private source waits for that person to share it." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone asks about information held in a connected service", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "searches only the connected scope, and says where it looked and what it couldn't search", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking, and the owner of any private source", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to reconnect, change the scope, or share or keep a private line", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone asks about something held in a connected service", "A connection's sign-in has expired or it's turned off", "Someone in a channel asks about something in another person's private source"]}, {"title": "What the agent does", "text": "It says which services it will search, searches only the picked folders, labels and channels, cites the service and item for each point, names any service it couldn't search with a way to reconnect, stays read only, and asks a private source's owner before sharing anything from it."}, {"title": "What the receiver can do", "text": "Reconnect and search, turn a connection on or off, pick which folders it reaches, follow each point to its source, and, as the owner, share one line or keep it private."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Each connection reaches only what's picked, and a private source is shared only by its owner." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each answer says where it looked, and what it couldn't search." },
+      ],
+      related: [
+        { id: "attachments", name: "Attachments" },
+        { id: "mcp-connectors", name: "MCP Connectors" },
+        { id: "knowledge-bases", name: "Knowledge Bases" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Each point with its source; where it looked, and what it couldn't search, with Reconnect -->
+<section aria-label="Atlas's answer">
+  <p>Dana at Northwind offered 5% off for a two-year term.
+    <span>Gmail · Email from Dana Ito, 3 Dec</span></p>
+  <p>This may be missing what's in Google Drive.</p>
+  <ul aria-label="Looked in">
+    <li>✓ Gmail · Vendors label</li>
+    <li>✓ Slack · #vendors and #legal</li>
+    <li>! Google Drive · Not searched: the sign-in expired
+      <button type="button">Reconnect and search</button></li>
+  </ul>
+</section>
+
+<fieldset>
+  <legend>Drive folders Atlas can read</legend>
+  <label><input type="checkbox" checked /> Vendors</label>
+  <label><input type="checkbox" checked /> Contracts</label>
+  <label><input type="checkbox" /> HR</label>
+  <p>Atlas can't see HR, Finance, or anything else in your Drive.</p>
+</fieldset>`,
+      },
+    },
+  },
+  "mcp-connectors": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets connected tools act as well as read: anything that changes or sends shows the tool, its inputs and its effect, and waits to be run, edited or skipped; each tool can be allowed, need approval or be blocked.",
+      solves: [
+        "Once an assistant can act through connected tools, a request like “move the call and tell Dana” turns into calendar changes and emails sent in your name. Claude's connector pages split each server's tools into read-only and write or delete, and set each to Always allow, Needs approval, Always ask or Blocked; they also say which host each connector can send data to. Done badly, actions run before anyone sees them, an approval hides what will actually be sent, a blocked tool is worked around another way, nobody knows what can be undone, and in a shared channel anyone can make the agent act with someone else's account.",
+        "MCP Connectors lets reading run on its own and say so. Anything that changes or sends shows the tool, its inputs, its effect, where data goes and whether it can be undone, and waits to be run, edited or skipped, one action at a time. A blocked tool says it's blocked rather than finding another way. After an action runs, it offers Undo where it can and says plainly where it can't. In a shared channel the approval goes privately to the person whose account would act.",
+      ],
+      steps: [
+        { n: "01", title: "Let reading run, and say so", text: "Read-only tools run on their own, named in the reply." },
+        { n: "02", title: "Show the action before it runs", text: "The tool, its inputs, its effect, and where data goes." },
+        { n: "03", title: "Run, edit or skip each one", text: "One approval per action, not one for the whole plan." },
+        { n: "04", title: "Say what can be undone", text: "Move it back; an email can't be unsent." },
+        { n: "05", title: "Ask the account's owner", text: "In a channel, only the person whose account acts can approve." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sees each action before it runs, and approves, edits or skips it." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel, an action with someone's account waits for that person, whoever asked." },
+      ],
+      spec: [{"t": "When "}, {"t": "a request needs a connected tool to change or send something", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "shows the tool, its inputs, its effect and whether it can be undone, and waits", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person whose account would act", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to run, edit or skip it, undo it, or change what each tool may do", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["A request needs a tool that changes or sends something", "A tool the request needs is blocked", "Someone in a channel asks for an action with another person's account"]}, {"title": "What the agent does", "text": "It runs read-only tools and names them, previews each change or send with its inputs, effect, data destination and undo, waits for each approval, never works around a blocked tool, offers Undo where it can, and sends approvals to the account's owner."}, {"title": "What the receiver can do", "text": "Run, edit or skip each action, undo one that can be undone, approve or decline an action asked for by someone else, and set each tool to Always allow, Needs approval or Blocked."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "Nothing changes or sends until its own approval, and blocked means blocked." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each action shows its inputs, its effect, and whether it can be undone." },
+      ],
+      related: [
+        { id: "connectors", name: "Connectors" },
+        { id: "action-plan", name: "Action Plan" },
+        { id: "chained-action", name: "Chained Action" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- One action: the tool, its inputs, its effect, where data goes, and whether it can be undone -->
+<li aria-label="Calendar: Update event, needs approval">
+  <h5>Calendar: Update event <span>Needs approval</span></h5>
+  <dl>
+    <dt>Time</dt><dd><s>Thu 9 Jan, 10:00</s> → Tue 14 Jan, 10:00</dd>
+    <dt>Effect</dt><dd>Jordan Lee and Dana Ito get an updated invite.</dd>
+    <dt>Undo</dt><dd>Can be moved back.</dd>
+  </dl>
+  <p>Sends data to mcp.calendar.example.com</p>
+  <button type="button">Run</button>
+  <button type="button">Skip</button>
+</li>
+<li aria-label="Gmail: Send email, needs approval">
+  <h5>Gmail: Send email</h5>
+  <dl><dt>To</dt><dd>dana.ito@northwind.example</dd><dt>Undo</dt><dd>Can't be unsent once sent.</dd></dl>
+  <button type="button">Send</button> <button type="button">Edit</button> <button type="button">Skip</button>
+</li>`,
+      },
+    },
+  },
+  "knowledge-bases": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Gives the agent maintained collections of approved documents to answer from; each claim cites its document, section and last update, a gap is said rather than filled in, and anyone can flag a source as out of date.",
+      solves: [
+        "Policy and product questions should be answered from the company's own documents, not the model's general knowledge. Claude Projects keep Instructions and Files beside the chat for every conversation in the project; ChatGPT offers Add from library and projects. Done badly, nobody can tell which documents an answer drew on, an old template is quoted as if it were current, a gap in the documents is quietly filled with a plausible guess, and in a shared channel the agent quotes someone's private notes.",
+        "Knowledge Bases shows which collections an answer draws on, and lets people switch them for the next question. Each claim cites its document, section and last update, and older sources are marked. When the collections don't cover something, the agent says so and stops, or adds general knowledge only if allowed, labelled and kept apart. Anyone can flag a source as out of date to its owner, or tell the owner what's missing. In a channel, only collections everyone there can open are used.",
+      ],
+      steps: [
+        { n: "01", title: "Show which collections answer", text: "And let people switch them for the next question." },
+        { n: "02", title: "Cite the document and section", text: "With when it was last updated; mark older ones." },
+        { n: "03", title: "Say what isn't covered", text: "Don't fill a gap from general knowledge without saying so." },
+        { n: "04", title: "Flag sources to their owner", text: "Out of date, or missing, to whoever keeps the collection." },
+        { n: "05", title: "Use only shared collections in channels", text: "Personal notes stay out of shared answers." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person picks the collections, and sees which document and section each claim came from." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel only collections everyone can open are used, and anyone can flag a source to its owner." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone asks a question the company's documents should answer", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "answers from the chosen collections, citing document, section and last update, and names any gap", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking, and each collection's owner", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to switch collections, report a gap, or flag a source as out of date", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone asks about a policy, product or process", "The collections don't cover part of the question", "Someone thinks a cited source is out of date"]}, {"title": "What the agent does", "text": "It names the collections it drew on, cites document, section and last update for each claim, marks older sources, says what isn't covered and doesn't fill it in unless allowed and labelled, passes flags and gaps to each collection's owner, and uses only shared collections in channels."}, {"title": "What the receiver can do", "text": "Switch collections for the next question, follow each claim to its document and section, tell an owner what's missing, flag a source as out of date, and choose what happens when the collections don't cover a question."}]},
+      principles: [
+        { role: "Primary", name: "Clarity", slug: "clarity", why: "Each claim says which document, section and update it came from, and gaps are named." },
+        { role: "Also supports", name: "Control", slug: "control", why: "People pick the collections, and decide whether general knowledge may fill a gap." },
+      ],
+      related: [
+        { id: "connectors", name: "Connectors" },
+        { id: "attachments", name: "Attachments" },
+        { id: "citations", name: "Citations" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Which collections answered; each claim with document, section and update; the gap said out loud -->
+<section aria-label="Atlas's answer">
+  <p>Answered from Support policies, Product docs.</p>
+  <p>Monthly plans can be refunded only within 30 days.
+    <span>Refund policy §2.2 · Support policies</span> <small>Updated 2 Dec</small></p>
+  <p>Refund terms must match the customer agreement in force when they bought.
+    <span>Customer agreement template Clause 7 · Legal templates</span>
+    <small>Updated 3 Sep, may be out of date</small></p>
+  <div role="note">
+    <p>Nothing in these collections says whether Starter has its own refund rule.
+      I haven't filled that in from general knowledge.</p>
+    <button type="button">Tell Support Ops it's missing</button>
+  </div>
+</section>
+<div role="group" aria-label="Answer from">
+  <button type="button" aria-pressed="true">Support policies</button>
+  <button type="button" aria-pressed="false">Legal templates · old</button>
+</div>`,
+      },
+    },
+  },
+  "model-selection": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people choose which model answers, with Auto as the default; each model says what it's for and its speed, quality and cost in words, extra cost is asked first, and two answers can be compared side by side.",
+      solves: [
+        "Products now offer several models at once. Claude's model menu gives each one a line on what it's for and marks one as needing usage credits; ChatGPT's starts on Latest and marks an older model as leaving on a date; Codex shares one model picker across its app, CLI and IDE. Done badly, the picker lists version numbers nobody can compare, a costly model runs without warning, nobody can tell which model wrote an answer, a model disappears without notice, and in a shared space people ask for models the workspace doesn't allow and get a silent swap.",
+        "Model Selection defaults to Auto, which says which model it picked and why. Each model says what it's for and gives its speed, quality and cost in words. A model that costs extra asks first, with an estimate and a cheaper choice. Every answer names the model that wrote it, and can be compared side by side with another model's, keeping the one you want. A leaving model says when and what replaces it. In a shared space the workspace's allowed models apply, and a request for another one goes to whoever decides.",
+      ],
+      steps: [
+        { n: "01", title: "Default to Auto, and say why", text: "Name the model Auto picked, and the reason." },
+        { n: "02", title: "Describe each model in words", text: "What it's for; its speed, quality and cost." },
+        { n: "03", title: "Ask before extra cost", text: "With an estimate, and a cheaper choice beside it." },
+        { n: "04", title: "Compare side by side", text: "Two answers to the same question; keep one." },
+        { n: "05", title: "Say when a model is leaving", text: "The date, and what the conversation moves to." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person picks a model or leaves it on Auto, and sees which model wrote each answer." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel the workspace's allowed models apply, and the agent says when it used a different one." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone sends a message, or opens the model menu", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "names the model it used and why, describes each choice in words, and asks before extra cost", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to keep Auto, pick a model, compare two answers, or change the default", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone sends a message on Auto or a chosen model", "A chosen model costs extra", "A model the conversation uses is leaving", "Someone in a channel asks for a model the workspace doesn't allow"]}, {"title": "What the agent does", "text": "It names the model on every answer and, on Auto, why it picked it; describes each model's purpose, speed, quality and cost in words; asks before extra cost with an estimate; shows two answers side by side on request; says when a model leaves and what replaces it; and keeps to the workspace's allowed models in channels."}, {"title": "What the receiver can do", "text": "Keep Auto or pick a model, confirm or decline extra cost, compare and keep one of two answers, move off a leaving model, ask whoever decides to allow another model, and set the default for new conversations."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "People choose the model or leave it to Auto, and extra cost waits for a yes." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each answer names its model, and each model is described in plain words." },
+      ],
+      related: [
+        { id: "modes", name: "Modes" },
+        { id: "parameters", name: "Parameters" },
+        { id: "cost-estimates", name: "Cost Estimates" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- The model menu: Auto first, each model in plain words -->
+<fieldset>
+  <legend>Which model answers</legend>
+  <label><input type="radio" name="model" value="auto" checked> Auto
+    <small>Picks a model for each message, and says which and why.</small></label>
+  <label><input type="radio" name="model" value="orion"> Orion <span>Extra credits</span>
+    <small>For long, hard work · Speed: Slowest · Quality: Most thorough · Cost: Uses extra credits</small></label>
+  <label><input type="radio" name="model" value="vega1"> Vega 1 <span>Leaving 23 Dec</span>
+    <small>The older Vega. Vega replaces it.</small></label>
+</fieldset>
+
+<!-- Every answer names its model -->
+<article aria-label="Vega's answer">
+  <p><span>Vega</span> Picked by Auto: a long document, but a summary · 18 s</p>
+  <p>Three findings need action before launch…</p>
+  <button type="button">Compare with Orion</button>
+</article>`,
+      },
+    },
+  },
+  "filters": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Lets people limit what the assistant searches, reads or returns: common filters sit as chips, the rest are grouped, each change says how the results moved, and what was left out is listed with the reason.",
+      solves: [
+        "Search, research and retrieval answers depend on what the assistant was allowed to look at. ChatGPT's search and deep research, Claude's research, and Codex's file and folder scope all narrow the sources before an answer is written. Done badly, filters are hidden in a settings page, nobody can tell which ones are on, a change silently reshuffles the results, a filter quietly removes the one source that mattered, an empty result just says “no results”, and a shared list looks complete when it was filtered.",
+        "Filters keeps the common ones as chips above the results and groups the rest under More filters, with a count of how many are on. Each change says how the results moved. What the filters left out is one tap away, each with its reason. When nothing matches, it names the filter that removed the most and offers to remove just that one. A shared post carries the filters it used, so others can see what was left out and look without them.",
+      ],
+      steps: [
+        { n: "01", title: "Keep common filters as chips", text: "Group the rest under More filters, with a count of those on." },
+        { n: "02", title: "Say how the results moved", text: "Each change shows the count before and after." },
+        { n: "03", title: "List what was left out", text: "Each source with the filter that removed it." },
+        { n: "04", title: "Loosen one filter, not all", text: "When nothing matches, name the one that removed the most." },
+        { n: "05", title: "Carry filters into shared posts", text: "Others see what was left out and can look without them." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sets the filters and sees what each change left in and out." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A shared post names its filters, and anyone can see what was left out without changing the post." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone searches, or changes a filter", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "shows the filters in use, how the results moved, and what was left out and why", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person searching, and anyone a result is shared with", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to change a filter, remove one, see what was left out, or choose which filters show", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone searches with filters on", "A filter changes after results are shown", "Nothing matches the filters", "Filtered results are shared with others"]}, {"title": "What the agent does", "text": "It shows the filters in use in plain words, the count before and after each change, and each left-out source with its reason; when nothing matches it names the filter that removed the most; and it keeps the filters on any shared post."}, {"title": "What the receiver can do", "text": "Change or clear filters, open More filters, see what was left out, remove the one filter that emptied the results, look at a shared list without its filters, and choose which filters show as chips."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "People set each filter and can loosen one at a time." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Every change shows how the results moved and what was left out." },
+      ],
+      related: [
+        { id: "parameters", name: "Parameters" },
+        { id: "searching-filtering", name: "Searching & Filtering" },
+        { id: "knowledge-bases", name: "Knowledge Bases" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Common filters as chips; the count before and after; what was left out, with reasons -->
+<section aria-label="Filters">
+  <div role="group" aria-label="Type">
+    <button type="button" aria-pressed="true">Studies</button>
+    <button type="button" aria-pressed="false">Reports</button>
+    <button type="button" aria-pressed="false">News</button>
+  </div>
+  <button type="button" aria-expanded="false">More filters (1 on)</button>
+</section>
+<section aria-label="Results">
+  <p><strong>3 of 8 sources</strong> · Filters: Studies · Since 2020 · With studies only: 6 → 3</p>
+  <ul>…</ul>
+  <button type="button" aria-expanded="true">Left out by your filters (5)</button>
+  <ul>
+    <li>Why some firms dropped the four-day week · Left out: news, not studies</li>
+    <li>Shorter hours and burnout in nursing · Left out: from 2019, before 2020</li>
+  </ul>
+</section>`,
+      },
+    },
+  },
+  "parameters": {
+    kit: 0,
+    m3: true,
+    places: ["Chat", "Shared UI", "Settings panel", "State signal"],
+    page: {
+      summary: "Exposes generation settings as plain-language controls for length, detail and creativity; each says what it does, a change says what the rewrite will be before it runs, and each draft is labelled with the settings that made it.",
+      solves: [
+        "People want more say over how an output is written without learning model settings. ChatGPT's personalization pairs a base style with plain characteristics instead of temperature; Claude offers response styles and an Effort menu; Codex shows reasoning effort as Low, Medium and High. Done badly, the controls are sliders named after model internals, nobody can tell what a setting will change until it has, two settings quietly fight each other, a rewrite replaces the draft you liked, and a good result can't be reproduced because nobody knows what made it.",
+        "Parameters offers Length, Detail and Creativity in plain words, and each choice says what it does. When a setting changes, the agent says what the rewrite will be before it runs: about how many words, and what it adds or drops. Settings that pull against each other are named, with what the agent will do about it. Each draft is labelled with its settings and word count, and earlier drafts stay. A shared draft carries its settings, so others can reuse them.",
+      ],
+      steps: [
+        { n: "01", title: "Name settings in plain words", text: "Length, Detail, Creativity, each saying what it does." },
+        { n: "02", title: "Say what a change will do", text: "About how many words, and what it adds or drops, before it runs." },
+        { n: "03", title: "Name settings that conflict", text: "And what the agent will do about it." },
+        { n: "04", title: "Label every draft and keep it", text: "With the settings and word count that made it." },
+        { n: "05", title: "Let others reuse the settings", text: "A shared draft carries what made it." },
+      ],
+      who: [
+        { label: "One agent", marker: "primary setting", applies: true, note: "The person sets length, detail and creativity, and sees what each change will do before the rewrite." },
+        { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
+        { label: "Many agents + many people", marker: "applies", applies: true, note: "A shared draft names its settings, and anyone can start their own draft from them." },
+      ],
+      spec: [{"t": "When "}, {"t": "someone asks for writing, or changes how it should be written", "slot": "trigger"}, {"t": ", the agent"}, {"t": " "}, {"t": "offers length, detail and creativity in plain words and says what a change will do before rewriting", "slot": "mode"}, {"t": " "}, {"t": "to"}, {"t": " "}, {"t": "the person asking, and anyone the draft is shared with", "slot": "audience"}, {"t": " in"}, {"t": " "}, {"t": "a one-agent, one-person exchange", "slot": "level"}, {"t": ", through"}, {"t": " "}, {"t": "chat, a shared channel and settings", "slot": "channel"}, {"t": ", and expects"}, {"t": " "}, {"t": "them to change a setting, rewrite, go back to an earlier draft, or reuse someone's settings", "slot": "responses"}, {"t": "."}],
+      specMore: {"summary": "See triggers, actions, and spec parts", "legend": [{"slot": "trigger", "label": "Trigger", "text": "The moment that sets it off."}, {"slot": "mode", "label": "Mode", "text": "What kind of input it is."}, {"slot": "audience", "label": "Audience", "text": "Who receives it."}, {"slot": "level", "label": "Dimension", "text": "The participant dimension for the exchange."}, {"slot": "channel", "label": "Channel", "text": "Chat, settings, shared UI, or a message between agents."}, {"slot": "responses", "label": "Responses", "text": "What the receiver can do back."}], "facts": [{"title": "When it happens", "items": ["Someone asks for a draft", "A setting changes after a draft exists", "Two settings pull against each other", "A draft is shared with others"]}, {"title": "What the agent does", "text": "It names each setting and what it does, says what a rewrite will change before it runs, names conflicting settings and how it will handle them, labels each draft with its settings and word count, keeps earlier drafts, and carries settings onto shared drafts."}, {"title": "What the receiver can do", "text": "Change length, detail or creativity, rewrite with the new settings, go back to an earlier draft, reuse settings from someone's shared draft, and choose what new drafts start with."}]},
+      principles: [
+        { role: "Primary", name: "Control", slug: "control", why: "People shape the output with settings they understand, and keep every draft." },
+        { role: "Also supports", name: "Clarity", slug: "clarity", why: "Each setting says what it does, and each draft says what made it." },
+      ],
+      related: [
+        { id: "filters", name: "Filters" },
+        { id: "preset-styles", name: "Preset Styles" },
+        { id: "model-selection", name: "Model Selection" },
+      ],
+      code: {
+        intro: "An optional starting point to adapt to your product.",
+        html: `<!-- Plain-language settings, each saying what it does; the rewrite described before it runs -->
+<fieldset>
+  <legend>Length</legend>
+  <label><input type="radio" name="length" value="short"> Short <small>One sentence.</small></label>
+  <label><input type="radio" name="length" value="medium" checked> Medium <small>A short paragraph.</small></label>
+  <label><input type="radio" name="length" value="long"> Long <small>A full paragraph, with a closing line.</small></label>
+</fieldset>
+<fieldset>
+  <legend>Detail</legend>
+  <label><input type="radio" name="detail" value="every"> Every spec <small>Adds sizes, limits and warranty.</small></label>
+</fieldset>
+<p>The rewrite: about 58 words (now 25), adds sizes and warranty, adds a closing line.</p>
+<button type="button">Rewrite with these</button>
+
+<!-- Each draft says what made it -->
+<article aria-label="Draft 2">
+  <p><span>Draft 2</span> Long · Every spec · Stick to the facts · 58 words</p>
+  <p>The Aero standing desk moves between sitting and standing height…</p>
+</article>`,
       },
     },
   },
