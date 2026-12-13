@@ -1,4 +1,11 @@
 import type { Page } from "./data";
+import { LIVE as STRUCTUREDOUTPUT_LIVE } from "../structured-output/live";
+import { LIVE as VARIATIONS_LIVE } from "../variations/live";
+import { LIVE as SUMMARY_LIVE } from "../summary/live";
+import { LIVE as MULTIMODALOUTPUT_LIVE } from "../multimodal-output/live";
+import { LIVE as CITATIONS_LIVE } from "../citations/live";
+import { LIVE as CONFIDENCEINDICATORS_LIVE } from "../confidence-indicators/live";
+import { LIVE as REFERENCES_LIVE } from "../references/live";
 import { LIVE as STREAMING_LIVE } from "../streaming/live";
 import { LIVE as TRANSCRIPT_LIVE } from "../transcript/live";
 import { LIVE as PROCESSINGSTEPS_LIVE } from "../processing-steps/live";
@@ -18,6 +25,20 @@ import { LIVE as CONTROLS_LIVE } from "../controls/live";
 export type Live = { kit: number; page?: Partial<Page>; places?: string[]; m3?: boolean };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
+  // StructuredOutput (13 Dec), its page text in ../structured-output/live.ts
+  "structured-output": STRUCTUREDOUTPUT_LIVE,
+  // Variations (13 Dec), its page text in ../variations/live.ts
+  "variations": VARIATIONS_LIVE,
+  // Summary (13 Dec), its page text in ../summary/live.ts
+  "summary": SUMMARY_LIVE,
+  // MultimodalOutput (13 Dec), its page text in ../multimodal-output/live.ts
+  "multimodal-output": MULTIMODALOUTPUT_LIVE,
+  // Citations (13 Dec), its page text in ../citations/live.ts
+  "citations": CITATIONS_LIVE,
+  // ConfidenceIndicators (13 Dec), its page text in ../confidence-indicators/live.ts
+  "confidence-indicators": CONFIDENCEINDICATORS_LIVE,
+  // References (13 Dec), its page text in ../references/live.ts
+  "references": REFERENCES_LIVE,
   // Streaming (10 Dec), its page text in ../streaming/live.ts
   "streaming": STREAMING_LIVE,
   // Transcript (10 Dec), its page text in ../transcript/live.ts
