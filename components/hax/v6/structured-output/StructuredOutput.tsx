@@ -37,7 +37,7 @@ const head = "flex items-center gap-1.5 border-b px-3 py-1.5 text-xs leading-4 t
 function FormatMenu({ w, a, box }: { w: World; a: Acts; box: RefObject<HTMLDivElement | null> }) {
   const [open, setOpen] = useState(false);
   return (
-    <FlyoutMenu open={open} onOpenChange={setOpen} box={box} width={320} side="bottom" flip={false} className="max-h-none" label="Result format"
+    <FlyoutMenu open={open} onOpenChange={setOpen} box={box} width={420} label="Result format"
       trigger={<Button type="button" size="sm" variant="ghost" data-action="format" className={toolClass}><FileCode aria-hidden />{formatLabel(w.format)}<ChevronDown aria-hidden /></Button>}>
       <DropdownMenuLabel>Format</DropdownMenuLabel>
       <DropdownMenuRadioGroup value={w.format} onValueChange={(v) => a.onFormat(v as Format)}>
@@ -195,7 +195,7 @@ export function StructuredOutputChat({ w, a }: { w: World; a: Acts }) {
   return (
     <div data-pattern="structured-output" className="flex flex-col gap-4">
       <div className="flex items-center gap-2 border-b pb-3"><AgentMark agent={AGENTS.atlas} /><span className="flex items-center gap-1.5 text-sm font-medium leading-5">Atlas<Badge variant="secondary">AI</Badge></span></div>
-      <ChatShell minHeight={0}
+      <ChatShell minHeight={316}
         composer={w.sent
           ? <Composer box={box} value={reply} onChange={setReply} onSend={() => setReply("")} placeholder="Reply to Atlas" tools={<FormatMenu w={w} a={a} box={box} />} />
           : <Composer box={box} value={text} onChange={setText} onSend={a.onSend} tools={<FormatMenu w={w} a={a} box={box} />}

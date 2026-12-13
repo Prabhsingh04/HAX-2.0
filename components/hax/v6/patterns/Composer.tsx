@@ -95,7 +95,7 @@ const keepFocus = (content: HTMLElement | null, returnFocus: boolean) => (e: Eve
 
 type FlyoutProps = {
   open: boolean; onOpenChange: (open: boolean) => void; trigger: ReactElement; children: ReactNode;
-  box?: RefObject<HTMLElement | null>; width?: number; side?: "top" | "bottom"; flip?: boolean; label: string; className?: string;
+  box?: RefObject<HTMLElement | null>; width?: number; side?: "top" | "bottom"; label: string; className?: string;
   /** false when a pick replaces the button (Ask again adds an answer): the page then moves focus itself */
   returnFocus?: boolean;
 };
@@ -105,7 +105,7 @@ type FlyoutProps = {
  * Escape back to the button. Opened from the keyboard, focus goes to the current choice (by mouse, to
  * the menu itself, as Radix does); opened by the page (a state in the list on the right), focus stays where it was.
  */
-export function FlyoutMenu({ open, onOpenChange, trigger, children, box, width = 320, side = "top", flip = true, label, className, returnFocus = true }: FlyoutProps) {
+export function FlyoutMenu({ open, onOpenChange, trigger, children, box, width = 320, side = "top", label, className, returnFocus = true }: FlyoutProps) {
   const t = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const byUser = useRef(false);
@@ -126,7 +126,7 @@ export function FlyoutMenu({ open, onOpenChange, trigger, children, box, width =
   return (
     <DropdownMenu open={open} onOpenChange={(o) => { byUser.current = o; onOpenChange(o); }} modal={false}>
       <DropdownMenuTrigger asChild ref={t} onPointerDown={() => { byPointer.current = true; }} onKeyDown={() => { byPointer.current = false; }}>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent ref={menu} aria-label={label} side={side} avoidCollisions={flip} align="start" sideOffset={6} alignOffset={place.shift}
+      <DropdownMenuContent ref={menu} aria-label={label} side={side} align="start" sideOffset={6} alignOffset={place.shift}
         style={{ width: place.width }} onFocusOutside={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => keepFocus(menu.current, returnFocus)(e)}
         className={cn("max-h-[min(460px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto shadow-lg", className)}>
