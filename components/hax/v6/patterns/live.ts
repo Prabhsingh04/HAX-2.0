@@ -6,6 +6,7 @@ import { LIVE as MULTIMODALOUTPUT_LIVE } from "../multimodal-output/live";
 import { LIVE as CITATIONS_LIVE } from "../citations/live";
 import { LIVE as CONFIDENCEINDICATORS_LIVE } from "../confidence-indicators/live";
 import { LIVE as REFERENCES_LIVE } from "../references/live";
+import { LIVE as ERROREMPTYSTATES_LIVE } from "../error-empty-states/live";
 import { LIVE as STREAMING_LIVE } from "../streaming/live";
 import { LIVE as TRANSCRIPT_LIVE } from "../transcript/live";
 import { LIVE as PROCESSINGSTEPS_LIVE } from "../processing-steps/live";
@@ -41,6 +42,8 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "references": REFERENCES_LIVE,
   // Streaming (10 Dec), its page text in ../streaming/live.ts
   "streaming": STREAMING_LIVE,
+  // ErrorEmptyStates (13 Dec), its page text in ../error-empty-states/live.ts
+  "error-empty-states": ERROREMPTYSTATES_LIVE,
   // Transcript (10 Dec), its page text in ../transcript/live.ts
   "transcript": TRANSCRIPT_LIVE,
   // ProcessingSteps (10 Dec), its page text in ../processing-steps/live.ts
