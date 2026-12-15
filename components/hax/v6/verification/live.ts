@@ -12,25 +12,25 @@ export const LIVE: Live = {
   m3: true,
   places: ["Chat", "Shared UI", "Settings panel", "State signal"],
   page: {
-    summary: "Stops at a step that can't be taken back, shows in the thread exactly what will be sent, changed or run, lets the person change it, and waits for Confirm or Cancel; afterwards it records what happened, with Undo while it still can.",
+    summary: "Before a step that can't be taken back, the agent shows exactly what will happen and waits for Confirm, Edit or Cancel.",
     solves: [
-      "Agents now send email, change billing and run commands for people. Most steps can be fixed afterwards; a few can't: an email once delivered, seats removed from a subscription, a price list customers already see. Done badly, the agent asks \"Are you sure?\" with no detail, in a dialog that hides the work, or asks so often that people click Yes without reading; and afterwards nothing says whether it can still be reversed.",
-      "Verification puts one card in the thread at that step, as ChatGPT's agent, Claude and Codex do. It shows the whole payload (the recipient, subject and text; the tool and its request; the exact command), says plainly whether it can be undone, and offers Edit before Confirm or Cancel. Typing a message instead cancels it. Afterwards the card becomes a record: \"Sent · Undo (10s)\", or \"Changed in Stripe · Can't be undone\". Settings say which actions always ask and what's allowed without asking.",
+      "A few agent steps can't be reversed, like a sent email or seats removed from a plan. Done badly, the agent asks \"Are you sure?\" with no detail, or asks so often that people click Yes without reading. Nothing says whether it can be undone.",
+      "Verification stops at that step with one card in the thread. It shows the exact email, request or command, says plainly whether it can be undone, and offers Edit, Confirm and Cancel. Afterwards the card records what happened: \"Sent · Undo (10s)\" or \"Can't be undone\". Settings say which actions always ask.",
     ],
     steps: [
-      { n: "01", title: "Stop at the step", text: "Do everything up to it, then wait on a card in the thread, not a dialog." },
-      { n: "02", title: "Show exactly what will happen", text: "Recipient, subject and text; the tool and its request; the exact command." },
-      { n: "03", title: "Say whether it can be undone", text: "\"Undo for 10 seconds after sending\", or \"This can't be undone\", in plain words on the card." },
-      { n: "04", title: "Let the person change or decide", text: "Edit, then Confirm (once, or always for this chat or repo) or Cancel; a typed message cancels too." },
-      { n: "05", title: "Record the result", text: "The card becomes what happened, with Undo while it's open, and the team sees it in the channel." },
+      { n: "01", title: "Stop at the step", text: "Do the work up to it, then wait on a card in the thread." },
+      { n: "02", title: "Show exactly what will happen", text: "The recipient and text, the tool's request, or the exact command." },
+      { n: "03", title: "Say whether it can be undone", text: "\"Undo for 10 seconds after sending\", or \"This can't be undone\"." },
+      { n: "04", title: "Let the person change or decide", text: "Edit, then Confirm (once or always) or Cancel. Typing a message cancels too." },
+      { n: "05", title: "Record the result", text: "The card shows what happened, with Undo while it's open." },
     ],
     who: [
-      { label: "One agent", marker: "primary setting", applies: true, note: "Atlas stops before sending, changing billing or releasing, and Maya confirms, edits or cancels in her chat." },
+      { label: "One agent", marker: "primary setting", applies: true, note: "Atlas stops before sending, billing changes or releases, and Maya confirms, edits or cancels." },
       { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
-      { label: "Many agents + many people", marker: "applies", applies: true, note: "The team channel shows what Atlas is waiting on Maya for and what she confirmed; only she can confirm it, and others can remind her." },
+      { label: "Many agents + many people", marker: "applies", applies: true, note: "The team sees what Atlas is waiting on, but only Maya can confirm it." },
     ],
-    spec: [{ t: "When " }, { t: "the agent reaches a step that can't be taken back: sending, paying, deleting, changing billing, releasing", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "stops and shows a confirm card with the exact payload and whether it can be undone", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked for the work", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to confirm once or always, edit it first, cancel, or undo while the window is open", slot: "responses" }, { t: "." }],
+    spec: [{ t: "When " }, { t: "the agent reaches a step that can't be taken back, like sending, paying or deleting", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "stops and shows the exact payload and whether it can be undone", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked for the work", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to confirm once or always, edit, cancel, or undo while they can", slot: "responses" }, { t: "." }],
     specMore: {
       summary: "See triggers, actions, and spec parts",
       legend: [
@@ -42,14 +42,14 @@ export const LIVE: Live = {
         { slot: "responses", label: "Responses", text: "What the receiver can do back." },
       ],
       facts: [
-        { title: "When it happens", items: ["Sending an email or message outside the team", "Changing billing: seats, plans, refunds, payments", "Deleting data or revoking access", "Running a command that publishes, deploys or overwrites", "Any action set to always ask in Settings"] },
-        { title: "What the agent does", text: "It finishes the work up to the step, then shows one card in the thread with the full payload, the tool or command, and whether it can be undone. It acts only on Confirm, using exactly what the card showed (or what the person edited), and then records the result where the card was, with Undo while there's a window." },
-        { title: "What the receiver can do", text: "Read the whole payload or the full request, edit the email or the command, confirm once, always allow it for this chat or repo, cancel or deny, type what to do instead, undo a sent email within the window, remind the person who must confirm, and choose in Settings which actions always ask and how long Undo stays open." },
+        { title: "When it happens", items: ["Sending an email or message outside the team", "Changing billing, seats or payments", "Deleting data or revoking access", "A command that publishes, deploys or overwrites", "Any action set to always ask"] },
+        { title: "What the agent does", text: "It does the work up to the step, then shows one card with the full payload and whether it can be undone. On Confirm it acts on exactly what the card shows, then records the result." },
+        { title: "What the receiver can do", text: "Read the full payload, edit it, confirm once or always for this chat or repo, cancel, type what to do instead, undo within the window, and choose which actions always ask." },
       ],
     },
     principles: [
-      { role: "Primary", name: "Control", slug: "control", why: "Nothing irreversible happens until the person confirms exactly what they saw, and they can change or cancel it first." },
-      { role: "Also supports", name: "Clarity", slug: "clarity", why: "The card shows the full payload and says in plain words whether it can be undone, before and after." },
+      { role: "Primary", name: "Control", slug: "control", why: "Nothing irreversible happens until the person confirms exactly what they saw." },
+      { role: "Also supports", name: "Clarity", slug: "clarity", why: "The card says in plain words whether it can be undone." },
     ],
     related: [
       { id: "controls", name: "Controls" },

@@ -11,25 +11,25 @@ export const LIVE: Live = {
   m3: true,
   places: ["Chat", "Shared UI", "Settings panel", "State signal"],
   page: {
-    summary: "Keeps the conversation and the working canvas on screen together: a selection in the canvas scopes the next message, and every edit shows in the canvas and is linked from the chat.",
+    summary: "Keeps the chat and the work side by side. A selection in the work scopes the next message, and every edit is a linked version.",
     solves: [
-      "When an agent writes something long in the chat, each change means a new copy further down the thread. The person scrolls between versions, can't point at the one sentence they want changed, and the agent rewrites the whole thing when asked to fix a line. Claude's artifacts, ChatGPT's canvas and Codex's diff panel fix this by putting the work beside the chat instead of in it.",
-      "Shared Vision keeps the chat as a readable column and the canvas as the larger pane beside it. Selecting text in the canvas offers Ask Atlas, and the selection goes into the prompt box, so the next message changes only that part. Each edit is a new version: the canvas shows what was removed and added, the reply that made it carries a card that opens it, and earlier versions can be viewed or restored. The canvas closes to those cards and opens again from any of them.",
+      "When an agent writes something long in the chat, each change adds a new copy further down. The person scrolls between versions, can't point at the one sentence to change, and the agent rewrites the whole thing to fix a line.",
+      "Shared Vision puts the work in a canvas beside the chat, as Claude's artifacts and ChatGPT's canvas do. Selecting text offers Ask Atlas, so the next message changes only that part. Each edit is a new version that shows what changed, linked from the reply that made it. Old versions can be viewed or restored.",
     ],
     steps: [
-      { n: "01", title: "Put the work beside the chat", text: "The canvas is the larger pane; the chat stays a column you can read." },
-      { n: "02", title: "Let a selection scope the message", text: "Select text, Ask Atlas, and the next message changes only that part." },
+      { n: "01", title: "Put the work beside the chat", text: "The canvas is the larger pane, and the chat stays readable." },
+      { n: "02", title: "Let a selection scope the message", text: "Select text, Ask Atlas, and only that part changes." },
       { n: "03", title: "Show each edit in the canvas", text: "Removed and added text, in Preview or as a diff in Code." },
-      { n: "04", title: "Link each version from the chat", text: "The reply that made it carries a card; the picker and arrows step back." },
-      { n: "05", title: "Close and open without losing anything", text: "Closed, the chat keeps the cards; restoring an old version adds a new one." },
+      { n: "04", title: "Link each version from the chat", text: "Each reply carries a card, and arrows step back through versions." },
+      { n: "05", title: "Close and open without losing anything", text: "The chat keeps the cards. Restoring an old version adds a new one." },
     ],
     who: [
-      { label: "One agent", marker: "primary setting", applies: true, note: "One person and their agent see the chat and the canvas together, and point at the part to change." },
+      { label: "One agent", marker: "primary setting", applies: true, note: "One person and their agent see the chat and the work together, and point at the part to change." },
       { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
-      { label: "Many agents + many people", marker: "applies", applies: true, note: "The canvas can be shared on its own, read only, while the chat that made it stays private; others make a copy to edit." },
+      { label: "Many agents + many people", marker: "applies", applies: true, note: "The canvas can be shared read-only without the chat, and others copy it to edit." },
     ],
-    spec: [{ t: "When " }, { t: "the agent writes or edits something longer than a reply", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "shows it in a canvas beside the chat, with each edit as a linked version", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person working on it", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat with a canvas, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to select a part and ask about it, step through or restore versions, or close the canvas", slot: "responses" }, { t: "." }],
+    spec: [{ t: "When " }, { t: "the agent writes or edits something longer than a reply", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "shows it in a canvas beside the chat, each edit a linked version", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person working on it", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat with a canvas, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to select a part and ask, step through or restore versions, or close the canvas", slot: "responses" }, { t: "." }],
     specMore: {
       summary: "See triggers, actions, and spec parts",
       legend: [
@@ -41,14 +41,14 @@ export const LIVE: Live = {
         { slot: "responses", label: "Responses", text: "What the receiver can do back." },
       ],
       facts: [
-        { title: "When it happens", items: ["The agent drafts a document, email or piece of code", "The person selects part of it and asks about that part", "The agent edits it, from the chat or a shortcut", "The person looks back at an earlier version", "The person closes or opens the canvas"] },
-        { title: "What the agent does", text: "It opens the work in a canvas beside the chat, changes only the selected part when there is a selection, makes every edit a new version that shows what was removed and added, links each version from the reply that made it, and keeps every version when one is restored." },
-        { title: "What the receiver can do", text: "Select text and Ask Atlas, remove the selection to talk about the whole piece, switch between Preview and Code, show or hide changes, step through versions with the arrows or the picker, restore one, use a shortcut on the whole piece, close the canvas and open it from any card, and share the canvas without the chat." },
+        { title: "When it happens", items: ["The agent drafts a document, email or code", "The person selects a part and asks about it", "The agent edits it", "The person looks at an earlier version", "The person closes or opens the canvas"] },
+        { title: "What the agent does", text: "It opens the work in a canvas beside the chat. With a selection, it changes only that part. Every edit is a new version that shows what changed, linked from its reply. Restoring keeps every version." },
+        { title: "What the receiver can do", text: "Select text and Ask Atlas, switch between Preview and Code, show or hide changes, step through and restore versions, close and reopen the canvas, and share it without the chat." },
       ],
     },
     principles: [
-      { role: "Primary", name: "Collaboration", slug: "collaboration", why: "The person and the agent look at the same work and point at the same part of it." },
-      { role: "Also supports", name: "Control", slug: "control", why: "A selection limits what changes, and every version can be seen again or restored." },
+      { role: "Primary", name: "Collaboration", slug: "collaboration", why: "Both look at the same work and point at the same part." },
+      { role: "Also supports", name: "Control", slug: "control", why: "A selection limits what changes, and any version can be restored." },
     ],
     related: [
       { id: "co-editing-surface", name: "Co-Editing Surface" },

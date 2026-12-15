@@ -10,25 +10,25 @@ export const LIVE: Live = {
   m3: true,
   places: ["Chat", "Shared UI", "Settings panel", "State signal"],
   page: {
-    summary: "Answers in text, charts, images and sound together, with every non-text part labelled as generated and given a text version that says what it shows.",
+    summary: "Answers in text, charts, images and sound together. Each non-text part is labelled as generated and has a text version.",
     solves: [
-      "Some answers are clearer as a chart, a picture or something to listen to. ChatGPT draws images in the reply and charts from data, Claude builds charts and diagrams as artifacts, both read answers aloud, and Codex attaches screenshots and diagrams to a task's result. Done badly, the chart has no numbers behind it, the image has no description, nothing says what was generated, an edit overwrites the first version, and a person who can't see or hear a part gets nothing from it.",
-      "Multi-modal Output keeps text as the spine of the answer and puts each other part where it helps. The image sharpens as it renders, and Stop keeps the text and the chart. Edit selects an area and makes a new version, keeping the first; Download saves it marked as generated. A chart switches to the data it was drawn from. Read aloud sits under the answer, with play, pause, and the voice and speed in a menu. Every non-text part is labelled as generated and has a text version: the chart its data, the image its description, the audio the text it reads. In a channel, anyone can view the whole answer as text.",
+      "Some answers are clearer as a chart, a picture or sound. Done badly, a chart has no numbers behind it and an image has no description. Nothing says what was generated, an edit overwrites the first version, and someone who can't see or hear a part gets nothing.",
+      "Multi-modal Output keeps text at the core and adds other parts where they help. Every non-text part is labelled as generated and has a text version: the chart its data, the image its description, the audio its text. Editing an image keeps the first version.",
     ],
     steps: [
-      { n: "01", title: "Lead with text", text: "The answer reads on its own; each chart, image or clip adds to it." },
-      { n: "02", title: "Show parts as they render", text: "The image sharpens with a progress label; Stop keeps the parts already finished." },
+      { n: "01", title: "Lead with text", text: "The answer reads on its own. Each chart, image or clip adds to it." },
+      { n: "02", title: "Show parts as they render", text: "The image sharpens as it renders. Stop keeps the parts already finished." },
       { n: "03", title: "Label and describe each part", text: "\"Generated image\", a caption, the chart's data, the text the audio reads." },
-      { n: "04", title: "Let people change it", text: "Edit an area to make version 2, keeping version 1; switch the chart to its data." },
-      { n: "05", title: "Offer other ways in", text: "Read aloud with voice and speed in a menu; anyone can view the answer as text." },
+      { n: "04", title: "Let people change it", text: "Edit an area to make version 2. Version 1 stays." },
+      { n: "05", title: "Offer other ways in", text: "Read aloud with a choice of voice and speed, or view the answer as text." },
     ],
     who: [
-      { label: "One agent", marker: "primary setting", applies: true, note: "The person reads the answer, checks the chart's data, edits or downloads the image, and listens to it on the go." },
+      { label: "One agent", marker: "primary setting", applies: true, note: "The person reads the answer, checks the chart's data, edits the image, or listens." },
       { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + many people", marker: "applies", applies: true, note: "Shared in a channel, every part keeps its label, and anyone can switch the answer to text." },
     ],
-    spec: [{ t: "When " }, { t: "an answer is clearer with a chart, an image or sound", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "puts them in the answer, each labelled as generated with a text version", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, and anyone it's shared with", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to read, check the data, edit, download or listen", slot: "responses" }, { t: "." }],
+    spec: [{ t: "When " }, { t: "an answer is clearer with a chart, an image or sound", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "adds them, each labelled as generated with a text version", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, and anyone it's shared with", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to read, check the data, edit, download or listen", slot: "responses" }, { t: "." }],
     specMore: {
       summary: "See triggers, actions, and spec parts",
       legend: [
@@ -40,15 +40,15 @@ export const LIVE: Live = {
         { slot: "responses", label: "Responses", text: "What the receiver can do back." },
       ],
       facts: [
-        { title: "When it happens", items: ["Numbers are easier to compare as a chart", "The person asks for an image or a diagram", "A task's result is easier to check with a screenshot", "The person wants to listen rather than read", "The answer is shared in a channel"] },
-        { title: "What the agent does", text: "It writes the answer as text first, draws the chart from data it names, renders the image with a progress label, labels every non-text part as generated, gives each a caption and a text version (data, description, transcript), keeps earlier versions when editing, and reads the answer aloud in the chosen voice, describing charts and images if asked." },
-        { title: "What the receiver can do", text: "Switch a chart to its data, stop an image while it renders, select an area and edit it, page between versions, download, copy, read aloud, pause, pick the voice and speed, and view a shared answer as text." },
+        { title: "When it happens", items: ["Numbers are easier to compare as a chart", "The person asks for an image or a diagram", "A screenshot makes a result easier to check", "The person wants to listen instead of read", "The answer is shared in a channel"] },
+        { title: "What the agent does", text: "It writes the text first, draws charts from data it names, labels every non-text part as generated with a text version, keeps earlier versions when editing, and can read the answer aloud." },
+        { title: "What the receiver can do", text: "Switch a chart to its data, stop or edit an image, download it, read the answer aloud, and view a shared answer as text." },
       ],
     },
     principles: [
-      { role: "Primary", name: "Clarity", slug: "clarity", why: "Each part says what it is, that it was generated, and what it shows in words." },
-      { role: "Also supports", name: "Control", slug: "control", why: "People stop, edit, version, download and choose how they take the answer in." },
-      { role: "Also supports", name: "Traceability", slug: "traceability", why: "A chart names its data, and an edited image keeps the version it came from." },
+      { role: "Primary", name: "Clarity", slug: "clarity", why: "Each part says what it is, that it was generated, and what it shows." },
+      { role: "Also supports", name: "Control", slug: "control", why: "People stop, edit, download and choose how they take in the answer." },
+      { role: "Also supports", name: "Traceability", slug: "traceability", why: "A chart names its data, and an edited image keeps its first version." },
     ],
     related: [
       { id: "structured-output", name: "Structured Output" },

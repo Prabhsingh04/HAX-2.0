@@ -9,25 +9,25 @@ export const LIVE: Live = {
   m3: true,
   places: ["Chat", "Shared UI", "Settings panel", "State signal"],
   page: {
-    summary: "Lists every source behind one answer, in one place: what the assistant searched, what it read, what it cited, and what it couldn't open, each with its title, where it's from, its date and whose it is.",
+    summary: "Lists every source behind an answer in one place: what the agent searched, read and cited, and what it couldn't open.",
     solves: [
-      "An answer built from web searches, the person's files and connected apps is hard to check. ChatGPT puts a Sources button under the answer that opens a panel, cited sources first and “More” below; Claude's “Searched the web” opens to each query and its results; Codex lists the files a task read. Done badly, the sources are a bare row of links, nothing says which ones the answer used, the person's own files look like web pages, a page behind a paywall looks read, and an old file looks as current as today's news.",
-      "References puts one row above the answer that opens to each search and each file the assistant read, and a Sources button under it that opens a panel in three groups: cited, read but not cited, and couldn't open (with why). Every source has its title, where it's from, its date and what it gave the answer; the person's own files, email and connected apps are labelled as theirs; an old source says how old. Any cited source can be left out, and the answer is written again without it. Shared in a channel, others see the list, but someone's own files stay theirs and their email isn't listed.",
+      "An answer built from web searches, the person's files and connected apps is hard to check. Done badly, the sources are a bare row of links. Nothing says which ones the answer used. The person's own files look like web pages, and a page behind a paywall looks read.",
+      "References gathers every source for the whole answer. A row above it opens to what the agent searched and read. A Sources button under it groups them as cited, read but not cited, or couldn't open. Each shows its title and date, and the person's own files are marked as theirs. Leaving a cited source out rewrites the answer.",
     ],
     steps: [
-      { n: "01", title: "Show what it searched and read", text: "One row above the answer opens to each query, its results, and each file or app." },
-      { n: "02", title: "Put Sources under the answer", text: "The sites' icons stacked on one button that opens the full list." },
+      { n: "01", title: "Show what it searched and read", text: "One row above the answer opens to each query, file or app." },
+      { n: "02", title: "Put Sources under the answer", text: "Site icons stacked on one button that opens the full list." },
       { n: "03", title: "Group by what the answer used", text: "Cited first, then read but not cited, then couldn't open and why." },
-      { n: "04", title: "Say where each one is from", text: "Title, site or app, date; the person's own files and email labelled; old sources flagged." },
-      { n: "05", title: "Let people leave one out", text: "Write the answer again without it, and keep a way to put it back." },
+      { n: "04", title: "Say where each one is from", text: "Title, site or app, and date, with the person's files and old sources marked." },
+      { n: "05", title: "Let people leave one out", text: "The answer is written again without it, with a way to put it back." },
     ],
     who: [
-      { label: "One agent", marker: "primary setting", applies: true, note: "The person opens the sources behind an answer, checks what each gave it, and leaves one out." },
+      { label: "One agent", marker: "primary setting", applies: true, note: "The person opens the sources behind an answer, sees what each gave, and leaves one out." },
       { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
-      { label: "Many agents + many people", marker: "applies", applies: true, note: "A shared answer lists its sources for everyone, but one person's files stay theirs and their email isn't listed." },
+      { label: "Many agents + many people", marker: "applies", applies: true, note: "Everyone sees the sources, but one person's files stay theirs and their email isn't listed." },
     ],
-    spec: [{ t: "When " }, { t: "an answer draws on web searches, the person's files or connected apps", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "lists every source, grouped as cited, read but not cited, and couldn't open, each with title, origin, date and owner", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, and anyone the answer is shared with", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to open the searches or the sources, open a source, or leave one out and get a new answer", slot: "responses" }, { t: "." }],
+    spec: [{ t: "When " }, { t: "an answer draws on searches, the person's files or connected apps", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "lists every source in one place, grouped as cited, read but not cited, and couldn't open", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, and anyone it's shared with", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to open the searches or a source, or leave one out", slot: "responses" }, { t: "." }],
     specMore: {
       summary: "See triggers, actions, and spec parts",
       legend: [
@@ -39,14 +39,14 @@ export const LIVE: Live = {
         { slot: "responses", label: "Responses", text: "What the receiver can do back." },
       ],
       facts: [
-        { title: "When it happens", items: ["The assistant searches the web for an answer", "It reads the person's files, email or a connected app", "A source can't be opened (a paywall, an error)", "The answer is shared in a channel"] },
-        { title: "What the agent does", text: "It shows what it searched and read above the answer, puts a Sources button under it, lists sources as cited, read but not cited, or couldn't open, gives each its title, origin, date and what it contributed, labels the person's own files, email and apps, flags old sources, and writes the answer again when one is left out." },
-        { title: "What the receiver can do", text: "Open the searches, open Sources, open or copy a source, leave a cited source out and put it back, see the tools used in the session, ask for access to someone's file in a shared answer, and choose whether to show searches and uncited sources." },
+        { title: "When it happens", items: ["The agent searches the web", "It reads the person's files, email or a connected app", "A source can't be opened", "The answer is shared in a channel"] },
+        { title: "What the agent does", text: "It shows what it searched and read, groups every source as cited, read, or couldn't open, marks the person's own files and old sources, and rewrites the answer when one is left out." },
+        { title: "What the receiver can do", text: "Open the searches or Sources, open a source, leave one out and put it back, and ask for access to someone's file in a shared answer." },
       ],
     },
     principles: [
-      { role: "Primary", name: "Traceability", slug: "traceability", why: "Every claim in the answer can be followed to a source, and every source says what it gave the answer." },
-      { role: "Also supports", name: "Clarity", slug: "clarity", why: "Cited, read and couldn't-open are kept apart, and the person's own files are never mistaken for the web." },
+      { role: "Primary", name: "Traceability", slug: "traceability", why: "Every source in the list says what it gave the answer." },
+      { role: "Also supports", name: "Clarity", slug: "clarity", why: "Cited, read and couldn't-open stay apart, and the person's files never look like the web." },
     ],
     related: [
       { id: "citations", name: "Citations" },

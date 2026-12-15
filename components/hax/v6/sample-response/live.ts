@@ -11,23 +11,23 @@ export const LIVE: Live = {
   m3: true,
   places: ["Chat", "Shared UI", "Settings panel", "State signal"],
   page: {
-    summary: "Before a batch job, the agent finishes one item, says which one and why it stands for the rest, and asks before doing the others; the rest then follow the sample the person approved.",
+    summary: "Before a batch job, the agent finishes one item, says why it stands for the rest, and waits for approval before doing the others.",
     solves: [
-      "Batch jobs repeat one decision many times: 40 renewal emails, tests for 12 modules, a summary of every ticket. If the tone, length or test style is wrong, it's wrong 40 times, and redoing it costs the whole batch. Claude's and ChatGPT's agent modes check in before a long, repetitive job, and Codex does one file first. Done badly, the agent runs all 40 straight away, or shows a sample without saying which item it is or what it covers, and a change to the sample isn't carried into the rest.",
-      "Sample Response finishes one real item and puts it in front of the person with the question: does this look right before I do the other 39? It says why that item was picked (the most common case, not the easiest), takes changes by message or quick edits (tone, length, what to include) and comes back with a new version, then runs the rest with visible progress, following the version approved. Items that don't fit the sample are skipped or flagged, and Stop keeps what's done.",
+      "Batch jobs repeat one decision many times, like 40 renewal emails. If the tone is wrong, it's wrong 40 times. Done badly, the agent runs all 40 at once, shows a sample without saying which item it is, or ignores changes to it in the rest.",
+      "Sample Response finishes one real item and asks: does this look right before I do the other 39? It says why that item was picked (the most common case, not the easiest). The person adjusts it until it's right. The rest then follow the approved version, with progress, flags for items that don't fit, and Stop.",
     ],
     steps: [
-      { n: "01", title: "Finish one item first", text: "A real item from the batch, done in full, before any of the others." },
+      { n: "01", title: "Finish one item first", text: "One real item from the batch, done in full." },
       { n: "02", title: "Say which and why", text: "Northwind: seats down and open tickets, like 24 of the 40." },
-      { n: "03", title: "Ask before the rest", text: "Approve, or adjust by message or quick edits; each change is a new version." },
-      { n: "04", title: "Run the rest, visibly", text: "Progress, the latest items, what they follow, and Stop." },
-      { n: "05", title: "Mark what didn't fit", text: "Skipped or flagged items are listed for the person, never forced." },
+      { n: "03", title: "Ask before the rest", text: "Approve it, or adjust it. Each change makes a new version." },
+      { n: "04", title: "Run the rest, visibly", text: "Progress, the latest items, the sample they follow, and Stop." },
+      { n: "05", title: "Flag what didn't fit", text: "Items that don't fit are skipped or flagged, never forced." },
     ],
     who: [
-      { label: "One agent", marker: "primary setting", applies: true, note: "The person checks one finished item, adjusts it until it's right, and approves the rest." },
+      { label: "One agent", marker: "primary setting", applies: true, note: "The person checks one finished item, adjusts it, and approves the rest." },
       { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
-      { label: "Many agents + many people", marker: "applies", applies: true, note: "The team channel shows the batch, the approved sample and its progress; only the person who asked can change or stop it." },
+      { label: "Many agents + many people", marker: "applies", applies: true, note: "The team sees the sample and progress, but only the person who asked can change or stop it." },
     ],
     spec: [{ t: "When " }, { t: "a request repeats the same work over many items", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "finishes one item, says why it was picked and asks before doing the rest", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to approve, adjust the sample, or stop the batch", slot: "responses" }, { t: "." }],
     specMore: {
@@ -41,14 +41,14 @@ export const LIVE: Live = {
         { slot: "responses", label: "Responses", text: "What the receiver can do back." },
       ],
       facts: [
-        { title: "When it happens", items: ["A batch of personalised messages or documents", "The same change across many files or modules", "Any batch over the person's sample-first setting", "A batch that changes code, whatever its size"] },
-        { title: "What the agent does", text: "It finishes one representative item and says why it was picked, asks before doing the rest, rewrites the sample as a new version when asked, then works through the rest with a progress bar, the latest items and what they follow. It skips or flags items that don't fit the sample, and keeps what's done if stopped." },
-        { title: "What the receiver can do", text: "Approve the sample, adjust it by message or quick edits (tone, length, what to include), step back through versions and approve any of them, stop and resume the batch, see the approved sample from the team channel, and set when a sample comes first." },
+        { title: "When it happens", items: ["A batch of personalised messages or documents", "The same change across many files", "Any batch over the person's sample-first setting", "Any batch that changes code"] },
+        { title: "What the agent does", text: "It finishes one typical item, says why, and asks before the rest. It makes a new version for each change, then runs the rest with progress, flags items that don't fit, and keeps what's done on Stop." },
+        { title: "What the receiver can do", text: "Approve the sample, adjust it by message or quick edits, go back to an earlier version, stop and resume the batch, and set when a sample comes first." },
       ],
     },
     principles: [
-      { role: "Primary", name: "Control", slug: "control", why: "Nothing past the first item happens until the person approves, and Stop keeps what's done." },
-      { role: "Also supports", name: "Clarity", slug: "clarity", why: "The sample says which item it is and why it stands for the rest, so the person knows what they're approving." },
+      { role: "Primary", name: "Control", slug: "control", why: "Nothing past the first item happens until the person approves." },
+      { role: "Also supports", name: "Clarity", slug: "clarity", why: "The sample says which item it is and why, so the person knows what they approve." },
     ],
     related: [
       { id: "preview-output", name: "Preview Output" },
