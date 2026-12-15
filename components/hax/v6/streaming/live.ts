@@ -9,25 +9,25 @@ export const LIVE: Live = {
   m3: true,
   places: ["Chat", "Shared UI", "Settings panel", "State signal"],
   page: {
-    summary: "Shows an answer while it's being written, with Stop always at hand: words appear as they come, structured parts wait until they're whole, and stopping keeps what was written.",
+    summary: "Shows an answer while it's being written, with Stop always at hand. Stopping keeps what was written.",
     solves: [
-      "Answers take seconds to minutes to write. Claude, ChatGPT and Codex show the words as they come and turn Send into Stop for as long as the agent is writing; Codex and Claude Code let you type the next message meanwhile and queue it. Done badly, people stare at a spinner, a table draws half its rows and then reshuffles, the page drags them down while they read, a screen reader reads out every word, and Stop throws away everything written so far.",
-      "Streaming shows the text as it's written (a sentence at a time when the system asks for less motion) and keeps Stop in the message box. A table waits behind a labelled placeholder until every row is in. The page never scrolls on its own, and screen readers hear the answer once, when it's finished. Stop keeps the words so far and says how far it got, with Continue and Retry. A message typed while it writes waits in the box and goes when the answer ends. In a channel, everyone can watch it form, but the channel is notified once.",
+      "Answers can take a minute to write. Done badly, people stare at a spinner, a table draws half its rows and reshuffles, the page scrolls away while they read, and Stop throws away everything so far.",
+      "Streaming shows the words as they come and turns Send into Stop. A table waits behind a placeholder until every row is in. The page never scrolls on its own, and screen readers hear the answer once, when it's done. Stop keeps the words so far, with Continue and Retry. A message typed meanwhile waits and goes when the answer ends.",
     ],
     steps: [
-      { n: "01", title: "Show words as they come", text: "Send becomes Stop while the agent writes; with less motion, a sentence at a time." },
-      { n: "02", title: "Hold structured parts", text: "A table, chart or code block shows a labelled placeholder until it's whole." },
-      { n: "03", title: "Let people keep reading", text: "No forced scrolling; screen readers hear the answer once, when it's finished." },
-      { n: "04", title: "Keep what Stop leaves", text: "\"Stopped by you · 21 words\", with Continue and Retry; a retry keeps the stopped answer." },
-      { n: "05", title: "Queue the next message", text: "Typed while it writes, it waits in the box and goes when the answer ends." },
+      { n: "01", title: "Show words as they come", text: "Send becomes Stop while the agent writes." },
+      { n: "02", title: "Hold tables and charts", text: "A labelled placeholder shows until the part is whole." },
+      { n: "03", title: "Let people keep reading", text: "No forced scrolling. Screen readers hear the answer once, when it's done." },
+      { n: "04", title: "Keep what Stop leaves", text: "\"Stopped by you · 21 words\", with Continue and Retry." },
+      { n: "05", title: "Queue the next message", text: "Typed while it writes, it goes when the answer ends." },
     ],
     who: [
-      { label: "One agent", marker: "primary setting", applies: true, note: "The person reads along, stops when they've seen enough or it's going wrong, and continues, retries or queues their next message." },
+      { label: "One agent", marker: "primary setting", applies: true, note: "The person reads along, stops it, and continues, retries or queues a message." },
       { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
-      { label: "Many agents + many people", marker: "applies", applies: true, note: "In a channel everyone sees the answer forming in the thread, and the channel is notified once, when it's finished." },
+      { label: "Many agents + many people", marker: "applies", applies: true, note: "Everyone in the channel sees it form, and the channel is notified once." },
     ],
-    spec: [{ t: "When " }, { t: "the agent starts writing an answer", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "shows the words as they're written, holds tables until they're whole and keeps Stop at hand", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, and anyone in the channel", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to read along, stop, continue, retry or queue their next message", slot: "responses" }, { t: "." }],
+    spec: [{ t: "When " }, { t: "the agent starts writing an answer", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "shows the words as they come and keeps Stop at hand", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, and anyone in the channel", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to read along, stop, continue, retry or queue their next message", slot: "responses" }, { t: "." }],
     specMore: {
       summary: "See triggers, actions, and spec parts",
       legend: [
@@ -39,14 +39,14 @@ export const LIVE: Live = {
         { slot: "responses", label: "Responses", text: "What the receiver can do back." },
       ],
       facts: [
-        { title: "When it happens", items: ["An answer takes more than a moment to write", "The answer includes a table, chart or code", "The person types while the agent is writing", "The person stops the answer part-way", "The answer is written in a shared channel"] },
-        { title: "What the agent does", text: "It shows the words as they're written (a sentence at a time with less motion), keeps Stop in the message box, holds structured parts behind a labelled placeholder until they're whole, never scrolls the page on its own, announces the answer once when finished, keeps the words so far when stopped and says how far it got, queues a message typed meanwhile, and notifies a channel once." },
-        { title: "What the receiver can do", text: "Read along, stop, continue from where it stopped, retry (keeping the stopped answer), queue or remove a waiting message, and choose to see answers as they're written or when they're finished." },
+        { title: "When it happens", items: ["An answer takes a while to write", "It includes a table, chart or code", "The person types while it writes", "The person stops it part-way", "It's written in a shared channel"] },
+        { title: "What the agent does", text: "It shows words as they come, keeps Stop in the prompt box, holds tables behind a placeholder, never scrolls the page, keeps the words so far when stopped, and queues a message typed meanwhile." },
+        { title: "What the receiver can do", text: "Read along, stop, continue, retry (keeping the stopped answer), remove a queued message, and choose to see answers as they come or when done." },
       ],
     },
     principles: [
-      { role: "Primary", name: "Control", slug: "control", why: "Stop is always at hand, keeps what was written, and the next message can wait its turn." },
-      { role: "Also supports", name: "Clarity", slug: "clarity", why: "People see the answer forming, a placeholder says what's coming, and a stopped answer says how far it got." },
+      { role: "Primary", name: "Control", slug: "control", why: "Stop is always at hand and keeps what was written." },
+      { role: "Also supports", name: "Clarity", slug: "clarity", why: "People see the answer forming and know what's still coming." },
     ],
     related: [
       { id: "processing-steps", name: "Processing Steps" },

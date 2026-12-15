@@ -10,25 +10,25 @@ export const LIVE: Live = {
   m3: true,
   places: ["Chat", "Shared UI", "Settings panel", "State signal"],
   page: {
-    summary: "Marks each claim with where it came from, right beside it, opening to the passage, page or line of code it rests on.",
+    summary: "Marks each claim with its source, right beside the sentence it supports, and opens to the exact passage, page or line of code.",
     solves: [
-      "An answer that mixes facts with the agent's own reading looks equally sure of both. ChatGPT ends a sentence with a source pill, Claude opens a citation to the quoted passage, and Codex cites code as a file and line. Done badly, a list of links sits under the answer with no way to tell which sentence each supports, a sentence with no source quietly borrows the one next to it, and a source that says something else can't be challenged.",
-      "Citations puts a small mark after each claim: the site or app, \"+2\" when more sources back it, or path:line for code. Pointing at it or pressing Enter opens a card with the title, where it lives, the date and the exact passage, with arrows through stacked sources. A sentence with no source says so. A source that doesn't support its sentence can be flagged, and the agent checks it again. Shared, the marks become numbered footnotes that still work outside the app.",
+      "An answer that mixes facts with the agent's own conclusions looks equally sure of both. Done badly, links sit in a list under the answer, apart from the sentences they support. A sentence with no source borrows the next one's, and a wrong source can't be challenged.",
+      "Citations puts a small mark after each claim: the site, \"+2\" when more sources back it, or path:line for code. Opening it shows the exact passage, with arrows through stacked sources. A sentence with no source says so. A source that doesn't support its sentence can be flagged, and the agent checks it again.",
     ],
     steps: [
-      { n: "01", title: "Mark the claim, not the answer", text: "A pill follows the sentence it supports: the site, \"+2\" for more, or path:line for code." },
-      { n: "02", title: "Open to the passage", text: "Hover or Enter opens a card: title, where, date and the exact words, highlighted." },
-      { n: "03", title: "Step through stacked sources", text: "\"1 of 3\" with arrows, so every source behind one claim can be read." },
-      { n: "04", title: "Say when there's no source", text: "\"No source\" marks the agent's own inference; it never borrows a nearby citation." },
-      { n: "05", title: "Flag a source that doesn't hold", text: "\"Doesn't say this\" sends it back; the agent rechecks and drops or keeps it, saying why." },
+      { n: "01", title: "Mark the claim, not the answer", text: "A pill after the sentence: the site, \"+2\" for more, or path:line." },
+      { n: "02", title: "Open to the passage", text: "Hover or Enter opens a card with the exact words highlighted." },
+      { n: "03", title: "Step through stacked sources", text: "\"1 of 3\" with arrows, to read every source behind one claim." },
+      { n: "04", title: "Say when there's no source", text: "\"No source\" marks the agent's own inference. It never borrows a nearby citation." },
+      { n: "05", title: "Flag a source that doesn't hold", text: "\"Doesn't say this\" sends it back. The agent rechecks, then keeps or drops it." },
     ],
     who: [
-      { label: "One agent", marker: "primary setting", applies: true, note: "The person reads a sentence's source before relying on it, flags one that doesn't hold up, and asks for a source where there's none." },
+      { label: "One agent", marker: "primary setting", applies: true, note: "The person checks a sentence's source, flags a wrong one, and asks for one where there's none." },
       { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
-      { label: "Many agents + many people", marker: "applies", applies: true, note: "Shared in a channel, citations become numbered footnotes; a source someone can't open is quoted, and a flag shows to everyone." },
+      { label: "Many agents + many people", marker: "applies", applies: true, note: "Shared in a channel, citations become numbered footnotes, and a flag shows to everyone." },
     ],
-    spec: [{ t: "When " }, { t: "the agent's answer states something it read", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "marks the claim with its source, opening to the exact passage, and says when there's none", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, and anyone it's shared with", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to read the source, step through others, open it, flag it or ask for one", slot: "responses" }, { t: "." }],
+    spec: [{ t: "When " }, { t: "the agent's answer states something it read", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "marks each claim with its source, or says there's none", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, and anyone it's shared with", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to read the source, flag it or ask for one", slot: "responses" }, { t: "." }],
     specMore: {
       summary: "See triggers, actions, and spec parts",
       legend: [
@@ -40,14 +40,14 @@ export const LIVE: Live = {
         { slot: "responses", label: "Responses", text: "What the receiver can do back." },
       ],
       facts: [
-        { title: "When it happens", items: ["An answer states something the agent read: a dashboard, a doc, code or a web page", "A sentence is the agent's own inference", "Someone flags a source", "An answer is copied or shared"] },
-        { title: "What the agent does", text: "It puts a mark after each cited claim (site and +N, or path:line), opens it to the title, location, date and exact passage, steps through stacked sources, marks sentences with no source, rechecks a flagged source and drops or keeps it with the reason, and turns marks into numbered footnotes when shared." },
-        { title: "What the receiver can do", text: "Hover or press Enter on a mark, step through its sources, open the page or file at the line, flag a source that doesn't say what's claimed, ask the agent to look for a source, see all sources in References, and choose names or numbers and whether hover opens a card." },
+        { title: "When it happens", items: ["An answer states something the agent read", "A sentence is the agent's own inference", "Someone flags a source", "An answer is shared"] },
+        { title: "What the agent does", text: "It marks each cited claim, opens it to the exact passage, marks sentences with no source, rechecks a flagged source, and turns marks into footnotes when shared." },
+        { title: "What the receiver can do", text: "Open a mark and step through its sources, open the page or file, flag a source, ask for one, or see the full list in References." },
       ],
     },
     principles: [
-      { role: "Primary", name: "Traceability", slug: "traceability", why: "Each claim leads to the exact passage, page or line it came from." },
-      { role: "Also supports", name: "Clarity", slug: "clarity", why: "A sentence with no source says so, so what was read and what was concluded never look alike." },
+      { role: "Primary", name: "Traceability", slug: "traceability", why: "Each claim leads to the passage, page or line it came from." },
+      { role: "Also supports", name: "Clarity", slug: "clarity", why: "A sentence with no source says so, so facts and conclusions never look alike." },
     ],
     related: [
       { id: "references", name: "References" },

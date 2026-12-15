@@ -10,25 +10,25 @@ export const LIVE: Live = {
   m3: true,
   places: ["Chat", "Shared UI", "Settings panel", "State signal"],
   page: {
-    summary: "Says, before a long or expensive job starts, about how long it will take and how much of the plan's limit, credits or money it will use, always as a range, with what drives the cost and cheaper ways to do it; then shows what's used so far, and the actual next to the estimate at the end.",
+    summary: "Before a long or costly job, the agent says how long it will take and what it will use, as a range, with cheaper options.",
     solves: [
-      "Some agent jobs are long and costly: deep research that reads 80 sources, a cloud coding task that runs the test suite five times, a batch over a large file. ChatGPT's deep research says it can take up to half an hour and counts the runs left in the month; Claude and ChatGPT show how much of the plan's limit is used and when it resets; Claude Code has /cost; Codex tasks spend a team's credits. Done badly, the job just starts, the limit runs out halfway through, the bill arrives later, a single exact number (\"$1.27\") promises a precision nobody has, and the only way to spend less is to cancel.",
-      "Cost Estimates puts the cost in front of the person before the job starts: about 8–15 minutes, 6–10% of the weekly limit and 1 of 25 research runs, what drives it (60–90 sources, a long report), with Start, and a Change menu of cheaper ways, each with its own estimate (fewer sources, one competitor first, a smaller model). While it runs, what's used so far shows against the estimate, and it pauses at the top of the range if the person asked it to. At the end, the actual sits next to the estimate. Settings say when to ask (above a share of the limit) and cap any extra usage.",
+      "Some agent jobs are long and costly, like deep research that reads 80 sources. Done badly, the job just starts, the limit runs out halfway, an exact \"$1.27\" claims a precision nobody has, and the only way to spend less is to cancel.",
+      "Cost Estimates shows the cost before Start: about 8–15 minutes, 6–10% of the weekly limit, 1 of 25 research runs, and what drives it. A Change menu offers cheaper ways, each with its own estimate. While it runs, usage shows against the estimate. At the end, the actual sits next to it.",
     ],
     steps: [
-      { n: "01", title: "Estimate before starting", text: "Time, share of the limit or credits, and runs, as a range, never one exact number." },
-      { n: "02", title: "Say what drives it", text: "How many sources or files, how long the output, which model." },
-      { n: "03", title: "Offer cheaper ways", text: "In a Change menu, each with its own estimate: fewer sources, a sample first, a smaller model." },
-      { n: "04", title: "Show what's used so far", text: "Against the estimate while it runs, and pause at the top of the range if asked to." },
-      { n: "05", title: "Show the actual next to the estimate", text: "Time, share of the limit, runs and sources, when it's done." },
+      { n: "01", title: "Estimate before starting", text: "Time, share of the limit and runs, as a range, never one exact number." },
+      { n: "02", title: "Say what drives it", text: "How many sources, how long the output, which model." },
+      { n: "03", title: "Offer cheaper ways", text: "A Change menu, each option with its own estimate." },
+      { n: "04", title: "Show what's used so far", text: "Against the estimate, pausing at the top of the range if asked." },
+      { n: "05", title: "Show the actual next to the estimate", text: "Time, share of the limit and runs, when it's done." },
     ],
     who: [
-      { label: "One agent", marker: "primary setting", applies: true, note: "The person sees the cost before starting, picks a cheaper way if they want, and sees the actual at the end." },
+      { label: "One agent", marker: "primary setting", applies: true, note: "The person sees the cost, picks a cheaper way if they want, and sees the actual at the end." },
       { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
-      { label: "Many agents + many people", marker: "applies", applies: true, note: "A task paid from a team's credits shows its estimate in the channel; over the team's threshold, the admin approves it." },
+      { label: "Many agents + many people", marker: "applies", applies: true, note: "A task on team credits shows its estimate in the channel, and an admin approves it over the threshold." },
     ],
-    spec: [{ t: "When " }, { t: "a job is long or uses a noticeable share of the plan, credits or money", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "estimates its time and cost as a range, says what drives it and offers cheaper ways, before starting", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, or the team whose credits it uses", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, the usage meter, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to start it, change its scope or model, stop it, or keep going past the estimate", slot: "responses" }, { t: "." }],
+    spec: [{ t: "When " }, { t: "a job is long or uses a real share of the limit, credits or money", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "estimates its time and cost as a range, with what drives it and cheaper ways, before starting", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, or the team whose credits it uses", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, the usage meter, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to start it, change its scope or model, stop it, or go past the estimate", slot: "responses" }, { t: "." }],
     specMore: {
       summary: "See triggers, actions, and spec parts",
       legend: [
@@ -40,14 +40,14 @@ export const LIVE: Live = {
         { slot: "responses", label: "Responses", text: "What the receiver can do back." },
       ],
       facts: [
-        { title: "When it happens", items: ["Deep research or another long job is about to start", "A job could use more than the person's threshold of their limit", "A task is paid from metered credits or money", "A run goes past the top of its estimate", "A job ends and its actual cost is known"] },
-        { title: "What the agent does", text: "It estimates time, share of the limit, runs and sources as ranges, says what drives the cost, lists cheaper ways with their own estimates, waits for Start, shows usage so far against the estimate, pauses at the top of the range if asked, and puts the actual next to the estimate at the end." },
-        { title: "What the receiver can do", text: "Start the job, change the scope or the model before starting, check the usage meter, stop and resume, keep going past the estimate or finish with what's done, ask an admin to approve a team task, and set when estimates show, the pause, and a monthly cap on extra usage." },
+        { title: "When it happens", items: ["A long job like deep research is about to start", "A job could pass the person's share-of-limit threshold", "A task uses metered credits or money", "A run goes past its estimate", "A job ends and its actual cost is known"] },
+        { title: "What the agent does", text: "It estimates time and usage as ranges, says what drives them, and offers cheaper ways. It waits for Start, tracks usage against the estimate, and shows the actual next to it at the end." },
+        { title: "What the receiver can do", text: "Start, change the scope or model first, stop and resume, keep going past the estimate or finish with what's done, ask an admin to approve, and set when estimates show and a monthly cap." },
       ],
     },
     principles: [
-      { role: "Primary", name: "Control", slug: "control", why: "Nothing costly starts without the person's Start, and there's always a cheaper way and a way to stop." },
-      { role: "Also supports", name: "Clarity", slug: "clarity", why: "Cost is said in the units the person has (time, share of the limit, runs, credits), as an honest range." },
+      { role: "Primary", name: "Control", slug: "control", why: "Nothing costly starts without Start, and there's always a cheaper way and a way to stop." },
+      { role: "Also supports", name: "Clarity", slug: "clarity", why: "Cost comes in the person's own units, as an honest range." },
     ],
     related: [
       { id: "parameters", name: "Parameters" },

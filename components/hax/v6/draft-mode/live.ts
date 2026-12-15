@@ -11,25 +11,25 @@ export const LIVE: Live = {
   m3: true,
   places: ["Chat", "Shared UI", "Settings panel", "State signal"],
   page: {
-    summary: "Shows a low-fidelity version first, an outline, a wireframe or an approach, so people can check and steer the direction before the full result is written, which then follows the approved structure section for section.",
+    summary: "Shows a rough outline, wireframe or approach first, so the person can steer the direction before the full result is written.",
     solves: [
-      "A long reply costs time to generate and more time to read, and most of the problems in it are about direction, not wording: the wrong sections, the wrong order, the wrong audience. Claude and ChatGPT handle this by proposing an outline first (\"Here's an outline. Want me to write it out?\"), ChatGPT's canvas can start a document from its outline, Claude's artifacts can lay out a rough wireframe of a page before the polished build, and Codex proposes its approach before it edits the code. Done badly, 1,200 finished words arrive in the wrong shape, the person rewrites them by hand or asks again from scratch, and the second version drifts from what they agreed.",
-      "Draft Mode shows the structure first and makes it look unfinished on purpose: a Draft label, a dashed edge, headings with one-line notes and grey bars where the text will go, with the length it will run to. The person moves or cuts a section from its menu, changes the whole direction from a menu on the draft, or says what to change in a message, and each change makes a new numbered draft they can undo. Nothing long is written until they choose Write it out; the full version then follows the approved draft section for section, in its order, and can be stopped with what's written kept.",
+      "Most problems in a long reply are about direction, not wording: the wrong sections, order or audience. Done badly, 1,200 finished words arrive in the wrong shape. The person rewrites them or asks again, and the second version drifts from what they agreed.",
+      "Draft Mode shows the structure first and makes it look unfinished on purpose: a Draft label, headings with one-line notes and grey bars for the text. The person moves, cuts or redirects sections, and each change is a numbered draft they can undo. Write it out then follows the approved draft section for section.",
     ],
     steps: [
-      { n: "01", title: "Spot a long result", text: "A reply that will run long, a page or an app, or a code change." },
-      { n: "02", title: "Show a draft, marked as one", text: "An outline, wireframe or approach: Draft label, grey bars, the length it will run to." },
-      { n: "03", title: "Let the person steer it", text: "Move or cut a section, change the direction from a menu, or say it in a message." },
+      { n: "01", title: "Spot a long result", text: "A long reply, a page or an app, or a code change." },
+      { n: "02", title: "Show a draft, marked as one", text: "An outline, wireframe or approach, with grey bars and its expected length." },
+      { n: "03", title: "Let the person steer it", text: "Move or cut a section, change the direction, or say it in a message." },
       { n: "04", title: "Revise it as a new draft", text: "Draft 2 lists what changed, with Undo." },
-      { n: "05", title: "Write it out as approved", text: "Section for section, in the approved order, with Stop while it writes." },
+      { n: "05", title: "Write it out as approved", text: "Section for section, in order, with Stop while it writes." },
     ],
     who: [
-      { label: "One agent", marker: "primary setting", applies: true, note: "The person checks the outline, steers it, and decides when the agent writes it out." },
+      { label: "One agent", marker: "primary setting", applies: true, note: "The person checks the outline, steers it, and decides when to write it out." },
       { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
-      { label: "Many agents + many people", marker: "applies", applies: true, note: "A draft shared in a channel lets teammates confirm the direction or suggest a change; only its owner writes it out." },
+      { label: "Many agents + many people", marker: "applies", applies: true, note: "Teammates can confirm the direction or suggest a change, but only the owner writes it out." },
     ],
-    spec: [{ t: "When " }, { t: "a result will be long or costly to produce", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "shows a labelled low-fidelity draft of its structure first, and writes the full version only when approved, following that structure", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, and teammates checking the direction", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to move, cut or redirect sections, undo a change, then write it out or stop it", slot: "responses" }, { t: "." }],
+    spec: [{ t: "When " }, { t: "a result will be long or costly to produce", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "shows a labelled rough draft of the structure first, and writes the full version only when approved", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, and teammates checking the direction", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to move, cut or redirect sections, undo, then write it out or stop it", slot: "responses" }, { t: "." }],
     specMore: {
       summary: "See triggers, actions, and spec parts",
       legend: [
@@ -41,14 +41,14 @@ export const LIVE: Live = {
         { slot: "responses", label: "Responses", text: "What the receiver can do back." },
       ],
       facts: [
-        { title: "When it happens", items: ["A reply will run past about 500 words", "A page or an app is about to be built", "A code change spans several files", "The person picked Outline first in the prompt box"] },
-        { title: "What the agent does", text: "It shows the structure as a draft: a Draft label and number, headings with one-line notes, grey bars for the text, and the length it will run to. It applies moves, cuts, direction changes and messages as a new draft listing what changed, keeps the previous one for Undo, writes nothing long until asked, and then writes the full version section for section in the approved order." },
-        { title: "What the receiver can do", text: "Move or cut a section, change the direction (lead with an offer, one page, more formal), say what to change in a message, undo the last change, write it out, stop and continue the writing, write straight away for one message, and choose which kinds of work start as a draft. Teammates can confirm the direction or suggest a change." },
+        { title: "When it happens", items: ["A reply will run past about 500 words", "A page or an app is about to be built", "A code change spans several files", "The person picked Outline first"] },
+        { title: "What the agent does", text: "It shows the structure as a numbered draft: headings, one-line notes, grey bars and the expected length. Each change makes a new draft with Undo. Nothing long is written until asked, and then in the approved order." },
+        { title: "What the receiver can do", text: "Move or cut a section, change the direction, say what to change, undo, write it out, stop and continue, skip the draft for one message, and choose which work starts as a draft." },
       ],
     },
     principles: [
-      { role: "Primary", name: "Control", slug: "control", why: "The person sets the direction before anything long is produced, and the full version keeps to it." },
-      { role: "Also supports", name: "Clarity", slug: "clarity", why: "The draft looks unfinished on purpose, so nobody mistakes it for the result." },
+      { role: "Primary", name: "Control", slug: "control", why: "The person sets the direction before anything long is written." },
+      { role: "Also supports", name: "Clarity", slug: "clarity", why: "The draft looks unfinished on purpose, so nobody takes it for the result." },
     ],
     related: [
       { id: "preview-output", name: "Preview Output" },

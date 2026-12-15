@@ -11,25 +11,25 @@ export const LIVE: Live = {
   m3: true,
   places: ["Chat", "Shared UI", "Settings panel", "State signal"],
   page: {
-    summary: "Says, where it happened and in plain words, that something failed or that there's nothing to show, keeps whatever was already done, and offers one next step, with the technical code under Details.",
+    summary: "Says in plain words, right where it happened, that something failed or there's nothing to show. It keeps what was done and offers one next step.",
     solves: [
-      "Agents fail in more ways than other software: a reply cuts off when the connection drops, a model is busy or a usage limit runs out, a connected app's sign-in expires, a task's environment is missing a tool, or a search simply finds nothing. Claude, ChatGPT and Codex show these in the thread: the partial reply stays with a red line and Retry, the limit says when it resets, the failed step names the tool, the failed task shows its log line. Done badly, a dialog says \"Something went wrong\" with a code, the half-written reply disappears, the typed message is lost, the answer quietly fills the gap the tool left, and an empty screen gives no idea what to do.",
-      "Error & Empty States put each one where it happened: under the cut-off reply, on the failed step, above the prompt box, on the task. Each says what happened, what was kept (the partial text, the typed message, the files untouched), and one next step (Retry, Continue, Reconnect, another model, widen the search, open the environment's settings). The code is under Details, for reporting it. An empty chat greets and suggests; an empty search says what it looked through and how to widen it.",
+      "Agents fail in many ways: a reply cuts off, a usage limit runs out, an app's sign-in expires, a task's setup is missing a tool, or a search finds nothing. Done badly, a dialog says \"Something went wrong\", the half-written reply and typed message are lost, and an empty screen gives no hint what to do.",
+      "Error & Empty States show each one where it happened: under the reply, on the step, above the prompt box or on the task. Each says what happened, what was kept, and one next step, such as Retry, Continue or Reconnect. The error code sits under Details. An empty view says what to try next.",
     ],
     steps: [
-      { n: "01", title: "Show it where it happened", text: "Under the reply, on the step, above the box or on the task, never in a dialog." },
-      { n: "02", title: "Say what happened in plain words", text: "Network error, sign-in expired, limit until 3:00 PM, npm not installed." },
-      { n: "03", title: "Keep what was done", text: "The partial reply, the typed message, the answer from the other sources." },
-      { n: "04", title: "Offer one next step", text: "Retry or Continue, Reconnect, another model, widen the search, environment settings." },
-      { n: "05", title: "Put the code under Details", text: "For reporting the problem; never the only thing shown." },
+      { n: "01", title: "Show it where it happened", text: "Under the reply, on the step or on the task, never in a dialog." },
+      { n: "02", title: "Say it in plain words", text: "Network error, sign-in expired, limit until 3:00 PM, npm not installed." },
+      { n: "03", title: "Keep what was done", text: "The partial reply, the typed message, the rest of the answer." },
+      { n: "04", title: "Offer one next step", text: "Retry, Continue, Reconnect, another model, or widen the search." },
+      { n: "05", title: "Put the code under Details", text: "For reporting the problem, never the only thing shown." },
     ],
     who: [
-      { label: "One agent", marker: "primary setting", applies: true, note: "The person sees what failed in their chat or task, keeps their work and picks the next step." },
+      { label: "One agent", marker: "primary setting", applies: true, note: "The person sees what failed, keeps their work and picks the next step." },
       { label: "Many agents only", marker: "", applies: false, note: "Does not apply here." },
       { label: "Many agents + one person", marker: "", applies: false, note: "Does not apply here." },
-      { label: "Many agents + many people", marker: "applies", applies: true, note: "A scheduled post that fails says so in the channel; only the connection's owner can fix it, and others can ask them." },
+      { label: "Many agents + many people", marker: "applies", applies: true, note: "A failed scheduled post says so in the channel, and others can ask the connection's owner to fix it." },
     ],
-    spec: [{ t: "When " }, { t: "a reply, tool, limit or task fails, or there's nothing to show", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "says what happened where it happened, keeps what was done and offers one next step", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, or the channel a scheduled post was for", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a task, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to retry, continue, reconnect, switch model, widen the search or fix the environment", slot: "responses" }, { t: "." }],
+    spec: [{ t: "When " }, { t: "a reply, tool, limit or task fails, or there's nothing to show", slot: "trigger" }, { t: ", the agent" }, { t: " " }, { t: "says what happened where it happened and offers one next step", slot: "mode" }, { t: " " }, { t: "to" }, { t: " " }, { t: "the person who asked, or the channel a scheduled post was for", slot: "audience" }, { t: " in" }, { t: " " }, { t: "a one-agent, one-person exchange", slot: "level" }, { t: ", through" }, { t: " " }, { t: "chat, a task, a shared channel and settings", slot: "channel" }, { t: ", and expects" }, { t: " " }, { t: "them to retry, continue, reconnect, switch model or widen the search", slot: "responses" }, { t: "." }],
     specMore: {
       summary: "See triggers, actions, and spec parts",
       legend: [
@@ -41,14 +41,14 @@ export const LIVE: Live = {
         { slot: "responses", label: "Responses", text: "What the receiver can do back." },
       ],
       facts: [
-        { title: "When it happens", items: ["A reply stops partway (network, overload, maximum length)", "A usage limit runs out", "A tool or connected app fails", "A task can't run in its environment", "A chat, a list or a search is empty"] },
-        { title: "What the agent does", text: "It shows the state inline where it happened, says what happened in plain words, keeps the partial reply, the typed message and the rest of the answer, names what's missing instead of filling it, offers one next step, and keeps the code under Details. When it's busy, it says so and keeps the message to send again." },
-        { title: "What the receiver can do", text: "Retry or continue a reply, reconnect a tool, send with another model or be reminded when the limit resets, widen a search, open the task's environment settings and retry, clear an empty search, ask a connection's owner to fix it, and choose whether details show." },
+        { title: "When it happens", items: ["A reply stops partway", "A usage limit runs out", "A tool or connected app fails", "A task can't run in its setup", "A chat, list or search is empty"] },
+        { title: "What the agent does", text: "It shows the state where it happened, in plain words. It keeps the partial reply and the typed message, names what's missing instead of filling the gap, offers one next step, and keeps the code under Details." },
+        { title: "What the receiver can do", text: "Retry or continue, reconnect a tool, try another model or get a reminder when the limit resets, widen a search, fix the task's settings, or ask a connection's owner for help." },
       ],
     },
     principles: [
-      { role: "Primary", name: "Control", slug: "control", why: "Nothing done is lost, and every state offers a next step the person chooses." },
-      { role: "Also supports", name: "Clarity", slug: "clarity", why: "Plain words say what happened and what's missing; the code is there only for reporting." },
+      { role: "Primary", name: "Control", slug: "control", why: "Nothing done is lost, and the person picks the next step." },
+      { role: "Also supports", name: "Clarity", slug: "clarity", why: "Plain words say what happened, and the code is only for reporting." },
     ],
     related: [
       { id: "controls", name: "Controls" },
