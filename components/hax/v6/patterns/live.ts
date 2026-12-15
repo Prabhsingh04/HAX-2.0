@@ -7,6 +7,14 @@ import { LIVE as CITATIONS_LIVE } from "../citations/live";
 import { LIVE as CONFIDENCEINDICATORS_LIVE } from "../confidence-indicators/live";
 import { LIVE as REFERENCES_LIVE } from "../references/live";
 import { LIVE as ERROREMPTYSTATES_LIVE } from "../error-empty-states/live";
+import { LIVE as PREVIEWOUTPUT_LIVE } from "../preview-output/live";
+import { LIVE as SAMPLERESPONSE_LIVE } from "../sample-response/live";
+import { LIVE as VERIFICATION_LIVE } from "../verification/live";
+import { LIVE as COSTESTIMATES_LIVE } from "../cost-estimates/live";
+import { LIVE as ACTIONPLAN_LIVE } from "../action-plan/live";
+import { LIVE as SHAREDVISION_LIVE } from "../shared-vision/live";
+import { LIVE as CHAINEDACTION_LIVE } from "../chained-action/live";
+import { LIVE as DRAFTMODE_LIVE } from "../draft-mode/live";
 import { LIVE as STREAMING_LIVE } from "../streaming/live";
 import { LIVE as TRANSCRIPT_LIVE } from "../transcript/live";
 import { LIVE as PROCESSINGSTEPS_LIVE } from "../processing-steps/live";
@@ -26,6 +34,22 @@ import { LIVE as CONTROLS_LIVE } from "../controls/live";
 export type Live = { kit: number; page?: Partial<Page>; places?: string[]; m3?: boolean };
 
 export const LIVE_PREVIEWS: Record<string, Live> = {
+  // PreviewOutput (14 Dec), its page text in ../preview-output/live.ts
+  "preview-output": PREVIEWOUTPUT_LIVE,
+  // SampleResponse (14 Dec), its page text in ../sample-response/live.ts
+  "sample-response": SAMPLERESPONSE_LIVE,
+  // Verification (14 Dec), its page text in ../verification/live.ts
+  "verification": VERIFICATION_LIVE,
+  // CostEstimates (14 Dec), its page text in ../cost-estimates/live.ts
+  "cost-estimates": COSTESTIMATES_LIVE,
+  // ActionPlan (14 Dec), its page text in ../action-plan/live.ts
+  "action-plan": ACTIONPLAN_LIVE,
+  // SharedVision (14 Dec), its page text in ../shared-vision/live.ts
+  "shared-vision": SHAREDVISION_LIVE,
+  // ChainedAction (14 Dec), its page text in ../chained-action/live.ts
+  "chained-action": CHAINEDACTION_LIVE,
+  // DraftMode (14 Dec), its page text in ../draft-mode/live.ts
+  "draft-mode": DRAFTMODE_LIVE,
   // StructuredOutput (13 Dec), its page text in ../structured-output/live.ts
   "structured-output": STRUCTUREDOUTPUT_LIVE,
   // Variations (13 Dec), its page text in ../variations/live.ts
