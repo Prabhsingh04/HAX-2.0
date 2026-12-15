@@ -15,6 +15,13 @@ import { LIVE as ACTIONPLAN_LIVE } from "../action-plan/live";
 import { LIVE as SHAREDVISION_LIVE } from "../shared-vision/live";
 import { LIVE as CHAINEDACTION_LIVE } from "../chained-action/live";
 import { LIVE as DRAFTMODE_LIVE } from "../draft-mode/live";
+import { LIVE as INLINEACTION_LIVE } from "../inline-action/live";
+import { LIVE as INPAINTING_LIVE } from "../inpainting/live";
+import { LIVE as VISUALEDITING_LIVE } from "../visual-editing/live";
+import { LIVE as REGENERATE_LIVE } from "../regenerate/live";
+import { LIVE as REPLY_LIVE } from "../reply/live";
+import { LIVE as TRANSFORM_LIVE } from "../transform/live";
+import { LIVE as EXPAND_LIVE } from "../expand/live";
 import { LIVE as STREAMING_LIVE } from "../streaming/live";
 import { LIVE as TRANSCRIPT_LIVE } from "../transcript/live";
 import { LIVE as PROCESSINGSTEPS_LIVE } from "../processing-steps/live";
@@ -50,6 +57,20 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "chained-action": CHAINEDACTION_LIVE,
   // DraftMode (14 Dec), its page text in ../draft-mode/live.ts
   "draft-mode": DRAFTMODE_LIVE,
+  // InlineAction (16 Dec), its page text in ../inline-action/live.ts
+  "inline-action": INLINEACTION_LIVE,
+  // Inpainting (16 Dec), its page text in ../inpainting/live.ts
+  "inpainting": INPAINTING_LIVE,
+  // VisualEditing (16 Dec), its page text in ../visual-editing/live.ts
+  "visual-editing": VISUALEDITING_LIVE,
+  // Regenerate (16 Dec), its page text in ../regenerate/live.ts
+  "regenerate": REGENERATE_LIVE,
+  // Reply (16 Dec), its page text in ../reply/live.ts
+  "reply": REPLY_LIVE,
+  // Transform (16 Dec), its page text in ../transform/live.ts
+  "transform": TRANSFORM_LIVE,
+  // Expand (16 Dec), its page text in ../expand/live.ts
+  "expand": EXPAND_LIVE,
   // StructuredOutput (13 Dec), its page text in ../structured-output/live.ts
   "structured-output": STRUCTUREDOUTPUT_LIVE,
   // Variations (13 Dec), its page text in ../variations/live.ts
