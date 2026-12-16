@@ -22,6 +22,13 @@ import { LIVE as REGENERATE_LIVE } from "../regenerate/live";
 import { LIVE as REPLY_LIVE } from "../reply/live";
 import { LIVE as TRANSFORM_LIVE } from "../transform/live";
 import { LIVE as EXPAND_LIVE } from "../expand/live";
+import { LIVE as RESTRUCTURE_LIVE } from "../restructure/live";
+import { LIVE as RESTYLE_LIVE } from "../restyle/live";
+import { LIVE as SYNTHESIS_LIVE } from "../synthesis/live";
+import { LIVE as DESCRIBE_LIVE } from "../describe/live";
+import { LIVE as AUTOFILL_LIVE } from "../auto-fill/live";
+import { LIVE as BRANCHES_LIVE } from "../branches/live";
+import { LIVE as SAVEDSTYLES_LIVE } from "../saved-styles/live";
 import { LIVE as STREAMING_LIVE } from "../streaming/live";
 import { LIVE as TRANSCRIPT_LIVE } from "../transcript/live";
 import { LIVE as PROCESSINGSTEPS_LIVE } from "../processing-steps/live";
@@ -71,6 +78,20 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "transform": TRANSFORM_LIVE,
   // Expand (16 Dec), its page text in ../expand/live.ts
   "expand": EXPAND_LIVE,
+  // Restructure (16 Dec), its page text in ../restructure/live.ts
+  "restructure": RESTRUCTURE_LIVE,
+  // Restyle (16 Dec), its page text in ../restyle/live.ts
+  "restyle": RESTYLE_LIVE,
+  // Synthesis (16 Dec), its page text in ../synthesis/live.ts
+  "synthesis": SYNTHESIS_LIVE,
+  // Describe (16 Dec), its page text in ../describe/live.ts
+  "describe": DESCRIBE_LIVE,
+  // AutoFill (16 Dec), its page text in ../auto-fill/live.ts
+  "auto-fill": AUTOFILL_LIVE,
+  // Branches (16 Dec), its page text in ../branches/live.ts
+  "branches": BRANCHES_LIVE,
+  // SavedStyles (16 Dec), its page text in ../saved-styles/live.ts
+  "saved-styles": SAVEDSTYLES_LIVE,
   // StructuredOutput (13 Dec), its page text in ../structured-output/live.ts
   "structured-output": STRUCTUREDOUTPUT_LIVE,
   // Variations (13 Dec), its page text in ../variations/live.ts
