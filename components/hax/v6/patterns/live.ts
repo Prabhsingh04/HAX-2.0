@@ -29,6 +29,13 @@ import { LIVE as DESCRIBE_LIVE } from "../describe/live";
 import { LIVE as AUTOFILL_LIVE } from "../auto-fill/live";
 import { LIVE as BRANCHES_LIVE } from "../branches/live";
 import { LIVE as SAVEDSTYLES_LIVE } from "../saved-styles/live";
+import { LIVE as PERSONALIZATION_LIVE } from "../personalization/live";
+import { LIVE as MODELMANAGEMENT_LIVE } from "../model-management/live";
+import { LIVE as UPDATENOTIFICATIONS_LIVE } from "../update-notifications/live";
+import { LIVE as CONTEXTUALRESIZE_LIVE } from "../contextual-resize/live";
+import { LIVE as DATAOWNERSHIP_LIVE } from "../data-ownership/live";
+import { LIVE as INCOGNITOMODE_LIVE } from "../incognito-mode/live";
+import { LIVE as WATERMARK_LIVE } from "../watermark/live";
 import { LIVE as STREAMING_LIVE } from "../streaming/live";
 import { LIVE as TRANSCRIPT_LIVE } from "../transcript/live";
 import { LIVE as PROCESSINGSTEPS_LIVE } from "../processing-steps/live";
@@ -92,6 +99,20 @@ export const LIVE_PREVIEWS: Record<string, Live> = {
   "branches": BRANCHES_LIVE,
   // SavedStyles (16 Dec), its page text in ../saved-styles/live.ts
   "saved-styles": SAVEDSTYLES_LIVE,
+  // Personalization (17 Dec), its page text in ../personalization/live.ts
+  "personalization": PERSONALIZATION_LIVE,
+  // ModelManagement (17 Dec), its page text in ../model-management/live.ts
+  "model-management": MODELMANAGEMENT_LIVE,
+  // UpdateNotifications (17 Dec), its page text in ../update-notifications/live.ts
+  "update-notifications": UPDATENOTIFICATIONS_LIVE,
+  // ContextualResize (17 Dec), its page text in ../contextual-resize/live.ts
+  "contextual-resize": CONTEXTUALRESIZE_LIVE,
+  // DataOwnership (17 Dec), its page text in ../data-ownership/live.ts
+  "data-ownership": DATAOWNERSHIP_LIVE,
+  // IncognitoMode (17 Dec), its page text in ../incognito-mode/live.ts
+  "incognito-mode": INCOGNITOMODE_LIVE,
+  // Watermark (17 Dec), its page text in ../watermark/live.ts
+  "watermark": WATERMARK_LIVE,
   // StructuredOutput (13 Dec), its page text in ../structured-output/live.ts
   "structured-output": STRUCTUREDOUTPUT_LIVE,
   // Variations (13 Dec), its page text in ../variations/live.ts
